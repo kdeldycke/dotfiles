@@ -521,7 +521,7 @@ http://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.onion,PirateBay,
         # Then close it after a while to not block script execution.
         # This also pop-up a persistent, but non-blocking dialog:
         # "XXX.app is an app downloaded from the Internet. Are you sure you want to open it?"
-        open --wait-apps -g -a "IINA" & sleep 20s; killall "IINA"
+        open --wait-apps -g -a "IINA" & sleep 20s; killall "IINA" || true
     fi
 
     # Force Neovim plugin upgrades. vim.pack.update() opens a confirmation

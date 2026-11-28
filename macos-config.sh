@@ -1943,16 +1943,25 @@ defaults write com.apple.ActivityMonitor IconType -int 5
 # Contacts                                                                    #
 ###############################################################################
 
+# Contacts is sandboxed. Once its container exists, `defaults` refuses the
+# `com.apple.AddressBook` domain with "Could not write domain", and takes the
+# path of the plist inside the container instead. A Mac where Contacts never
+# ran, like a GitHub runner, has no container yet: keep the domain there.
+CONTACTS_PREFS="${HOME}/Library/Containers/com.apple.AddressBook/Data/Library/Preferences/com.apple.AddressBook.plist"
+if [[ ! -d "${CONTACTS_PREFS:h}" ]]; then
+    CONTACTS_PREFS="com.apple.AddressBook"
+fi
+
 # Enable the debug menu in Address Book
-defaults write com.apple.addressbook ABShowDebugMenu -bool true
+defaults write "${CONTACTS_PREFS}" ABShowDebugMenu -bool true
 
 # Show first name
 # false : Before last name
 # true  : Following last name
-defaults write com.apple.AddressBook ABNameDisplay -bool false
+defaults write "${CONTACTS_PREFS}" ABNameDisplay -bool false
 
 # Sort by
-defaults write com.apple.AddressBook ABNameSortingFormat -string "sortingLastName sortingFirstName"
+defaults write "${CONTACTS_PREFS}" ABNameSortingFormat -string "sortingLastName sortingFirstName"
 
 # Short name format
 # 0: Full Name
@@ -1960,27 +1969,27 @@ defaults write com.apple.AddressBook ABNameSortingFormat -string "sortingLastNam
 # 2: First Initial & Last Name
 # 3: First Name Only
 # 4: Last Name Only
-defaults write com.apple.AddressBook ABShortNameStyle -int 2
+defaults write "${CONTACTS_PREFS}" ABShortNameStyle -int 2
 
 # Prefer nicknames
-defaults write com.apple.AddressBook ABShortNamePrefersNickname -bool true
+defaults write "${CONTACTS_PREFS}" ABShortNamePrefersNickname -bool true
 
 # Address format
-defaults write com.apple.AddressBook ABDefaultAddressCountryCode -string "us"
+defaults write "${CONTACTS_PREFS}" ABDefaultAddressCountryCode -string "us"
 
 # vCard Format
 # falsec: 3.0
 # true  : 2.1
-defaults write com.apple.AddressBook ABUse21vCardFormat -bool false
+defaults write "${CONTACTS_PREFS}" ABUse21vCardFormat -bool false
 
 # Enable private me card
-defaults write com.apple.AddressBook ABPrivateVCardFieldsEnabled -bool false
+defaults write "${CONTACTS_PREFS}" ABPrivateVCardFieldsEnabled -bool false
 
 # Export notes in vCards
-defaults write com.apple.AddressBook ABIncludeNotesInVCard -bool false
+defaults write "${CONTACTS_PREFS}" ABIncludeNotesInVCard -bool false
 
 # Export photos in vCards
-defaults write com.apple.AddressBook ABIncludePhotosInVCard -bool false
+defaults write "${CONTACTS_PREFS}" ABIncludePhotosInVCard -bool false
 
 # Show first name:
 # 1: Before last name
