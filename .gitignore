@@ -845,7 +845,7 @@ $RECYCLE.BIN/
 
 # Claude Code local files.
 .claude/scheduled_tasks.lock
-.claude/settings.local.json
+**/.claude/settings.local.json
 **/.claude/.cc-writes/
 
 # Skills Claude Code downloads from the account into the user skills dir,
@@ -863,5 +863,3 @@ $RECYCLE.BIN/
 # The virtualenv template ignores every folder named `scripts`, and each skill
 # keeps its helper scripts in one.
 !/dotfiles/.agents/skills/*/scripts/
-
-**/.claude/settings.local.json

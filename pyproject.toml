@@ -57,7 +57,7 @@ gitignore.extra-categories = [
 gitignore.extra-content = '''
 # Claude Code local files.
 .claude/scheduled_tasks.lock
-.claude/settings.local.json
+**/.claude/settings.local.json
 **/.claude/.cc-writes/
 
 # Skills Claude Code downloads from the account into the user skills dir,
