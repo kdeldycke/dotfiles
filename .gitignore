@@ -863,3 +863,5 @@ $RECYCLE.BIN/
 # The virtualenv template ignores every folder named `scripts`, and each skill
 # keeps its helper scripts in one.
 !/dotfiles/.agents/skills/*/scripts/
+
+**/.claude/settings.local.json
