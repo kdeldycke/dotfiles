@@ -76,8 +76,12 @@ while true; do sleep 60; sudo --non-interactive true; kill -0 "$$" || exit; done
 if (( ${SIP_DISABLED:-0} )); then
     echo "System Integrity Protection (SIP) is disabled."
 
+    # Homebrew's tccutil, not Apple's /usr/bin/tccutil, which only knows
+    # `reset` and comes first on the PATH this script sets.
+    TCCUTIL="/opt/homebrew/bin/tccutil"
+
     # List existing entries for debug.
-    sudo tccutil --list
+    sudo "${TCCUTIL}" --list
 
     # Add Terminal as a developer tool. Any app referenced in the hidden Developer
     # Tools category will be able to bypass GateKeeper.
@@ -85,8 +89,8 @@ if (( ${SIP_DISABLED:-0} )); then
     #   https://news.ycombinator.com/item?id=23278629
     #   https://news.ycombinator.com/item?id=23273867
     sudo spctl developer-mode enable-terminal
-    sudo tccutil --service "kTCCServiceDeveloperTool" --insert "com.apple.Terminal"
-    sudo tccutil --service "kTCCServiceDeveloperTool" --enable "com.apple.Terminal"
+    sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --insert "com.apple.Terminal"
+    sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --enable "com.apple.Terminal"
 
     # Since 10.15, BSD-userland processes now also deal with sandboxing, since the
     # BSD syscall ABI is now reimplemented in terms of macOS security capabilities.
@@ -108,8 +112,8 @@ if (( ${SIP_DISABLED:-0} )); then
         "/Applications/BlockBlock.app"
         "/Applications/KnockKnock.app"
     ); do
-        sudo tccutil --service "kTCCServiceSystemPolicyAllFiles" --insert "${app}"
-        sudo tccutil --service "kTCCServiceSystemPolicyAllFiles" --enable "${app}"
+        sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --insert "${app}"
+        sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --enable "${app}"
     done
 
     # Grant Accessibility permission.
@@ -125,8 +129,8 @@ if (( ${SIP_DISABLED:-0} )); then
         "/Applications/Amethyst.app"
         "/Applications/MonitorControl.app"
     ); do
-        sudo tccutil --insert "${app}"
-        sudo tccutil --enable "${app}"
+        sudo "${TCCUTIL}" --insert "${app}"
+        sudo "${TCCUTIL}" --enable "${app}"
     done
 
 fi
