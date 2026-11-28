@@ -505,10 +505,14 @@ sudo rm -rf /Users/Guest
 # Disable automatic login
 sudo defaults delete /Library/Preferences/com.apple.loginwindow autoLoginUser || true
 
-# Unlocking a locked session requires the password of the signed-in user,
-# not that of any admin (mSCP: os_unlock_active_user_session_disable). The
-# Platform SSO variant of the rule does not apply to a personal machine.
-sudo security -q authorizationdb write system.login.screensaver "authenticate-session-owner"
+# Keep the default rule for unlocking the screen. The mSCP rule
+# os_unlock_active_user_session_disable sets `authenticate-session-owner`, which
+# sends each unlock through SecurityAgent: Touch ID no longer unlocks the
+# screen, and the data protection keychain stays locked after the password.
+# Every item stored there then fails with "keychain is locked" (-25308), like
+# a Secretive key at Notify. Writing the default also repairs a Mac that took
+# the mSCP rule. On a Mac with one account, no other user can unlock anyway.
+sudo security -q authorizationdb write system.login.screensaver "use-login-window-ui"
 
 # Require an administrator password for the system-wide preference panes,
 # and do not share their unlocked state between panes
