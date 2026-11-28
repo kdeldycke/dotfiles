@@ -996,8 +996,8 @@ sudo pmset -a hibernatemode 3
 # Screen                                                                      #
 ###############################################################################
 
-# Save screenshots to the desktop
-defaults write com.apple.screencapture location -string "${HOME}/Desktop"
+# Save screenshots to the Downloads folder
+defaults write com.apple.screencapture location -string "${HOME}/Downloads"
 
 # Save screenshots in PNG format (other options: BMP, GIF, JPG, PDF, TIFF)
 defaults write com.apple.screencapture type -string "png"
@@ -1345,13 +1345,16 @@ defaults write com.apple.finder FXEnableRemoveFromICloudDriveWarning -bool false
 defaults -currentHost write com.apple.coreservices.useractivityd "ActivityAdvertisingAllowed" -bool true
 defaults -currentHost write com.apple.coreservices.useractivityd "ActivityReceivingAllowed" -bool true
 
-# Sync Downloads folders to iCloud
-# sudo rm -rf ~/Downloads/
-# ln -s ~/Library/Mobile\ Documents/com~apple~CloudDocs/Downloads/ ~/Downloads
-
 # Add an iCloud shortcut in home root. -n replaces an existing link instead of
 # writing a new one inside the folder it points to.
 ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs ~/iCloud
+
+# Reach the iPhone's download folder in iCloud Drive from the local Downloads
+# folder. The Finder sidebar shows each folder's own name, so this folder is not
+# named Downloads. Pick it on each iPhone and iPad in Settings > Apps > Safari >
+# Downloads > Other. -n replaces an existing link instead of writing a new one
+# inside the folder it points to.
+ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs/iCloud\ Downloads ~/Downloads/iCloud\ Downloads
 
 # Add a Proton Drive shortcut in home root. The app names its folder after the
 # account, and the name differs between Macs, so match it by glob: `(N/)` keeps
@@ -1543,7 +1546,7 @@ defaults write com.apple.Safari Command1Through9SwitchesTabs -bool true
 defaults write com.apple.Safari HomePage -string ""
 
 # Save downloaded files to
-defaults write com.apple.Safari DownloadsPath -string '~/Library/Mobile Documents/com~apple~CloudDocs/Downloads'
+defaults write com.apple.Safari DownloadsPath -string '~/Downloads'
 
 # Prevent Safari from opening ‘safe’ files automatically after downloading
 defaults write com.apple.Safari AutoOpenSafeDownloads -bool false
@@ -2503,7 +2506,7 @@ fi
     -c "Add :trackAllFilesInRecentOpenMenu  integer 0" \
     -c "Add :playlistAutoAdd                integer 0" \
     -c "Add :playlistAutoPlayNext           integer 0" \
-    -c "Add :screenShotFolder               string  '~/Desktop'" \
+    -c "Add :screenShotFolder               string  '~/Downloads'" \
     -c "Add :themeMaterial                  integer 4" \
     -c "Add :resizeWindowTiming             integer 0" \
     ~/Library/Preferences/com.colliderli.iina.plist
