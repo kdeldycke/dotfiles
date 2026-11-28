@@ -1949,10 +1949,14 @@ defaults write com.apple.ActivityMonitor IconType -int 5
 
 # Contacts is sandboxed. Once its container exists, `defaults` refuses the
 # `com.apple.AddressBook` domain with "Could not write domain", and takes the
-# path of the plist inside the container instead. A Mac where Contacts never
-# ran, like a GitHub runner, has no container yet: keep the domain there.
-CONTACTS_PREFS="${HOME}/Library/Containers/com.apple.AddressBook/Data/Library/Preferences/com.apple.AddressBook.plist"
-if [[ ! -d "${CONTACTS_PREFS:h}" ]]; then
+# path of the plist inside the container instead. A new container can lack its
+# Preferences folder, so create it. A Mac where Contacts never ran, like a
+# GitHub runner, has no container yet: keep the domain there.
+CONTACTS_CONTAINER="${HOME}/Library/Containers/com.apple.AddressBook"
+if [[ -d "${CONTACTS_CONTAINER}" ]]; then
+    CONTACTS_PREFS="${CONTACTS_CONTAINER}/Data/Library/Preferences/com.apple.AddressBook.plist"
+    mkdir -p "${CONTACTS_PREFS:h}"
+else
     CONTACTS_PREFS="com.apple.AddressBook"
 fi
 
