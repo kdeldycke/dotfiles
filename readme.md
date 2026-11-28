@@ -66,7 +66,7 @@ The install procedure is decomposed into stages, executed in this order on a ful
 | `apps`     | Mac App Store packages and per-application setup (QuickLook, SwiftBar, Tor Browser, IINA, Neovim). |
 | `cleanup`  | Package caches and orphans, Trash, DNS cache.                                                      |
 | `snapshot` | Record the versions of installed packages into `packages.toml`.                                    |
-| `config`   | Apply the whole `macos-config.sh`. Kills `Terminal.app` at the end.                                |
+| `config`   | Apply the whole `macos-config.sh`. Quits `Terminal.app` at the end, unless the run is in it.       |
 
 Each stage can be run on its own, or combined with others in the order given:
 

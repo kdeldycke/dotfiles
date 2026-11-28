@@ -374,8 +374,10 @@ stage_packages() {
 
 # Zsh plugins and completions.
 stage_shell() {
-    # Install zinit
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/zdharma-continuum/zinit/HEAD/scripts/install.sh)"
+    # Install zinit. NO_EDIT keeps the installer from appending its loader and
+    # annexes to ~/.zshrc, a link into this repository that already loads zinit.
+    # NO_TUTORIAL skips the usage text it prints at the end.
+    NO_EDIT=1 NO_TUTORIAL=1 sh -c "$(curl -fsSL https://raw.githubusercontent.com/zdharma-continuum/zinit/HEAD/scripts/install.sh)"
 
     # Fix "zsh compinit: insecure directories" error.
     sudo chown -R $(whoami) "$(brew --prefix)/share/zsh" "$(brew --prefix)/share/zsh/site-functions"

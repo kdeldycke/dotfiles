@@ -1349,8 +1349,19 @@ defaults -currentHost write com.apple.coreservices.useractivityd "ActivityReceiv
 # sudo rm -rf ~/Downloads/
 # ln -s ~/Library/Mobile\ Documents/com~apple~CloudDocs/Downloads/ ~/Downloads
 
-# Add an iCloud shortcut in home root.
-ln -f -s ~/Library/Mobile\ Documents/com~apple~CloudDocs ~/iCloud
+# Add an iCloud shortcut in home root. -n replaces an existing link instead of
+# writing a new one inside the folder it points to.
+ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs ~/iCloud
+
+# Add a Proton Drive shortcut in home root. The app names its folder after the
+# account, and the name differs between Macs, so match it by glob: `(N/)` keeps
+# directories only, and expands to nothing before the first sync.
+proton_drive=(~/Library/CloudStorage/ProtonDrive-*(N/))
+if (( ${#proton_drive} == 1 )) && [[ ! -e ~/ProtonDrive || -L ~/ProtonDrive ]]; then
+    ln -f -s -n "${proton_drive[1]}" ~/ProtonDrive
+else
+    echo "Proton Drive: no single synced folder found. Sign in, wait for the sync, then run the config stage again."
+fi
 
 ###############################################################################
 # Dock and hot corners                                                        #
@@ -2718,8 +2729,15 @@ for app (
     "Safari"
     "SystemUIServer"
     "Transmission"
-    # Kill terminal last
-    "Terminal"
 ); do
     killall "${app}" &> /dev/null || true
 done
+
+# Quit Terminal last, so it loads its new settings, unless this script runs in
+# it: that ends the run before its last lines reach the screen, the survey
+# report of install.sh included, and the restored window does not show them.
+if [[ "${TERM_PROGRAM:-}" == "Apple_Terminal" ]]; then
+    echo "Quit and reopen Terminal to load its new settings."
+else
+    killall Terminal &> /dev/null || true
+fi
