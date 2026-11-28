@@ -1947,17 +1947,27 @@ defaults write com.apple.ActivityMonitor IconType -int 5
 # Contacts                                                                    #
 ###############################################################################
 
-# Contacts is sandboxed. Once its container exists, `defaults` refuses the
-# `com.apple.AddressBook` domain with "Could not write domain", and takes the
-# path of the plist inside the container instead. A new container can lack its
-# Preferences folder, so create it. A Mac where Contacts never ran, like a
-# GitHub runner, has no container yet: keep the domain there.
+# Contacts is sandboxed. While its preferences file does not exist, `defaults`
+# refuses the `com.apple.AddressBook` domain with "Could not write domain", but
+# it creates the file when given its path inside the app's container. Open
+# Contacts once in the background so that macOS creates that container, then
+# close it. GitHub runners take the domain name, and have no session to open
+# an app in.
 CONTACTS_CONTAINER="${HOME}/Library/Containers/com.apple.AddressBook"
-if [[ -d "${CONTACTS_CONTAINER}" ]]; then
-    CONTACTS_PREFS="${CONTACTS_CONTAINER}/Data/Library/Preferences/com.apple.AddressBook.plist"
-    mkdir -p "${CONTACTS_PREFS:h}"
-else
+if (( ${+GITHUB_WORKFLOW} )); then
     CONTACTS_PREFS="com.apple.AddressBook"
+else
+    if [[ ! -d "${CONTACTS_CONTAINER}" ]]; then
+        open -g -a Contacts
+        for _ in {1..12}; do
+            [[ -d "${CONTACTS_CONTAINER}/Data/Library" ]] && break
+            sleep 5
+        done
+        killall Contacts || true
+    fi
+    CONTACTS_PREFS="${CONTACTS_CONTAINER}/Data/Library/Preferences/com.apple.AddressBook.plist"
+    # A new container can lack its Preferences folder.
+    mkdir -p "${CONTACTS_PREFS:h}"
 fi
 
 # Enable the debug menu in Address Book
