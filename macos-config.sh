@@ -1592,6 +1592,16 @@ defaults write com.apple.Safari "ExtensionsToolbarConfiguration BrowserToolbarId
 # Show Favorites under Smart Search field
 defaults write com.apple.Safari ShowFavoritesUnderSmartSearchField -bool false
 
+# Start page: the Reading List, Favorites and iCloud Tabs over a background
+# image. The sections and their order live in an archive, kept readable in
+# ./assets. After a change on the start page, save it again with:
+#   defaults export com.apple.Safari - | plutil -extract StartPageSections raw -o - - |
+#       base64 -D | plutil -convert xml1 -o assets/safari-start-page-sections.plist -
+# A running Safari writes its own archive back, so quit it first.
+defaults write com.apple.Safari ShowBackgroundImageInFavorites -bool true
+defaults write com.apple.Safari StartPageSections -data \
+    "$(plutil -convert binary1 -o - ./assets/safari-start-page-sections.plist | xxd -p | tr -d '\n')"
+
 # Keep Safari’s sidebar closed in new windows
 defaults write com.apple.Safari ShowSidebarInNewWindows -bool false
 
