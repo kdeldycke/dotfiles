@@ -60,7 +60,7 @@ This invocation is the user's go-ahead to commit locally. Before the closing rep
 - Before you stage a file, compare its diff with this session's own edits. A file that also holds another session's edits stays a `Commit:` item.
 - Leave out a change that is not finished, like one whose tests fail. Its item stays in **Left to do**.
 - A draft issue report, pull request body or review reply is not finished work. It stays untracked and stays listed for the user to file or discard.
-- Stage a new file with `git -C {repo} add -- {paths}`. Commit with `git -C {repo} commit -- {paths}`, which leaves the rest of the index alone.
+- Stage a new file with `git -C {repo} add -- {paths}`. Commit with `git -C {repo} commit -- {paths}`, which leaves the rest of the index alone. When another session may work in that checkout, commit through a temporary index instead, as the `shared-tree-commit` skill says: `git commit -- {paths}` reads each file from disk when it starts, so it can take that session's newest edits.
 - Make one commit at a time. A signed commit can wait while the user unlocks the key: wait for it to end, then check it with `git -C {repo} log -1 --format='%h %G? %s'`.
 - A commit that the harness refuses stays a `Commit:` item, with the exact `git` command for the user to run.
 - Never push. Each new commit on a branch with a remote becomes a `Push:` item.
