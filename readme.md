@@ -192,8 +192,11 @@ In `Preferences...` → `Extensions`, activate:
 - `Consent-O-Matic`
 - `Proton Pass`
 - `SimpleLogin`
+- `uBlock Origin Lite`
 
 ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/safari-active-extensions.png)
+
+`macos-config.sh` lays out the toolbar, with Safari quit.
 
 ### AdGuard
 

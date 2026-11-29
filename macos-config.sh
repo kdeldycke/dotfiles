@@ -1639,6 +1639,32 @@ defaults write com.apple.Safari ShowStatusBarInFullScreen -bool true
 # Always show toolbar in full screen
 defaults write com.apple.Safari AutoShowToolbarInFullScreen -bool false
 
+# Compact tab bar, with these toolbar buttons: back, the tabs, downloads, website
+# settings, uBlock Origin Lite, AdGuard, Proton Pass and a new tab. A running
+# Safari writes its own toolbar back when it quits, so quit it first.
+safari_toolbar=(
+    SidebarSeparatorToolbarItemIdentifier
+    BackForwardToolbarIdentifier
+    UnifiedTabBarToolbarIdentifier
+    ShowDownloadsToolbarIdentifier
+    PerSitePreferencesToolbarIdentifier
+    "WebExtension-net.raymondhill.uBlock-Origin-Lite.Extension (WY4R6PNRF6)"
+    "com.adguard.mac.adguard.safari-assistant (TC3Q7MAJXF) Button"
+    "WebExtension-me.proton.pass.catalyst.safari-extension (2SB5Z68H26)"
+    NewTabToolbarIdentifier
+)
+defaults write com.apple.Safari ShowStandaloneTabBar -bool false
+defaults write com.apple.Safari "NSToolbar Configuration BrowserToolbarIdentifier-v6" "<dict>
+<key>TB Display Mode</key><integer>2</integer>
+<key>TB Icon Size Mode</key><integer>1</integer>
+<key>TB Is Shown</key><true/>
+<key>TB Item Identifiers</key><array>$(printf '<string>%s</string>' "${safari_toolbar[@]}")</array>
+<key>TB Size Mode</key><integer>1</integer>
+</dict>"
+# Consent-O-Matic runs without a button.
+defaults write com.apple.Safari "ExtensionsToolbarConfiguration BrowserToolbarIdentifier" \
+    "<dict><key>UserRemovedToolbarItemIdentifiers</key><array><string>WebExtension-com.github.Consent-O-Matic.Extension (QP7836JDJP)</string></array></dict>"
+
 # Show Favorites under Smart Search field
 defaults write com.apple.Safari ShowFavoritesUnderSmartSearchField -bool false
 
