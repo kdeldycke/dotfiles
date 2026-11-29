@@ -2353,8 +2353,9 @@ ADGUARD_FILTER_DB="${HOME}/Library/Group Containers/TC3Q7MAJXF.com.adguard.mac/L
 # No `title=` parameter. AdGuard reads the `! Title:` header of each list, which
 # keeps the displayed name in sync with upstream instead of freezing a copy here.
 #
-# A fresh install asks once per list. Re-run this script if a dialog was missed:
-# the guard skips whatever already landed, so only the gaps come back.
+# AdGuard shows one dialog at a time and drops the lists opened meanwhile, so the
+# script waits for each list to land before it opens the next one. A key press
+# skips a list. A later run asks again for the lists still missing.
 ADGUARD_CUSTOM_FILTERS=(
     # This repository's public exception rules. See ./adguard-user-rules.txt.
     "https://raw.githubusercontent.com/kdeldycke/dotfiles/main/adguard-user-rules.txt"
@@ -2368,16 +2369,28 @@ ADGUARD_CUSTOM_FILTERS=(
     "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/comments.txt"
     "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/playables.txt"
 )
+# A list added by the URL scheme records a `subscription_url`; one added by hand
+# through the `+` button records only a `download_url`. Match either, so a list
+# already there by either route is left alone. A missing database means AdGuard
+# has never started, which leaves nothing to match.
+adguard_has_filter() {
+    [[ -e "${ADGUARD_FILTER_DB}" ]] && [[ -n "$(sqlite3 -readonly "${ADGUARD_FILTER_DB}" "SELECT 1 FROM filter WHERE subscription_url = '$1' OR download_url = '$1' LIMIT 1;" 2>/dev/null)" ]]
+}
+# No `xtrace` here: the trace of each one-second turn would bury the prompt.
+adguard_wait_for_filter() {
+    setopt local_options no_xtrace
+    # Drop the keys typed earlier, so none of them skips this list.
+    while read -t 0 -k 1 -s; do :; done
+    print -r -- "AdGuard: click Subscribe, or press a key here to skip $1"
+    until adguard_has_filter "$1" || read -t 1 -k 1 -s; do :; done
+}
 for ADGUARD_FILTER_URL in "${ADGUARD_CUSTOM_FILTERS[@]}"; do
-    # A list added by the URL scheme records a `subscription_url`; one added by
-    # hand through the `+` button records only a `download_url`. Match either, so
-    # a list already there by either route is left alone. A missing database means
-    # AdGuard has never started, which leaves nothing to match and makes the
-    # dialog the right answer.
-    if [[ -e "${ADGUARD_FILTER_DB}" ]] && [[ -n "$(sqlite3 -readonly "${ADGUARD_FILTER_DB}" "SELECT 1 FROM filter WHERE subscription_url = '${ADGUARD_FILTER_URL}' OR download_url = '${ADGUARD_FILTER_URL}' LIMIT 1;" 2>/dev/null)" ]]; then
-        continue
-    fi
+    adguard_has_filter "${ADGUARD_FILTER_URL}" && continue
     open "abp://subscribe?location=${ADGUARD_FILTER_URL}"
+    # Nobody can click in a run without a terminal on stdin.
+    if [[ -t 0 ]]; then
+        adguard_wait_for_filter "${ADGUARD_FILTER_URL}"
+    fi
 done
 
 # DNS protection. The server choice stays local: it lives in a binary
