@@ -124,6 +124,8 @@ This is a list of manual post-installation steps required to fully configure the
 
 `macos-config.sh` stops the firewall from allowing built-in software on its own, so allow `identityservicesd`, which Handoff and Universal Clipboard go through, when the firewall asks.
 
+LuLu, which filters outgoing connections, sets itself up at its first launch. Click `Next`, allow its system extension in `General` → `Login Items & Extensions` → `Endpoint Security Extensions`, then let it filter network content. Keep `Allow Apple Programs` and `Allow DNS Traffic` on, and turn off `Allow Already Installed Programs`. Its setup screens can show no text: those three switches are then, from the top, Apple programs, installed programs and DNS traffic. In its settings, turn on `Disable Update Checks`, as Homebrew updates it. I do not import the rules of an old Mac: answering the alerts as they come builds a tighter set than one gathered over years. With `Rule Scope` on `Process`, an alert's `Block` covers every connection of the program: set it to `Remote Endpoint` to block one host only.
+
 ### Apple Account
 
 These choices belong to the account, and I know of no way to script them. In `System Settings` → your name → `iCloud`:
@@ -196,9 +198,19 @@ In `Preferences...` → `Extensions`, activate:
 
 ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/safari-active-extensions.png)
 
+For each one, tick `Allow in Private Browsing` and click `Always Allow on Every Website...`. With `Share across devices` on, Safari turns on by itself the web extensions that another of my devices has on.
+
 `macos-config.sh` lays out the toolbar, with Safari quit.
 
-Restore uBlock Origin Lite from [`ublock-origin-lite-settings.json`](ublock-origin-lite-settings.json), in Safari on the Mac and on the iPhone: click its toolbar button, then `Open the dashboard`, and in `Settings` → `Backup` click `Restore...`. The restore overwrites the current settings. The file holds the filter lists, kept under Safari's 150,000 rules, and the YouTube rules of [`i5heu/ublock-hide-yt-shorts@5381e07`](https://github.com/i5heu/ublock-hide-yt-shorts/commit/5381e0724b50326e17fd4384ec10ee52d134f9ff) (MIT), which do not update by themselves, plus a copy of [`youtube-related-videos.txt`](youtube-related-videos.txt). It holds no per-site mode: those come back as I browse. After a change in the extension, click `Back up...`, then run `uv run --script tools/blocker_settings.py {export}`, which rewrites the file and leaves out the sites I visit. After a new rule in that list, pass the settings file itself as the export.
+[`ublock-origin-lite-settings.json`](ublock-origin-lite-settings.json) holds the setup of uBlock Origin Lite, in Safari on the Mac and on the iPhone: the filter lists, kept under Safari's 150,000 rules, and the YouTube rules of [`i5heu/ublock-hide-yt-shorts@5381e07`](https://github.com/i5heu/ublock-hide-yt-shorts/commit/5381e0724b50326e17fd4384ec10ee52d134f9ff) (MIT), which do not update by themselves, plus a copy of [`youtube-related-videos.txt`](youtube-related-videos.txt). Without Lockdown Mode, restore it from the dashboard: click the toolbar button, then `Open the dashboard`, and in `Settings` → `Backup` click `Restore...`.
+
+With Lockdown Mode on, as on my machines, `Restore...` spins forever. It reads the file with `FileReader`, which Lockdown Mode turns off, and the per-website switch does not reach the dashboard. Set the dashboard by hand instead:
+
+1. In `Settings`, pick `Complete` and tick `Developer mode`.
+2. In `Filter lists`, tick the 7 `Annoyances` lists, `Block Outsider Intrusion into LAN`, and the Chinese, French, Persian, Hebrew and Korean lists.
+3. In `Custom filters` → `Import / Export`, paste the whole of [`list.txt`](https://github.com/i5heu/ublock-hide-yt-shorts/blob/master/list.txt), [`comments.txt`](https://github.com/i5heu/ublock-hide-yt-shorts/blob/master/comments.txt), [`playables.txt`](https://github.com/i5heu/ublock-hide-yt-shorts/blob/master/playables.txt) and [`youtube-related-videos.txt`](youtube-related-videos.txt), then click `Add`. `Import and append…` reads a file, so it hangs the same way.
+
+The file holds no per-site mode: those come back as I browse. After a change in the extension, click `Back up...`, then run `uv run --script tools/blocker_settings.py {export}`, which rewrites the file and leaves out the sites I visit. After a new rule in `youtube-related-videos.txt`, pass the settings file itself as the export.
 
 ### AdGuard
 
