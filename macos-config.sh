@@ -1308,9 +1308,6 @@ done
 # Column View : `clmv`
 # Gallery View: `glyv`
 defaults write com.apple.finder FXPreferredViewStyle -string "Nlsv"
-# After configuring preferred view style, clear all `.DS_Store` files
-# to ensure settings are applied for every directory
-sudo command find / -name ".DS_Store" -print -delete || true
 
 # View Options
 # ColumnShowIcons    : Show preview column
