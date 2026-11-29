@@ -373,14 +373,16 @@ defaults write com.apple.menuextra.clock TimeAnnouncementsEnabled -bool false
 # held, then copy the new numbers from `defaults read` of the same path.
 menu_bar_prefs="${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar"
 menu_bar_order=(
-    status:com.apple.systemuiserver::com.apple.menuextra.TimeMachine 735.5
-    status:eu.exelban.Stats::CPU_line_chart 687.5
-    status:eu.exelban.Stats::Disk_memory 609.5
-    status:eu.exelban.Stats::Network_speed 538.5
-    status:eu.exelban.Stats::Battery_battery 496.5
-    status:app.monitorcontrol.MonitorControl::Item-0 460.5
+    # CodexBar has one item for all its providers, and one for each alone.
+    status:com.steipete.codexbar::codexbar-merged 701.5
+    status:com.apple.systemuiserver::com.apple.menuextra.TimeMachine 663.5
+    status:eu.exelban.Stats::CPU_line_chart 615.5
+    status:eu.exelban.Stats::Disk_memory 537.5
+    status:eu.exelban.Stats::Network_speed 466.5
     status:com.steipete.codexbar::codexbar-claude 426.5
-    status:com.amethyst.Amethyst::Item-0 392.5
+    status:eu.exelban.Stats::Battery_battery 424.5
+    status:app.monitorcontrol.MonitorControl::Item-0 388.5
+    status:com.amethyst.Amethyst::Item-0 371
     status:ch.protonvpn.mac::Item-0 354.5
     status:me.proton.pass.electron::Item-0 322.5
     status:ch.protonmail.drive::Item-0 284.5
@@ -2715,6 +2717,31 @@ config.update({
 })
 path.write_text(json.dumps(config, indent=2) + "\n", encoding="UTF-8")
 PYTHON
+
+
+###############################################################################
+# CodexBar                                                                    #
+###############################################################################
+
+# The usage of each AI subscription and key, in the menu bar. CodexBar's command
+# line imports the settings it can transfer, which leave out the menu bar layout.
+# The credentials stay out of this repository: see the readme.
+if (( ${+commands[codexbar]} )); then
+    codexbar config preferences import --file ./assets/codexbar-preferences.json
+    for provider in claude copilot openrouter; do
+        codexbar config enable --provider "${provider}"
+    done
+    # Read Claude's quotas from the `claude` command line. With the OAuth source,
+    # each rotation of Claude Code's Keychain item cuts CodexBar's access to it,
+    # and it asks again: https://github.com/steipete/CodexBar/blob/v0.85.0/docs/claude.md
+    codexbar config set-source --provider claude --source cli
+    # Icon, usage percent and reset time, in a small tight item.
+    codexbar_layout='{"lines":[[{"icon":{}},{"percent":{"window":"automatic"}},{"separatorDot":{}},{"resetAbsolute":{}}]]}'
+    defaults write com.steipete.codexbar menuBarLayoutV7 -data "$(print -rn -- "${codexbar_layout}" | xxd -p | tr -d '\n')"
+    defaults write com.steipete.codexbar menuBarLayoutGap -string "tight"
+    defaults write com.steipete.codexbar menuBarLayoutSize -string "small"
+    defaults write com.steipete.codexbar menuBarShowsBrandIconWithPercent -bool true
+fi
 
 
 ###############################################################################
