@@ -1110,7 +1110,7 @@ defaults write app.monitorcontrol.MonitorControl multiKeyboardBrightness -int 0
 # caps the maximum it detects at 100: the screen then stops at a quarter of its
 # range. The app files each display under its name and a number that can change,
 # so this covers every PA32QCV it has seen. It reads the value when it starts.
-for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o 'value16(PA32QCV[0-9]*@[0-9]*)'); do
+for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o 'value16(PA32QCV[0-9]*@[0-9]*)' || true); do
     defaults write app.monitorcontrol.MonitorControl "maxDDCOverride16${monitor_key#value16}" -int 400
 done
 
