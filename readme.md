@@ -153,10 +153,18 @@ macOS subscribes a holiday calendar on its own, under `Other`. I keep every cale
 
 ### CodexBar
 
-`macos-config.sh` enables the Claude, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:
+`macos-config.sh` enables the Claude, Claude Platform, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:
 
 1. Sign in to Copilot with `codexbar config login --provider copilot`.
 2. Create an OpenRouter API key for CodexBar, with a `$0` credit limit and an expiry date, so it cannot spend. Copy it, and run `pbpaste | codexbar config set-api-key --provider openrouter --stdin`.
+3. Sign in to Claude Platform, which shows the API credit of the Claude Console and the expiry date of each grant:
+   1. Run `uv run --script tools/codexbar_claude_login.py`. It waits for the Console session cookie.
+   2. In Safari, open the [Console billing page](https://platform.claude.com/settings/billing) and press `⌥⌘I`.
+   3. In the `Storage` tab, under `Cookies`, select `platform.claude.com`.
+   4. Right-click the `sessionKey` row and click `Copy`. Do not double-click the row: Safari then opens an editor, which deletes and rewrites the cookie when it closes.
+   5. Paste the row into the script and press Enter.
+
+The Claude Platform cookie is a full login to the Console, and CodexBar keeps it in `~/.config/codexbar/config.json`. When CodexBar reports that the Console session expired, run the script again.
 
 ### openSUSE Build Service
 

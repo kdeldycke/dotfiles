@@ -2713,7 +2713,7 @@ PYTHON
 # The credentials stay out of this repository: see the readme.
 if (( ${+commands[codexbar]} )); then
     codexbar config preferences import --file ./assets/codexbar-preferences.json
-    for provider in claude copilot openrouter; do
+    for provider in claude claudeplatform copilot openrouter; do
         codexbar config enable --provider "${provider}"
     done
     # Read Claude's quotas from the `claude` command line. With the OAuth source,
