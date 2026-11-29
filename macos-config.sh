@@ -1679,6 +1679,8 @@ defaults write com.apple.Safari WebAutomaticSpellingCorrectionEnabled -bool fals
 
 # Disable AutoFill
 defaults write com.apple.Safari AutoFillPasswords -bool false
+# `System Settings` writes this one when `AutoFill from` > `Passwords` goes off.
+defaults write com.apple.Safari AutoFillFromiCloudKeychain -bool false
 defaults write com.apple.Safari AutoFillFromAddressBook -bool false
 defaults write com.apple.Safari AutoFillCreditCardData -bool false
 defaults write com.apple.Safari AutoFillMiscellaneousForms -bool false
