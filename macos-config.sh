@@ -2112,10 +2112,8 @@ defaults write NSGlobalDomain NSPersonNameDefaultShouldPreferNicknamesPreference
 # Days per week
 defaults write com.apple.iCal "n days of week" -int 7
 
-# Start week on:
-# 0: Sunday
-# 6: Saturday
-defaults write com.apple.iCal "first day of week" -int 1
+# Start week on: 1 is Sunday, 2 is Monday.
+defaults write com.apple.iCal "first day of week" -int 2
 
 # Scroll in week view by:
 # 0: Day
