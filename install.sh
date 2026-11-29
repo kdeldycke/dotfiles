@@ -560,7 +560,19 @@ http://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.onion,PirateBay,
 
             # Force installation of Firefox plugins.
             # For privacy extensions, see: https://github.com/arkenfox/user.js/wiki/4.1-Extensions
-            wget https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/addon-607454-latest.xpi -O "$TB_CONFIG_DIR/extensions/uBlock0@raymondhill.net.xpi"
+            # Tor Browser serves testing here, not anonymity: the extra extension
+            # and its full filter set are intentional, although the Tor Project
+            # advises against add-ons.
+            # uBlock Origin 1.76.6, published on 20 November 2026: a first
+            # install takes a release older than the cooldown, then Tor Browser
+            # updates the add-on itself. Bump the URL and the hash together by
+            # hand. An installed copy stays, so a later run never downgrades it.
+            UBO_XPI="$TB_CONFIG_DIR/extensions/uBlock0@raymondhill.net.xpi"
+            if [[ ! -e "${UBO_XPI}" ]]; then
+                wget "https://addons.mozilla.org/firefox/downloads/file/5282683/ublock_origin-1.76.6.xpi" -O "${UBO_XPI}.part"
+                echo "debffadf7d5117bd2d4e9218e27bfdf3112544fd2e87f14882d274a11dc95375  ${UBO_XPI}.part" | shasum -a 256 --check
+                mv "${UBO_XPI}.part" "${UBO_XPI}"
+            fi
         fi
 
         # Open IINA at least once in the background to let it register its Safari extension.
