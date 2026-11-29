@@ -453,7 +453,7 @@ stage_apps() {
     #     is how GarageBand survived every pass. mas indexes what it finds as it
     #     runs, but the index lands too late for that same invocation.
     sudo mas uninstall 682658836 || true  # GarageBand
-    sudo mas uninstall 409201541 || true  # Pages
+    sudo mas uninstall 361309726 || true  # Pages
 
     # Open apps so I'll not forget to login. Skipped on GitHub runners: there is
     # nobody there to log in, and an app that stops on a first-launch system
