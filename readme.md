@@ -97,6 +97,8 @@ This is a list of manual post-installation steps required to fully configure the
    - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
    - `MonitorControl.app`
 
+   Restart Amethyst after you grant it access: a copy started before does not tile.
+
    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/accessibility-preferences.png)
 
 4. In `Security & Privacy` → `Privacy` → `Full Disk Access`, click the `+` button. Then go to `Applications` → `Utilities`, to add:
