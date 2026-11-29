@@ -1668,8 +1668,8 @@ defaults write com.apple.Safari "ExtensionsToolbarConfiguration BrowserToolbarId
 # Show Favorites under Smart Search field
 defaults write com.apple.Safari ShowFavoritesUnderSmartSearchField -bool false
 
-# Show Safari’s sidebar in new windows
-defaults write com.apple.Safari ShowSidebarInNewWindows -bool true
+# Keep Safari’s sidebar closed in new windows
+defaults write com.apple.Safari ShowSidebarInNewWindows -bool false
 
 # Show Safari’s sidebar in Top Sites
 defaults write com.apple.Safari ShowSidebarInTopSites -bool true
