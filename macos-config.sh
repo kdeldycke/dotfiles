@@ -1086,16 +1086,6 @@ defaults write org.gpgtools.common DisableKeychain -bool yes
 
 
 ###############################################################################
-# Nightlight                                                                  #
-###############################################################################
-
-# Start night shift from sunset to sunrise. Night Shift needs a display and a
-# location to derive sunset from, so `nightlight` exits non-zero on a headless
-# machine.
-nightlight schedule start || true
-
-
-###############################################################################
 # MonitorControl.app                                                          #
 ###############################################################################
 

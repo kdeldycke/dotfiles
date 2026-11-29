@@ -382,11 +382,9 @@ stage_packages() {
     brew upgrade
 
     # Add taps.
-    brew tap smudge/smudge
     brew tap jorgelbg/tap
 
     # Trust the specific third-party formulae I install from untrusted taps.
-    brew trust --formula smudge/smudge/nightlight
     # pinentry-touchid is not in homebrew-core: it clears the notability bar on
     # stars but not the "actively maintained upstream" one, its last release
     # being v0.0.3 in 2022. It is what releases the GPG passphrase behind Touch
