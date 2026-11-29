@@ -77,7 +77,9 @@ def public_ubo(export: dict) -> dict:
     """The public part of a uBlock Origin backup."""
     settings = export["userSettings"]
     imported = [url for url in settings.get("importedLists", []) if public_url(url)]
-    public_settings = {k: v for k, v in settings.items() if isinstance(v, (bool, int))}
+    public_settings: dict[str, object] = {
+        k: v for k, v in settings.items() if isinstance(v, (bool, int))
+    }
     public_settings["externalLists"] = "\n".join(imported)
     public_settings["importedLists"] = imported
     return {

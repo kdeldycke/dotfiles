@@ -59,7 +59,7 @@ def target(item: object) -> str | None:
     url, _ = LS.LSSharedFileListItemCopyResolvedURL(item, FLAGS, None)
     if url is None or not url.isFileURL():
         return None
-    return os.path.realpath(url.path())
+    return os.path.realpath(str(url.path()))
 
 
 def arrange_favorites() -> None:
