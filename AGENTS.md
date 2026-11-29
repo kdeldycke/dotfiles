@@ -19,6 +19,7 @@ This file holds only the rules specific to this repository. The generic conventi
 ## pi upgrades
 
 - **The first interactive start of a new pi release rewrites `lastChangelogVersion` in `dotfiles/.pi/agent/settings.json`, so the previous version is the one at `HEAD`.** Read the newer `CHANGELOG.md` sections in `/opt/homebrew/opt/pi-coding-agent/libexec/lib/node_modules/@earendil-works/pi-coding-agent/`, validate the pi config files against the `schemas/` there, and re-check each claim that `git grep -n -E 'pi .?[0-9]+\.[0-9]+\.[0-9]+'` finds stamped with an older version. Keep each stamp on one line, or that grep misses it.
+- **Re-check a claim without a model call.** Import `createEditToolDefinition` from the install's `dist/core/tools/edit.js` with `node` and run it on a scratch file. Probe the CLI with `PI_CODING_AGENT_DIR` on a scratch folder and `PI_OFFLINE=1`, which also runs inside the Bash sandbox.
 
 ## pi auth
 
