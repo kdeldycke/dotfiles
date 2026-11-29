@@ -859,7 +859,9 @@ defaults write com.logitech.manager.setting.ffff mouseScrollingInertia -int 1
 defaults write "${LOGI_DEVICE}" deviceName -string "MX Ergo"
 defaults write "${LOGI_DEVICE}" trackingSpeed -int 50
 defaults write "${LOGI_DEVICE}" scrollingSpeed -int 61
-defaults write "${LOGI_DEVICE}" scrollDirectionNatural -bool false
+# Natural scrolling, like the trackpad and the touch screen, which keep the
+# macOS default.
+defaults write "${LOGI_DEVICE}" scrollDirectionNatural -bool true
 defaults write "${LOGI_DEVICE}" smoothScrolling -bool true
 defaults write "${LOGI_DEVICE}" secondaryClick -bool true
 defaults write "${LOGI_DEVICE}" secondaryClickValue -int 5
