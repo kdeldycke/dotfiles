@@ -1836,14 +1836,21 @@ tell application "Terminal"
 
     (* Open the custom theme so that it gets added to the list
        of available terminal themes (note: this will open two
-       additional terminal windows). *)
-    do shell script "open './assets/" & themeName & ".terminal'"
+       additional terminal windows). Opening it again adds a copy, like
+       "Monokai Soda 1", so only a missing theme is opened. *)
+    if not (exists settings set themeName) then
+        do shell script "open './assets/" & themeName & ".terminal'"
 
-    (* Wait a little bit to ensure that the custom theme is added. *)
-    delay 1
+        (* Wait a little bit to ensure that the custom theme is added. *)
+        delay 1
+    end if
 
     (* Set the custom theme as the default terminal theme. *)
     set default settings to settings set themeName
+
+    (* A theme added before its font is installed keeps the default font. *)
+    set font name of settings set themeName to "SauceCodeProNF"
+    set font size of settings set themeName to 13
 
     (* Get the IDs of all the currently opened terminal windows. *)
     set allOpenedWindows to id of every window
