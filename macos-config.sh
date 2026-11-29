@@ -604,6 +604,12 @@ done
 sudo defaults write /Library/Preferences/com.apple.loginwindow LoginwindowText \
     "Found this computer? Please contact me at lost@deldycke.net"
 
+# A 24-hour clock before and at login. Those screens read the system-wide
+# settings, not mine, and the Preboot volume keeps a copy for the start-up one.
+sudo defaults write /Library/Preferences/.GlobalPreferences AppleICUForce24HourTime -bool true
+sudo diskutil apfs updatePreboot / > /dev/null \
+    || echo "updatePreboot failed: the start-up screen keeps its old clock." >&2
+
 # Automatically lock the login keychain for inactivity after 6 hours.
 security set-keychain-settings -t 21600 -l "${HOME}/Library/Keychains/login.keychain"
 
