@@ -120,6 +120,10 @@ This is a list of manual post-installation steps required to fully configure the
 
 8. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
 
+9. In `General` → `AutoFill & Passwords`, turn off `AutoFill Passwords and Passkeys`: Proton Pass fills logins through its Safari extension. `macos-config.sh` writes the matching Safari keys, but they did not hold on a new Mac.
+
+`macos-config.sh` stops the firewall from allowing built-in software on its own, so allow `identityservicesd`, which Handoff and Universal Clipboard go through, when the firewall asks.
+
 ### Apple Account
 
 These choices belong to the account, and I know of no way to script them. In `System Settings` → your name → `iCloud`:
@@ -135,6 +139,20 @@ In `Photos` → `Settings` → `iCloud`, choose `Download Originals to this Mac`
 ### Finder
 
 [`tools/finder_sidebar.py`](tools/finder_sidebar.py) arranges the sidebar. In `Finder` → `Settings` → `Sidebar`, also uncheck `Recents`, `Shared` and the network entries, which no script sets yet.
+
+### CodexBar
+
+`macos-config.sh` enables the Claude, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:
+
+1. Sign in to Copilot with `codexbar config login --provider copilot`.
+2. Create an OpenRouter API key for CodexBar, with a `$0` credit limit and an expiry date, so it cannot spend. Copy it, and run `pbpaste | codexbar config set-api-key --provider openrouter --stdin`.
+
+### openSUSE Build Service
+
+[`dotfiles/.config/osc/oscrc`](dotfiles/.config/osc/oscrc) reads the password from the macOS Keychain, which `osc` does not offer to choose. On each new Mac:
+
+1. Store the password: `security add-generic-password -U -a kdeldycke -s api.opensuse.org -w`.
+2. Run `osc` as `uvx --exclude-newer '1 week' --with keyring osc`.
 
 ### What no script or setting changes
 
@@ -172,6 +190,7 @@ In `Preferences...` → `Extensions`, activate:
 - `AdGuard Assistant`
 - `Archive Page`
 - `Consent-O-Matic`
+- `Proton Pass`
 - `SimpleLogin`
 
 ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/safari-active-extensions.png)
