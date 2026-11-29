@@ -2614,6 +2614,46 @@ defaults write org.m0k.transmission DisplayProgressBarAvailable -bool false
 
 
 ###############################################################################
+# Claude Code                                                                 #
+###############################################################################
+
+# Claude Code keeps its state and a few preferences in ~/.claude.json, which it
+# rewrites at every start, so the file cannot be a link into this repository.
+# Set the keys that skip the first-run onboarding, with its theme picker, and
+# the hints and callouts that an earlier Mac already dismissed. Every other key
+# stays as Claude Code wrote it: the account, the machine IDs and the state of
+# each project come back at the first login. Claude Code writes the whole file
+# when it quits, so quit it before this runs.
+python3 - <<'PYTHON'
+import json
+from pathlib import Path
+
+path = Path.home() / ".claude.json"
+config = json.loads(path.read_text(encoding="UTF-8")) if path.exists() else {}
+config.update({
+    # Claude Code skips the onboarding while this version is recent enough:
+    # 2.0.71 is the version of the last onboarding on the previous Mac.
+    "hasCompletedOnboarding": True,
+    "lastOnboardingVersion": "2.0.71",
+    # Homebrew updates the claude-code cask.
+    "autoUpdates": False,
+    "claudeInChromeDefaultEnabled": False,
+    "companionMuted": True,
+    "diffSidebarOpen": False,
+    "showSpinnerTree": False,
+    "effortCalloutDismissed": True,
+    "effortCalloutV2Dismissed": True,
+    "hasSeenStashHint": True,
+    "hasSeenTasksHint": True,
+    "hasUsedBackslashReturn": True,
+    "resumeReturnDismissed": True,
+    "transcriptShareDismissed": True,
+})
+path.write_text(json.dumps(config, indent=2) + "\n", encoding="UTF-8")
+PYTHON
+
+
+###############################################################################
 # Fork                                                                        #
 ###############################################################################
 
