@@ -194,10 +194,10 @@ $($FIND_CLI 'dotfiles/Library/Application Support' -depth 1 -not -name '\.DS_Sto
     # The ".claude" and ".agents" entries are what keeps ~/.claude a real
     # directory: each lands beside the state Claude Code owns instead of
     # replacing the folder holding it. The loop always names a link after its
-    # source, so it leaves out the links named otherwise: ~/.claude/CLAUDE.md
-    # and ~/.pi/agent/AGENTS.md, created after the loop, and ~/.claude/skills (a
-    # second link to .agents/skills, already linked into ~/.agents/skills
-    # below), which stays hand-maintained.
+    # source, so it leaves out the links named otherwise: ~/.claude/CLAUDE.md,
+    # ~/.pi/agent/AGENTS.md and ~/.claude/skills (a second link to
+    # .agents/skills, already linked into ~/.agents/skills below), all created
+    # after the loop.
     #
     # .pi/agent/APPEND_SYSTEM.md is a link inside this repository, to
     # .claude/tropes.md. pi expands no "@" import in AGENTS.md, so the tropes
@@ -287,6 +287,42 @@ dotfiles/.ssh/utm-host.py"
         echo "Create link: ${LINK} -> ${GLOBAL_INSTRUCTION}"
         mkdir -p "${LINK:h}"
         ln -sfn "${GLOBAL_INSTRUCTION}" "${LINK}"
+    done
+
+    # Claude Code reads the skills at ~/.claude/skills. When it starts before
+    # that link exists, it makes a folder there for the skills synced from the
+    # Claude app. The app syncs them again, so a folder holding nothing else is
+    # moved aside.
+    SKILLS="${PWD}/dotfiles/.agents/skills"
+    LINK="${HOME}/.claude/skills"
+    if [[ ! -L "${LINK}" || "${LINK:A}" != "${SKILLS:A}" ]]; then
+        if [[ -d "${LINK}" && ! -L "${LINK}" ]]; then
+            OWN_ENTRIES=("${LINK}"/*(DN:t))
+            if (( ${#OWN_ENTRIES:#synced} )); then
+                echo "${LINK} holds more than synced skills: move them into ${SKILLS}, then re-run." >&2
+                exit 1
+            fi
+            mv "${LINK}" "${LINK}.dotfiles.bak.$(date +%s)"
+        fi
+        echo "Create link: ${LINK} -> ${SKILLS}"
+        mkdir -p "${LINK:h}"
+        ln -sfn "${SKILLS}" "${LINK}"
+    fi
+
+    # Private skills live in ~/code/private-skills, a repository with no remote.
+    # Each is linked beside the others, and the link is excluded in this clone
+    # alone, so the public repository never names it.
+    EXCLUDE="${PWD}/.git/info/exclude"
+    for SKILL ("${HOME}"/code/private-skills/*(N/)); do
+        [[ -f "${SKILL}/SKILL.md" ]] || continue
+        LINK="${SKILLS}/${SKILL:t}"
+        if [[ -d "${LINK}" && ! -L "${LINK}" ]]; then
+            echo "${LINK} is a folder of this repository: rename the private skill ${SKILL}." >&2
+            exit 1
+        fi
+        [[ "${LINK:A}" == "${SKILL:A}" ]] || ln -sfn "${SKILL}" "${LINK}"
+        ENTRY="dotfiles/.agents/skills/${SKILL:t}"
+        grep -qxF "${ENTRY}" "${EXCLUDE}" 2> /dev/null || print -r -- "${ENTRY}" >> "${EXCLUDE}"
     done
 
     # On a machine with no ~/.gnupg or ~/.ssh yet, the loop above creates them
