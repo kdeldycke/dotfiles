@@ -511,7 +511,8 @@ sudo defaults delete /Library/Preferences/com.apple.loginwindow autoLoginUser ||
 # screen, and the data protection keychain stays locked after the password.
 # Every item stored there then fails with "keychain is locked" (-25308), like
 # a Secretive key at Notify. Writing the default also repairs a Mac that took
-# the mSCP rule. On a Mac with one account, no other user can unlock anyway.
+# the mSCP rule, from its next login: loginwindow reads the rule when it starts.
+# On a Mac with one account, no other user can unlock anyway.
 sudo security -q authorizationdb write system.login.screensaver "use-login-window-ui"
 
 # Require an administrator password for the system-wide preference panes,
