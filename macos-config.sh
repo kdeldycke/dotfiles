@@ -363,6 +363,46 @@ defaults write com.apple.menuextra.clock ShowDayOfWeek -bool true
 defaults write com.apple.menuextra.clock ShowSeconds -bool false
 defaults write com.apple.menuextra.clock TimeAnnouncementsEnabled -bool false
 
+# Order of the menu bar icons, left to right. macOS 27 keeps it in the group
+# container of its menu bar agent, one number per icon: the distance from the
+# right edge of the screen. To change the order, drag the icons with Command
+# held, then copy the new numbers from `defaults read` of the same path.
+menu_bar_prefs="${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar"
+menu_bar_order=(
+    status:com.apple.systemuiserver::com.apple.menuextra.TimeMachine 735.5
+    status:eu.exelban.Stats::CPU_line_chart 687.5
+    status:eu.exelban.Stats::Disk_memory 609.5
+    status:eu.exelban.Stats::Network_speed 538.5
+    status:eu.exelban.Stats::Battery_battery 496.5
+    status:app.monitorcontrol.MonitorControl::Item-0 460.5
+    status:com.steipete.codexbar::codexbar-claude 426.5
+    status:com.amethyst.Amethyst::Item-0 392.5
+    status:ch.protonvpn.mac::Item-0 354.5
+    status:me.proton.pass.electron::Item-0 322.5
+    status:ch.protonmail.drive::Item-0 284.5
+    status:com.adguard.mac.adguard::Item-0 244.5
+    status:com.apple.TextInputMenuAgent::Item-0 200.5
+    module:Battery 191
+    module:WiFi 178.5
+    module:Sound 156.5
+    module:UserSwitcher 140
+    status:com.apple.campo::Item-0 137
+    module:BentoBox-0 114
+    module:Clock 0
+)
+# SwiftBar names the meta-package-manager plugin by its full path, which holds
+# the versions of mpm and Python: take the newest one installed.
+mpm_plugin=(/opt/homebrew/Cellar/meta-package-manager/*/libexec/lib/python*/site-packages/meta_package_manager/bar_plugin.py(Nn[-1]))
+if (( ${#mpm_plugin} )); then
+    menu_bar_order+=("status:com.ameba.SwiftBar::${mpm_plugin[1]}" 281.5)
+fi
+# Absent before macOS 27, as on the CI runners.
+if [[ -d "${menu_bar_prefs:h}" ]]; then
+    for item position in "${menu_bar_order[@]}"; do
+        defaults write "${menu_bar_prefs}" TrailingItemPreferredPositions -dict-add "${item}" -float "${position}"
+    done
+fi
+
 # Autohide dock and menubar.
 #defaults write NSGlobalDomain _HIHideMenuBar -bool true
 
@@ -2849,6 +2889,7 @@ for app (
     "Finder"
     "iCal"
     "Mail"
+    "MenuBarAgent"
     "Messages"
     "Photos"
     "Safari"
