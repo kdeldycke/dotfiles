@@ -293,6 +293,15 @@ defaults write -globalDomain "com.apple.sound.beep.feedback" -int 0
 # Enable input menu in menu bar.
 defaults write com.apple.TextInputMenu visible -bool true
 
+# One keyboard layout, ABC, and the emoji and symbol viewer. With a second
+# layout, like the U.S. one that Setup Assistant adds, the input menu shows the
+# current layout's name instead of the viewer icon. Takes effect at next login.
+abc_layout='<dict><key>InputSourceKind</key><string>Keyboard Layout</string><key>KeyboardLayout ID</key><integer>252</integer><key>KeyboardLayout Name</key><string>ABC</string></dict>'
+defaults write com.apple.HIToolbox AppleEnabledInputSources -array \
+    "${abc_layout}" \
+    '<dict><key>Bundle ID</key><string>com.apple.CharacterPaletteIM</string><key>InputSourceKind</key><string>Non Keyboard Input Method</string></dict>'
+defaults write com.apple.HIToolbox AppleSelectedInputSources -array "${abc_layout}"
+
 # Control Center owns the menu bar since Big Sur. The SystemUIServer
 # menuExtras/dontAutoLoad arrays that used to live here were inert: five of the
 # seven "Menu Extras/*.menu" bundles they named no longer ship, and
