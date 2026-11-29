@@ -49,6 +49,7 @@ In a session with file tools, read and follow my global rules before your first 
 
 ## Public repository
 
+- **This repository is public on purpose.** Some readers have no login: the AdGuard subscription to `adguard-user-rules.txt`, the `git clone` of a new Mac, and links from the blog. A private repository breaks all three. Cowork cannot add a plugin marketplace from a private repository ([anthropics/claude-code#28125](https://github.com/anthropics/claude-code/issues/28125)). The macOS CI runs would also bill against the account. Going private would not take back what is out: forks stay public.
 - **Keep home-network data out of this public repository.** Subnets, VLANs, the gateway, static routes, device addresses, SSIDs and DNS configuration IDs live in the local-only knowledge base in `~/ProtonDrive/Network & machines/`. A private SSH host goes in `~/.ssh/config.d/`, which `dotfiles/.ssh/config` includes after a `Match all` line.
 
 ## Assets
