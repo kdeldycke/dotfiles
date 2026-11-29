@@ -140,14 +140,18 @@ fi
 # General UI/UX                                                               #
 ###############################################################################
 
-# Shorten the Model Name to the capitals of each word, or its first letter when
-# it has none: "MacBook Pro" gives "MBP", "Mac Studio" gives "MS" and "Mac mini"
-# gives "MM". The model identifier does not work: on Macs since 2023 it reads
-# like "Mac15,3", whose capitals give a bare "M".
+# Name the computer after the user, the model and the chip generation, like
+# "kde-MBP-M5". The model takes the capitals of each word of the Model Name, or
+# its first letter when it has none: "MacBook Pro" gives "MBP", "Mac Studio"
+# gives "MS" and "Mac mini" gives "MM". The model identifier does not work: on
+# Macs since 2023 it reads like "Mac15,3", whose capitals give a bare "M". An
+# Intel Mac reports no chip, and gets no suffix.
 COMPUTER_MODEL_SHORTHAND=$(system_profiler SPHardwareDataType -json | python3 -c "
-import json, sys
-name = json.load(sys.stdin)['SPHardwareDataType'][0]['machine_name']
-print(''.join(''.join(c for c in w if c.isupper()) or w[0].upper() for w in name.split()))
+import json, re, sys
+hardware = json.load(sys.stdin)['SPHardwareDataType'][0]
+model = ''.join(''.join(c for c in w if c.isupper()) or w[0].upper() for w in hardware['machine_name'].split())
+chip = re.search(r'\bM\d+', hardware.get('chip_type', ''))
+print(f'{model}-{chip[0]}' if chip else model)
 ")
 COMPUTER_NAME="$(whoami)-${COMPUTER_MODEL_SHORTHAND}"
 # Set computer name (as done via System Settings → General → About)
