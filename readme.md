@@ -120,9 +120,15 @@ This is a list of manual post-installation steps required to fully configure the
 
 Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them to another Mac. On each new Mac:
 
-1. In Secretive, create the key for GitHub. Save its public key as `~/.ssh/github_secretive.pub`: `.gitconfig` signs commits with it.
+1. In Secretive, create the key for GitHub, at the protection level that asks for Touch ID. Copy its public key from `~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys/` to `~/.ssh/github_secretive.pub`: `.gitconfig` signs commits with it.
 
-2. Add that public key to GitHub twice, as an "Authentication key" and as a "Signing key", at https://github.com/settings/keys.
+2. Log in to `gh` with the scopes that manage keys, then add that public key to GitHub twice, as an authentication key and as a signing key:
+
+   ```shell-session
+   $ gh auth login --git-protocol ssh --skip-ssh-key --web --scopes admin:public_key,admin:ssh_signing_key
+   $ gh ssh-key add ~/.ssh/github_secretive.pub --type authentication --title "MacBook Pro Secure Enclave (Secretive)"
+   $ gh ssh-key add ~/.ssh/github_secretive.pub --type signing --title "MacBook Pro Secure Enclave (Secretive)"
+   ```
 
 3. Add it to [`dotfiles/.ssh/allowed_signers`](dotfiles/.ssh/allowed_signers). Keep the lines of the older Macs, so their commits still verify.
 
