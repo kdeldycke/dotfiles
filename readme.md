@@ -234,6 +234,10 @@ Side button assignment → `Shift` + `Opt` + `Space`:
 
 ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-side-button.png)
 
+### VS Code
+
+`packages.toml` installs the [Harper](https://github.com/Automattic/harper) grammar checker, which is too noisy for everyday editing. Disable it in the Extensions view, and enable it for a proofreading pass.
+
 ## Upgrade
 
 I'm trying to make the install procedure idempotent so you'll just have to call the script again to upgrade your system:
