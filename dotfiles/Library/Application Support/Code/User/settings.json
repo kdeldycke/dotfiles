@@ -26,6 +26,8 @@
     "**/templates/**/*.html": "jinja-html"
   },
   "html.format.indentHandlebars": true,
+  // Headings use sentence case, so Harper must not ask for title case.
+  "harper.linters.UseTitleCase": false,
   "workbench.enableExperiments": false,
   "workbench.startupEditor": "none",
   "python.languageServer": "Pylance",
