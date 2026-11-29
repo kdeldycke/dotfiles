@@ -91,11 +91,12 @@ This is a list of manual post-installation steps required to fully configure the
 
 2. In `Touch ID` → `Add other fingerprints`.
 
-3. In `Security & Privacy` → `Privacy` → `Accessibility`, activate:
+3. In `System Settings.app` → `Privacy & Security` → `Device Control and Data Access` (the `Accessibility` permission), activate:
 
    - `Amethyst.app`
    - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
    - `MonitorControl.app`
+   - `SwiftBar.app`, so that a menu action can open a new Terminal tab
 
    Restart Amethyst after you grant it access: a copy started before does not tile.
 
@@ -137,6 +138,10 @@ These choices belong to the account, and I know of no way to script them. In `Sy
 | `iCloud Drive` → `Desktop & Documents Folders`                                              | off   |
 
 In `Photos` → `Settings` → `iCloud`, choose `Download Originals to this Mac`, so Time Machine backs up every original.
+
+### Calendar
+
+macOS subscribes a holiday calendar on its own, under `Other`. I keep every calendar in iCloud: Control-click that one and choose `Unsubscribe`. A deletion through EventKit or AppleScript lasts only until `dataaccessd` restarts and subscribes it again.
 
 ### Finder
 
