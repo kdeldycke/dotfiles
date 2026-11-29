@@ -1100,6 +1100,14 @@ defaults write app.monitorcontrol.MonitorControl showContrast -bool false
 # 0 is the mouse, 1 is all screens, 2 is the focused screen.
 defaults write app.monitorcontrol.MonitorControl multiKeyboardBrightness -int 0
 
+# The ASUS PA32QCV takes brightness values up to 400 over DDC, but MonitorControl
+# caps the maximum it detects at 100: the screen then stops at a quarter of its
+# range. The app files each display under its name and a number that can change,
+# so this covers every PA32QCV it has seen. It reads the value when it starts.
+for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o 'value16(PA32QCV[0-9]*@[0-9]*)'); do
+    defaults write app.monitorcontrol.MonitorControl "maxDDCOverride16${monitor_key#value16}" -int 400
+done
+
 
 ###############################################################################
 # Screen Saver                                                                #
