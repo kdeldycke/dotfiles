@@ -1123,100 +1123,16 @@ defaults -currentHost write com.apple.screensaver idleTime -int 600
 # (mSCP: system_settings_screensaver_password_enforce).
 sysadminctl -screenLock immediate -password -
 
-# Screen Saver: Aerial
-defaults -currentHost write com.apple.screensaver moduleDict -dict moduleName -string "Aerial" path -string "${HOME}/Library/Screen Savers/Aerial.saver" type -int 0
-
 
 ###############################################################################
 # Aerial                                                                      #
 ###############################################################################
 
-# Disable setup walkthrough
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    firstTimeSetup -int 1
-
-# Disable fade in/out
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    fadeMode -int 0
-
-# Video format: 4K HEVC
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    intVideoFormat -int 3
-
-# Disable if battery < 20%
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    intOnBatteryMode -int 2
-
-# Viewing mode: Cloned
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    newViewingMode -int 1
-
-# Aligns scenes with system dark mode
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    timeMode -int 3
-
-# Enable dynamic rotation of cache
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    enableManagement -int 1
-
-# Rotate cache every month
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    intCachePeriodicity -int 2
-
-# Limit cache to 20 Gb
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    cacheLimit -int 20
-
-# Show download progress on screen saver
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    showBackgroundDownloads -int 1
-
-# Deactivate debug mode and logs
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    debugMode -bool false
-
-# Aerial layer widget configuration is a serialized JSON string. This hack will
-# only allows preferences to be accounted for if all keys of a widget conf are
-# present. See: https://github.com/JohnCoates/Aerial/issues/976
-
-# Only shows clock on main displays, without seconds or am/pm
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    LayerClock -string \
-    '{
-        "isEnabled": true,
-        "displays": 1,
-        "showSeconds": false,
-        "hideAmPm": true,
-        "clockFormat" : 1,
-        "corner" : 3,
-        "fontName" : "Helvetica Neue Medium",
-        "fontSize" : 50
-    }'
-
-# Only shows location for 10 seconds on main display only
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    LayerLocation -string \
-    '{
-        "isEnabled": true,
-        "displays": 1,
-        "time": 1,
-        "corner" : 7,
-        "fontName" : "Helvetica Neue Medium",
-        "fontSize" : 28
-    }'
-
-# Shows date on main display only
-defaults write ~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Preferences/ByHost/com.JohnCoates.Aerial.plist \
-    LayerDate -string \
-    '{
-        "isEnabled": true,
-        "displays": 1,
-        "format": 0,
-        "withYear": true,
-        "corner": 3,
-        "fontName": "Helvetica Neue Thin",
-        "fontSize": 25
-    }'
+# Aerial 4 keeps its settings in JSON files that no `defaults` key reaches: see
+# ./tools/aerial_settings.py, which also makes Aerial the wallpaper and screen
+# saver. Aerial writes its settings back, so quit it first.
+killall "Aerial" &> /dev/null || true
+uv run --script ./tools/aerial_settings.py
 
 
 ###############################################################################

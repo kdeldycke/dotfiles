@@ -142,6 +142,10 @@ In `Photos` → `Settings` → `iCloud`, choose `Download Originals to this Mac`
 
 [`tools/finder_sidebar.py`](tools/finder_sidebar.py) arranges the sidebar. In `Finder` → `Settings` → `Sidebar`, also uncheck `Recents`, `Shared` and the network entries, which no script sets yet.
 
+### Aerial
+
+`macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again.
+
 ### CodexBar
 
 `macos-config.sh` enables the Claude, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:

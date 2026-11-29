@@ -1,0 +1,134 @@
+{
+  "companion.json": {
+    "appPresentationChosen": true,
+    "debugMode": false,
+    "desktopAutoAdvance": false,
+    "desktopAutoAdvanceMinutes": 60,
+    "desktopAutoPause": true,
+    "desktopAutoPauseIgnoredApps": [],
+    "desktopAutoPauseThreshold": 0.6,
+    "desktopPauseOnBattery": true,
+    "desktopPauseOnBatteryMode": "anyBattery",
+    "desktopPauseOnCamera": true,
+    "desktopPauseOnLowPower": true,
+    "desktopPauseOnThermal": true,
+    "enabledNowPlayingSources": [],
+    "firstLaunchCompleted": true,
+    "firstTimeSetup": false,
+    "globalShortcutsEnabled": false,
+    "globalSpeed": 0,
+    "intAppPresentation": 1,
+    "intLaunchMode": 1,
+    "intWallpaperMode": 2,
+    "invertColors": false,
+    "playlistCycleMode": 0,
+    "playlistListMode": true,
+    "playlistShuffle": false,
+    "popoverSolidBackground": false,
+    "reclaimMacOSWallpaperVideosAtStartup": true,
+    "showRestartWallpaperButton": false,
+    "wallpaperModeChosen": true
+  },
+  "overlay-config.json": {
+    "alwaysShowVersion": false,
+    "dockOffsetEnabled": true,
+    "hideOverlaysDuringLogin": true,
+    "perScreen": false,
+    "rotationMode": "every60s",
+    "screenLayouts": {},
+    "separateDesktopConfig": false,
+    "sharedLayout": {
+      "marginBottom": 50,
+      "marginLeft": 50,
+      "marginRight": 50,
+      "marginTop": 50,
+      "monospacedDigits": true,
+      "shadowColorHex": "#000000",
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 2,
+      "shadowOpacity": 0.6,
+      "shadowRadius": 3,
+      "stacks": {
+        "bottomLeft": [
+          {
+            "fontName": "system",
+            "fontSize": 30,
+            "fontWeight": "ultraLight",
+            "id": "585D1E3A-AEAF-403C-97C2-2980D558CCE1",
+            "kind": "location",
+            "opacity": 0.5,
+            "position": "bottomLeft",
+            "typeSettings": {
+              "time": "tenSeconds"
+            }
+          }
+        ],
+        "topCenter": [
+          {
+            "fontName": "system",
+            "fontSize": 0,
+            "fontWeight": "medium",
+            "id": "97E75F94-0404-4B1E-9670-98512A429349",
+            "kind": "verticalSpacer",
+            "opacity": 1,
+            "position": "topCenter",
+            "typeSettings": {
+              "height": 80
+            }
+          }
+        ],
+        "topRight": [
+          {
+            "fontName": "system",
+            "fontSize": 106,
+            "fontWeight": "regular",
+            "id": "936102E5-90D8-4FC4-A5B5-07CB90F11D3D",
+            "kind": "clock",
+            "opacity": 0.5,
+            "position": "topRight",
+            "typeSettings": {
+              "clockFormat": "default",
+              "flashSeparator": false,
+              "hideAmPm": true,
+              "showSeconds": false
+            }
+          },
+          {
+            "fontName": "system",
+            "fontSize": 25,
+            "fontWeight": "regular",
+            "id": "0720ED1C-B475-4489-ADDF-DBBEF66C570D",
+            "kind": "date",
+            "opacity": 0.5,
+            "position": "topRight",
+            "typeSettings": {
+              "format": "textual",
+              "withYear": true
+            }
+          }
+        ]
+      },
+      "textColorHex": "#FFFFFF"
+    },
+    "showOverlaysOnLockScreen": false,
+    "showVersionAtStartup": false,
+    "version": 1
+  },
+  "screensaver.json": {
+    "time": {
+      "intTimeMode": 3
+    },
+    "videos": {
+      "intOnBatteryMode": 1,
+      "sourcesEnabled": {
+        "Community 2020": true,
+        "Community 2026": true,
+        "Live Feeds": true,
+        "My Videos": true,
+        "macOS": true,
+        "tvOS 13": false,
+        "tvOS 26": true
+      }
+    }
+  }
+}
