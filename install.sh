@@ -492,6 +492,9 @@ ProtonVPN
     mkdir -p "${BAR_PLUGINS_FOLDER}"
     ln -sf "$(mpm --bar-plugin-path)" "${BAR_PLUGINS_FOLDER}/meta_package_manager.7h.py"
     chmod +x "${BAR_PLUGINS_FOLDER}/"*.(sh|py|rb)
+    # One flat list with every outdated package in view, in place of one folded
+    # section per manager. SwiftBar passes this file to the plugin as variables.
+    print -r -- '{"VAR_GROUP_BY_MANAGER":"false"}' >"${BAR_PLUGINS_FOLDER}/meta_package_manager.7h.vars.json"
     # A running app rewrites its preferences from memory when it quits, so the
     # write below has to land while SwiftBar is stopped. The `open -a` further
     # down brings it back. `|| true` covers a SwiftBar that was never started,
