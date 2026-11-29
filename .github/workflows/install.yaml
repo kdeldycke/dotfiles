@@ -26,6 +26,7 @@ name: 🔬 Install
       - packages.toml
       - pyproject.toml
       - tools/audit_defaults.py
+      - tools/finder_sidebar.py
   # No `pull_request:` trigger on purpose. A full install burns a macOS runner
   # for 30 to 50 minutes, and every automation PR (Renovate, `Format JSON`,
   # `Sync .gitignore`) used to fire one on top of the `main` push, tripling the

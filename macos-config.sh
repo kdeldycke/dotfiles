@@ -1373,6 +1373,12 @@ else
     echo "Proton Drive: no single synced folder found. Sign in, wait for the sync, then run the config stage again."
 fi
 
+# Finder sidebar: a fixed list of favorites, no internal disk, home folder,
+# Proton Drive or tags. It runs after the two links above, which it adds.
+# `ShowRecentTags` hides the recently used tags, and the script the others.
+defaults write com.apple.finder ShowRecentTags -bool false
+uv run --script ./tools/finder_sidebar.py
+
 ###############################################################################
 # Dock and hot corners                                                        #
 ###############################################################################
