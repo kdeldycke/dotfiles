@@ -171,9 +171,10 @@ stage_links() {
     # sandbox that opens ~/code can read and overwrite it. Only their tracked
     # files are linked, by name, below.
     DOT_FILES=$($FIND_CLI dotfiles -depth 1 -not -name '\.DS_Store' -not -name 'Library' -not -name '.config' -not -name '.pi' -not -name '.claude' -not -name '.agents' -not -name '.gnupg' -not -name '.ssh')
-    # Collect all ".config" content .
+    # Collect all ".config" content, but "osc": linking that folder would put
+    # whatever `osc` writes beside its configuration in this repository.
     DOT_FILES+="
-$($FIND_CLI dotfiles/.config -depth 1 -not -name '\.DS_Store')"
+$($FIND_CLI dotfiles/.config -depth 1 -not -name '\.DS_Store' -not -name 'osc')"
     # Collect all "Library" subfolders but "Application Support", "Preferences"
     # and "LaunchAgents" folders. LaunchAgents is excluded for the same reason
     # as the others: ~/Library/LaunchAgents is a real directory holding agents
@@ -215,6 +216,7 @@ dotfiles/.claude/agents
 dotfiles/.claude/output-styles
 dotfiles/.claude/settings.json
 dotfiles/.claude/tropes.md
+dotfiles/.config/osc/oscrc
 dotfiles/.gnupg/dirmngr.conf
 dotfiles/.gnupg/gpg-agent.conf
 dotfiles/.ssh/allowed_signers
