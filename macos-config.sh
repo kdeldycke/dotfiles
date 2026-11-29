@@ -2761,6 +2761,59 @@ fi
 
 
 ###############################################################################
+# Amethyst                                                                    #
+###############################################################################
+
+# The layouts that Shift+Opt+Space cycles through, in this order. Every other
+# setting keeps the default of the app. Amethyst writes a default only for a key
+# with no value, so this list also holds when written before the first launch.
+defaults write com.amethyst.Amethyst layouts -array \
+    "tall" \
+    "wide" \
+    "column" \
+    "row" \
+    "widescreen-tall" \
+    "widescreen-tall-right"
+
+# Check for updates and install them, without the first-launch question.
+defaults write com.amethyst.Amethyst SUAutomaticallyUpdate -int 1
+defaults write com.amethyst.Amethyst SUEnableAutomaticChecks -int 1
+defaults write com.amethyst.Amethyst SUHasLaunchedBefore -int 1
+
+
+###############################################################################
+# Login items                                                                 #
+###############################################################################
+
+# These apps keep their own flag for opening at login, which their settings
+# window shows. CodexBar adds its login item from the flag when it starts.
+defaults write com.objective-see.KnockKnock startAtLogin -bool true
+defaults write com.objective-see.oversight startAtLogin -bool true
+defaults write com.steipete.codexbar launchAtLogin -bool true
+
+# Open the others at login. LuLu adds its own login item when it starts, and
+# ProtonVPN follows its StartOnBoot key above. The count keeps a second run from
+# adding an item twice.
+for app (
+    "Aerial"
+    "Amethyst"
+    "KnockKnock"
+    "MonitorControl"
+    "OverSight"
+    "Stats"
+    "SwiftBar"
+); do
+    osascript <<EOF
+tell application "System Events"
+    if (count of (login items whose path is "/Applications/${app}.app")) is 0 then
+        make login item at end with properties {path:"/Applications/${app}.app", hidden:false}
+    end if
+end tell
+EOF
+done
+
+
+###############################################################################
 # Kill affected applications                                                  #
 ###############################################################################
 
