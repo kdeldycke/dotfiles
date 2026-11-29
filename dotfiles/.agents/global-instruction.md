@@ -605,6 +605,24 @@ Never shop for a proxy submitter. Several distributions refuse a package submitt
 
 A report or reply the user has posted upstream is redundant as a local draft: once the posted URL is recorded, delete the copy, and keep only drafts still waiting to be filed. The posted version on the open web is canonical.
 
+## Forks
+
+I fork a project only to contribute to it. Never use a fork as a backup of a public project. This applies to every forge (GitHub, GitLab, Codeberg or any other).
+
+A fork stays while it has original work, which is any of:
+
+- a branch whose pull request, merge request or patch is still open upstream, drafts included,
+- a commit that is in no upstream branch and no upstream request,
+- work that only the clone has: uncommitted changes, stashes, or a file of mine that git ignores or does not track (run `git status --ignored`).
+
+Clean up as follows:
+
+- When a request is merged, refused or otherwise final, delete its branch on my fork and in the clone, unless the branch has later commits. The upstream request is now canonical.
+- When no original work remains, delete the fork on the forge, then move its clone under `~/code` to the Trash.
+- Before you delete a fork, search `~/code` for its URL: a dependency pin or a workflow `uses:` can point to it.
+
+Offer this cleanup when you see that one of my requests is final. List what you plan to delete, and wait for my go-ahead.
+
 ## Shell commands
 
 Permission rules deny `cd`, `rm`, `curl`, `wget`, `chmod`, `chown` and `sudo`. Claude Code enforces them itself, and pi through `~/.pi/agent/extensions/shell-deny.ts`, which reads the same list. A call that holds one of them fails whole, a compound command included, so never write one. Use `git -C` or an absolute path in place of `cd`. Use `git rm` or `git clean -f -- {path}` in place of `rm`, and `/usr/bin/trash` for a path outside a repository, which keeps it recoverable. Inside the Bash sandbox `trash` fails with `NSCocoaErrorDomain Code=513` (Claude Code `2.1.284`): leave a scratch file under `/private/tmp` in place. Use WebFetch, `gh api` or a Python script in place of `curl`. Use `uv run --script` in place of `chmod +x`. To commit a script as executable, run `git add --chmod=+x {path}`, then `git checkout-index --force -- {path}` to set the bit on disk.
