@@ -106,8 +106,7 @@ unsetopt beep
 ###############################################################################
 # Environment
 ###############################################################################
-# Disable Pi startup network activity, including telemetry and update checks.
-export PI_TELEMETRY=0
+# Disable Pi startup network activity, including update checks.
 export PI_OFFLINE=1
 
 # Route SSH agent through Secretive for Touch ID-gated signing.
@@ -246,6 +245,16 @@ claude-sweep() {
     local root="${1:-$HOME}"
     command fd --unrestricted --follow --type directory '^\.cc-writes$' "$root" --exec-batch rmdir 2>/dev/null
     command fd --unrestricted --follow --type directory '^\.claude$' "$root" --exec-batch rmdir 2>/dev/null
+    # Claude Code also leaves an empty folder per session in session-env/ and
+    # tasks/, and keeps it for cleanupPeriodDays. This pass ignores the root and
+    # skips the running sessions. jq gets /dev/null so it never waits on the
+    # terminal when no session file exists.
+    local live folder id
+    live="$(jq --raw-output '.sessionId[:8]' /dev/null ~/.claude/sessions/*.json(N))" || return
+    for folder in ~/.claude/{session-env,tasks}/*(N/^F); do
+        id="${${folder:t}#session-}"
+        [[ "$live" == *"${id[1,8]}"* ]] || rmdir "$folder" 2>/dev/null
+    done
     return 0
 }
 
