@@ -1873,7 +1873,6 @@ sudo mdutil -E /System/Volumes/Data > /dev/null
 
 # Set Zsh as default shell
 sudo chsh -s /bin/zsh $USERNAME
-sudo chsh -s /bin/zsh root
 
 # Only use UTF-8 in Terminal.app
 defaults write com.apple.terminal StringEncodings -array "4"
