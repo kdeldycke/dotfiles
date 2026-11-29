@@ -15,7 +15,7 @@
  *
  * The extension-facing `sendUserMessage` is fire-and-forget, and `prompt()`
  * awaits several times (command lookup, input event, auth check) before the
- * run starts and marks the session busy (pi 1.6.1). A `waitForIdle()` right
+ * run starts and marks the session busy (pi 1.7.0). A `waitForIdle()` right
  * after the send can therefore return while the agent is still idle, and the
  * shutdown would race the wrap-up.
  * Instead the command arms a flag and `agent_settled` decides: quit only when
@@ -40,7 +40,7 @@
  * own, next to pi's own resume hint: a terminal triple-click then copies the
  * command without the hint text. An initial CLI message goes through
  * `session.prompt()`, whose `expandPromptTemplates` defaults to true, so the
- * `/bye` argument dispatches as an extension command (pi 1.6.1) and the
+ * `/bye` argument dispatches as an extension command (pi 1.7.0) and the
  * one-liner resumes, wraps up, and quits in one move. TUI
  * mode only, so `pi -p` output stays clean, and only for persisted sessions:
  * an unsaved session has nothing to resume.
