@@ -1,0 +1,13 @@
+! Title: Hide YouTube Related Videos
+! Description: Hides the videos YouTube recommends beside or below the one playing.
+! Homepage: https://github.com/kdeldycke/dotfiles
+! Expires: 1 day
+!
+! AdGuard and uBlock Origin subscribe to this file. uBlock Origin Lite cannot, so
+! `tools/blocker_settings.py` copies these rules into its settings file. Plain CSS
+! selectors only: uBlock Origin Lite takes them as they are.
+!
+! The selectors come from https://github.com/yokoffing/filterlists (desktop) and
+! https://github.com/DandelionSprout/adfilt (mobile).
+www.youtube.com##ytd-watch-next-secondary-results-renderer
+m.youtube.com##[section-identifier=related-items]

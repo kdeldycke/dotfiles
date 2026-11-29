@@ -1,0 +1,66 @@
+{
+  "version": "2026.1127.1828",
+  "developerMode": true,
+  "rulesets": [
+    "+annoyances-ai",
+    "+annoyances-cookies",
+    "+annoyances-notifications",
+    "+annoyances-others",
+    "+annoyances-overlays",
+    "+annoyances-social",
+    "+annoyances-widgets",
+    "+block-lan",
+    "+chn-0",
+    "+fra-0",
+    "+irn-0",
+    "+isr-0",
+    "+kor-1",
+    "-adguard-mobile"
+  ],
+  "filteringModes": {
+    "none": [],
+    "basic": [],
+    "optimal": [],
+    "complete": ["all-urls"]
+  },
+  "customFilters": [
+    [
+      "m.youtube.com",
+      [
+        "[section-identifier=related-items]",
+        "grid-shelf-view-model:has(ytm-shorts-lockup-view-model)",
+        "ytm-pivot-bar-item-renderer:has(.pivot-shorts)",
+        "ytm-reel-shelf-renderer:has(ytm-shorts-lockup-view-model)",
+        "ytm-video-with-context-renderer:has(.big-shorts-singleton)",
+        "{\"selector\":\"\",\"tasks\":[[\"matches-path\",\"/^(?!\\\\/feed\\\\/history).*$/\"],[\"spath\",\"ytm-reel-shelf-renderer.item\"],[\"has\",{\"selector\":\".reel-shelf-title-wrapper .yt-core-attributed-string\",\"tasks\":[[\"has-text\",\"/(^| )Shorts( |$)/i\"]]}]],\"raw\":\":matches-path(/^(?!\\\\/feed\\\\/history).*$/)ytm-reel-shelf-renderer.item:has(.reel-shelf-title-wrapper .yt-core-attributed-string:has-text(/(^| )Shorts( |$)/i))\"}",
+        "{\"selector\":\"\",\"tasks\":[[\"matches-path\",\"/^(?!\\\\/feed\\\\/history).*$/\"],[\"spath\",\"ytm-rich-section-renderer\"],[\"has\",{\"selector\":\".yt-core-attributed-string\",\"tasks\":[[\"has-text\",\"/(^| )Shorts( |$)/i\"]]}]],\"raw\":\":matches-path(/^(?!\\\\/feed\\\\/history).*$/)ytm-rich-section-renderer:has(.yt-core-attributed-string:has-text(/(^| )Shorts( |$)/i))\"}",
+        "{\"selector\":\"yt-tab-shape\",\"tasks\":[[\"has-text\",\"/^Shorts$/\"]],\"raw\":\"yt-tab-shape:has-text(/^Shorts$/)\"}",
+        "{\"selector\":\"ytm-chip-cloud-chip-renderer\",\"tasks\":[[\"has\",{\"selector\":\".yt-core-attributed-string\",\"tasks\":[[\"has-text\",\"/^Shorts$/i\"]]}]],\"raw\":\"ytm-chip-cloud-chip-renderer:has(.yt-core-attributed-string:has-text(/^Shorts$/i))\"}",
+        "{\"selector\":\"ytm-chip-cloud-chip-renderer\",\"tasks\":[[\"has\",{\"selector\":\".yt-core-attributed-string\",\"tasks\":[[\"has-text\",\"/^YouTube Playables$/i\"]]}]],\"raw\":\"ytm-chip-cloud-chip-renderer:has(.yt-core-attributed-string:has-text(/^YouTube Playables$/i))\"}",
+        "{\"selector\":\"ytm-reel-shelf-renderer\",\"tasks\":[[\"has\",{\"selector\":\".reel-shelf-title-wrapper .yt-core-attributed-string\",\"tasks\":[[\"has-text\",\"/(^| )Shorts.?Remix.*$/i\"]]}]],\"raw\":\"ytm-reel-shelf-renderer:has(.reel-shelf-title-wrapper .yt-core-attributed-string:has-text(/(^| )Shorts.?Remix.*$/i))\"}"
+      ]
+    ],
+    [
+      "www.youtube.com",
+      [
+        "#comments > .ytd-comments.style-scope",
+        "reel-action-bar-view-model dislike-button-view-model + *",
+        "ytd-notification-renderer:has(> a[href^=\"/shorts/\"])",
+        "ytd-rich-section-renderer:has(a[href^=\"/playables/\"])",
+        "ytd-rich-section-renderer:has(a[href^=\"/shorts/\"])",
+        "ytd-search grid-shelf-view-model:has(a[href^=\"/playables/\"])",
+        "ytd-search grid-shelf-view-model:has(a[href^=\"/shorts/\"])",
+        "ytd-search ytd-video-renderer:has(a[href^=\"/shorts/\"])",
+        "ytd-watch-next-secondary-results-renderer",
+        "{\"selector\":\"\",\"tasks\":[[\"matches-path\",\"/^(?!\\\\/feed\\\\/history).*$/\"],[\"spath\",\"ytd-reel-shelf-renderer\"],[\"has\",{\"selector\":\".ytd-reel-shelf-renderer\",\"tasks\":[[\"has-text\",\"/(^| )Shorts( |$)/i\"]]}]],\"raw\":\":matches-path(/^(?!\\\\/feed\\\\/history).*$/)ytd-reel-shelf-renderer:has(.ytd-reel-shelf-renderer:has-text(/(^| )Shorts( |$)/i))\"}",
+        "{\"selector\":\"\",\"tasks\":[[\"matches-path\",\"/^(?!\\\\/feed\\\\/history).*$/\"],[\"spath\",\"ytd-rich-section-renderer\"],[\"has\",{\"selector\":\"#title\",\"tasks\":[[\"has-text\",\"/(^| )Shorts( |$)/i\"]]}]],\"raw\":\":matches-path(/^(?!\\\\/feed\\\\/history).*$/)ytd-rich-section-renderer:has(#title:has-text(/(^| )Shorts( |$)/i))\"}",
+        "{\"selector\":\"yt-chip-cloud-chip-renderer\",\"tasks\":[[\"has\",{\"selector\":\"*\",\"tasks\":[[\"has-text\",\"/^Shorts$/i\"]]}]],\"raw\":\"yt-chip-cloud-chip-renderer:has(*:has-text(/^Shorts$/i))\"}",
+        "{\"selector\":\"yt-tab-shape\",\"tasks\":[[\"has-text\",\"/^Shorts$/\"]],\"raw\":\"yt-tab-shape:has-text(/^Shorts$/)\"}",
+        "{\"selector\":\"ytd-guide-entry-renderer\",\"tasks\":[[\"has\",{\"selector\":\"yt-formatted-string\",\"tasks\":[[\"has-text\",\"/^Shorts$/i\"]]}]],\"raw\":\"ytd-guide-entry-renderer:has(yt-formatted-string:has-text(/^Shorts$/i))\"}",
+        "{\"selector\":\"ytd-mini-guide-entry-renderer\",\"tasks\":[[\"has\",{\"selector\":\".title\",\"tasks\":[[\"has-text\",\"/^Shorts$/i\"]]}]],\"raw\":\"ytd-mini-guide-entry-renderer:has(.title:has-text(/^Shorts$/i))\"}",
+        "{\"selector\":\"ytd-reel-shelf-renderer\",\"tasks\":[[\"has\",{\"selector\":\"#title\",\"tasks\":[[\"has-text\",\"/(^| )Shorts.?Remix.*$/i\"]]}]],\"raw\":\"ytd-reel-shelf-renderer:has(#title:has-text(/(^| )Shorts.?Remix.*$/i))\"}"
+      ]
+    ]
+  ],
+  "notice": "customFilters holds the rules of youtube-related-videos.txt and of list.txt, comments.txt and playables.txt of https://github.com/i5heu/ublock-hide-yt-shorts at commit 5381e0724b50326e17fd4384ec10ee52d134f9ff, compiled as uBlock Origin Lite stores them. The license of the latter three follows.\n\nMIT License\n\nCopyright (c) 2022 Gijsdev\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+}

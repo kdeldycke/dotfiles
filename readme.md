@@ -198,19 +198,27 @@ In `Preferences...` → `Extensions`, activate:
 
 `macos-config.sh` lays out the toolbar, with Safari quit.
 
+Restore uBlock Origin Lite from [`ublock-origin-lite-settings.json`](ublock-origin-lite-settings.json), in Safari on the Mac and on the iPhone: click its toolbar button, then `Open the dashboard`, and in `Settings` → `Backup` click `Restore...`. The restore overwrites the current settings. The file holds the filter lists, kept under Safari's 150,000 rules, and the YouTube rules of [`i5heu/ublock-hide-yt-shorts@5381e07`](https://github.com/i5heu/ublock-hide-yt-shorts/commit/5381e0724b50326e17fd4384ec10ee52d134f9ff) (MIT), which do not update by themselves, plus a copy of [`youtube-related-videos.txt`](youtube-related-videos.txt). It holds no per-site mode: those come back as I browse. After a change in the extension, click `Back up...`, then run `uv run --script tools/blocker_settings.py {export}`, which rewrites the file and leaves out the sites I visit. After a new rule in that list, pass the settings file itself as the export.
+
 ### AdGuard
 
-In `Preferences...` → `Filters`, click the `+` button and subscribe to all filter lists:
+On a Mac that replaces another, start from the old Mac's settings export, which lives in Proton Drive and not in this public repository: in the AdGuard menu, `Advanced` → `Import Settings...`, pick the `.adguardsettings` file, then restart AdGuard. The export holds the filter ticks, the custom lists, the user rules and the settings. The export does not include the license: activate it after the import. Run `./install.sh config` after the import, so the settings of `macos-config.sh` apply on top. Write a new export with `Advanced` → `Export Settings...` after a filter change.
+
+Without an export, in `Preferences...` → `Filters`, click the `+` button and subscribe to all filter lists:
 
 ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/adguard-filter-lists-subscription.png)
 
-That first pass is the only manual one. The six custom lists the registry does not offer subscribe themselves: `macos-config.sh` opens an `abp://subscribe` URL for each, which are the only steps of that script asking for a click. They are [`adguard-user-rules.txt`](adguard-user-rules.txt), the AdGuard Annoyances and DNS filters, and the three [`i5heu/ublock-hide-yt-shorts`](https://github.com/i5heu/ublock-hide-yt-shorts) lists stripping YouTube shorts, comments and playables. AdGuard shows one dialog at a time, so the script waits until you click `Subscribe` before it opens the next one; press a key in the terminal to skip a list. Each one already subscribed is skipped, so re-running the script asks only for the lists still missing.
+That first pass is the only manual one. The six custom lists the registry does not offer subscribe themselves: `macos-config.sh` opens an `abp://subscribe` URL for each, which are the only steps of that script asking for a click. They are [`adguard-user-rules.txt`](adguard-user-rules.txt), [CERT Polska's warning list](https://cert.pl/lista-ostrzezen/) of phishing domains, the three [`i5heu/ublock-hide-yt-shorts`](https://github.com/i5heu/ublock-hide-yt-shorts) lists stripping YouTube shorts, comments and playables, and [`youtube-related-videos.txt`](youtube-related-videos.txt), which hides the videos recommended beside the one playing. AdGuard shows one dialog at a time, so the script waits until you click `Subscribe` before it opens the next one; press a key in the terminal to skip a list. Each one already subscribed is skipped, so re-running the script asks only for the lists still missing.
 
 AdGuard keeps its filter state in a SQLite database rather than a file, so `install.sh` cannot symlink `adguard-user-rules.txt` the way it does every other dotfile, and a subscription is the only path that updates itself: a push to `main` deploys each later edit on the next refresh. Never paste the file into the `User rules` screen: that import replaces the whole list, and the two lists have different jobs.
 
 The `User rules` screen holds the private half, and this repository carries none of it. It fills itself during ordinary browsing: the Safari AdGuard extension writes an entry there each time I switch AdGuard off for a site. So the list is disposable. A macOS reinstall starts it empty and rebuilds it site by site over a few sessions, which is why nothing here backs it up. `adguard-user-rules.txt` carries only the rules worth moving between machines, and only the ones safe to publish.
 
 Stealth Mode drops QUIC, because AdGuard cannot rewrite the SNI of a handshake it does not proxy. A host advertising `alpn=h3` in its HTTPS DNS record then stalls on UDP 443 until the browser retries over TCP, and Safari can report that stall as `This website does not support connecting securely over HTTPS`. Exempt such a host with a `$stealth` rule: an allowlist entry alone never reaches Stealth Mode. `Filtering log` names the cause, showing `Stealth mode` in the `Filter` column of a red `quic://` row.
+
+### Tor Browser
+
+Tor Browser here serves testing, not anonymity, so it carries a full uBlock Origin setup that the Tor Project would advise against. `install.sh` adds a pinned version of the extension, which Tor Browser then updates itself. Restore its settings from [`ublock-origin-settings.json`](ublock-origin-settings.json): open the uBlock Origin dashboard, and in `Settings` click `Restore from file...`. After a change, click `Back up to file...` and run `uv run --script tools/blocker_settings.py {backup}`, which leaves out the trusted sites and my own filters.
 
 ### Claude Code
 

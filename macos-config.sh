@@ -2359,15 +2359,16 @@ ADGUARD_FILTER_DB="${HOME}/Library/Group Containers/TC3Q7MAJXF.com.adguard.mac/L
 ADGUARD_CUSTOM_FILTERS=(
     # This repository's public exception rules. See ./adguard-user-rules.txt.
     "https://raw.githubusercontent.com/kdeldycke/dotfiles/main/adguard-user-rules.txt"
-    # Cookie notices, third-party widgets and other annoyances.
-    "https://filters.adtidy.org/mac_v2/filters/14.txt"
-    # Ad and tracking servers, blocked at the hostname level.
-    "https://filters.adtidy.org/mac_v2/filters/15.txt"
+    # CERT Polska's warning list of phishing and scam domains.
+    "https://hole.cert.pl/domains/v2/domains_adblock.txt"
     # https://github.com/i5heu/ublock-hide-yt-shorts strips YouTube shorts,
     # comments and playables. One list each.
     "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/list.txt"
     "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/comments.txt"
     "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/playables.txt"
+    # The videos YouTube recommends beside the one playing.
+    # See ./youtube-related-videos.txt.
+    "https://raw.githubusercontent.com/kdeldycke/dotfiles/main/youtube-related-videos.txt"
 )
 # A list added by the URL scheme records a `subscription_url`; one added by hand
 # through the `+` button records only a `download_url`. Match either, so a list

@@ -249,6 +249,11 @@ files.extend-exclude = [
   # fresh machine. `mpm snapshot --update-version` never repairs the name.
   # The Homebrew cask `nativ` is the first name typos flagged.
   "packages.toml",
+  # uBlock settings written by `tools/blocker_settings.py`: list identifiers and
+  # third-party filter rules, not prose. A correction renames a list, like the
+  # Thai `THA-0`.
+  "ublock-origin-lite-settings.json",
+  "ublock-origin-settings.json",
 ]
 # Skip the content of SVG files. A terminal capture renders each run of
 # same-styled characters as one <text> element, so a word cut at a run boundary
