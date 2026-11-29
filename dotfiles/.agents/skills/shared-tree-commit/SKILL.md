@@ -1,6 +1,6 @@
 ---
 name: shared-tree-commit
-description: Load before you stage, commit, amend, push or undo edits in a git checkout where another agent session also works, when its edits sit in a file you changed, when its commits sit unpushed on the branch, or when it committed work of yours. Gives the git recipes that commit only the hunks of this session and never rewrite a file the other session is editing.
+description: Load before you stage, commit, amend, push or undo edits in a git checkout where another agent session may also work. Gives the git recipes that build each commit on a temporary index from blobs you checked, so a commit takes only the work of this session and no recipe rewrites a file the other session is editing.
 compatibility: Designed for Claude Code and pi. Needs git, and uv for the Python steps.
 ---
 
@@ -8,33 +8,41 @@ compatibility: Designed for Claude Code and pi. Needs git, and uv for the Python
 
 The user runs agent sessions in parallel in one checkout. A second session may commit, stage or rewrite a file while this one works. Each recipe below commits, pushes or undoes the work of this session alone.
 
+`~/.claude/sessions/*.json` lists the running Claude Code sessions with their `cwd`. It does not list pi sessions. When you cannot rule out another session, use these recipes.
+
 ## Rules for every case
 
-- Read `HEAD` again before you stage. Do not trust an earlier `git status`.
+- Read `HEAD` again before you build a commit. Do not trust an earlier `git status`.
 - Take the list of your paths from what this session wrote, never from `git status`: it lists the other session's files too.
-- Never run `git commit -a`. A plain `git commit` also takes the files the other session staged. Commit with `git commit -- <your paths>`, which leaves its index as it was.
+- Commit through a temporary index, as the next section says. `git commit -- <path>` reads the file from disk when it starts, so it takes each hunk the other session wrote since your last check. A plain `git commit` takes the files it staged, and `git commit -a` takes all its edits.
 - Ask the user before you commit or push the work of the other session with yours.
+
+## Commit through a temporary index
+
+The content of a blob cannot change after you write it, so an edit made later cannot reach the commit:
+
+1. Note the SHA of `HEAD` as `<old>`.
+2. Write each path you changed as a blob: `git hash-object -w -- <path>`.
+3. Prove each blob: `git diff <old>:<path> <blob>` shows only your hunks, and `git show <blob>` reads a new path. When the diff shows a hunk of the other session, build that blob as "Interleaved edits in one file" says.
+4. Run `GIT_INDEX_FILE=<scratch> git read-tree <old>`. With the same `GIT_INDEX_FILE`, run `git update-index --cacheinfo <mode>,<blob>,<path>` for each path, with the mode that `git ls-tree <old> -- <path>` prints. A new path needs `--add` and the mode `100644`, or `100755` for a script. A deleted path takes `--force-remove -- <path>` instead. Then run `git write-tree`.
+5. Check that `git diff-tree --name-only -r <old> <tree>` lists only your paths.
+6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the user's rules for a signed commit.
+7. Move the branch as "Commit authorized, push not authorized" says. `git update-ref` refuses the move when the branch is no longer at `<old>`.
 
 ## Interleaved edits in one file
 
-`git commit -- <path>` takes that path from the working tree, the other session's hunks included. Stage a blob in its place:
+When one hunk holds edits of both sessions, build the blob from content you choose:
 
 1. Build the content you mean outside the tree. Reconstruct "HEAD plus mine": invert its edits where they are mechanically identifiable.
 2. Prove the result: diff it against `HEAD` for text you never touched.
-3. Stage it as a blob: `git hash-object -w`, then `git update-index --cacheinfo 100644,<sha>,<path>`. This never rewrites a file the other session is still writing.
-4. Commit with a plain `git commit` once `git diff --cached --name-only` lists only your paths.
+3. Write it with `git hash-object -w -- <file>`, and use that blob at step 4 of "Commit through a temporary index". The file the other session is still writing stays as it is.
 
-When `git diff` shows your edits and its edits in separate hunks, a filtered patch is shorter. It is the scripted form of `git add --patch`, and it writes the index only:
+When your edits and its edits sit in separate hunks, a filtered patch is shorter. It is the scripted form of `git add --patch`:
 
 1. Save `git diff --no-prefix -- <path>` to a file outside the tree.
 2. Delete each hunk of the other session from that file. A hunk runs from its `@@` line to the line before the next `@@` line. Keep the header lines above the first hunk.
-3. Run `git apply --cached -p0 --check <patch>`, then the same command without `--check`.
-4. Prove the result: `git diff --cached -- <path>` shows only your hunks, and `git diff -- <path>` shows only its hunks.
-5. Commit with a plain `git commit` once `git diff --cached --name-only` lists only your paths.
-
-Use the blob route when one hunk holds edits of both sessions, and for a file the other session keeps editing, like a changelog: it can change between your check of its diff and `git commit -- <path>`.
-
-When `git diff --cached --name-only` also lists files the other session staged, commit on a temporary index instead: `GIT_INDEX_FILE=<scratch> git read-tree HEAD`, `update-index` your blobs, `write-tree`, then `git commit-tree -S <tree> -p HEAD`. Move the branch as "Commit authorized, push not authorized" says.
+3. After the `read-tree` of step 4, run `git apply --cached -p0 --check <patch>` with the same `GIT_INDEX_FILE`, then the same command without `--check`.
+4. Prove the result: with that `GIT_INDEX_FILE`, `git diff --cached <old> -- <path>` shows only your hunks. Then run `git write-tree`, and continue at step 5.
 
 ## Edits built on its uncommitted work
 
@@ -42,7 +50,7 @@ When `git diff --cached --name-only` also lists files the other session staged, 
 2. Commit its work first, rebuilt without your hunks. A rebuilt file is proven when its `git hash-object` matches the blob on the `index` line of a `git diff` taken before your first edit.
 3. Commit yours on top.
 
-For each commit, run a plain `git commit` once `git diff --cached --name-only` lists only that path. `git commit -- <path>` takes that path from the working tree, the other session's hunks included.
+Build both commits through a temporary index.
 
 ## Derived artifacts
 
@@ -56,9 +64,8 @@ The other session's pending copy of a file you both edit still lacks your line, 
 
 To push your work while its commits sit unpushed on the branch:
 
-1. Build your commit on `origin/<branch>` with a temporary index: `GIT_INDEX_FILE=<scratch> git read-tree origin/<branch>`, then `update-index` and `write-tree`.
-2. Create the commit with `git commit-tree -S`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit.
-3. Push `<sha>:refs/heads/<branch>`.
+1. Build your commit as "Commit through a temporary index" says, with `origin/<branch>` as `<old>`, and skip its last step.
+2. Push `<sha>:refs/heads/<branch>`.
 
 When your work builds on those commits, ask the user before you push them with it.
 
