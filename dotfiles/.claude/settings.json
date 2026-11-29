@@ -164,7 +164,7 @@
     "padding": 0
   },
   "enabledPlugins": {
-    "pyright-lsp@claude-plugins-official": true
+    "pyright-lsp@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "kdeldycke": {
