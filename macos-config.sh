@@ -2850,6 +2850,13 @@ defaults write com.amethyst.Amethyst SUHasLaunchedBefore -int 1
 # These apps keep their own flag for opening at login, which their settings
 # window shows. CodexBar adds its login item from the flag when it starts.
 defaults write com.objective-see.KnockKnock startAtLogin -bool true
+# Skip the welcome screens KnockKnock shows until it has run once.
+defaults write com.objective-see.KnockKnock notFirstTime -bool true
+# Query VirusTotal, check for updates, keep no output, hide trusted items.
+defaults write com.objective-see.KnockKnock disableVTQueries -bool false
+defaults write com.objective-see.KnockKnock noUpdateCheck -bool false
+defaults write com.objective-see.KnockKnock saveOutput -bool false
+defaults write com.objective-see.KnockKnock showTrustedItems -bool false
 defaults write com.objective-see.oversight startAtLogin -bool true
 defaults write com.steipete.codexbar launchAtLogin -bool true
 
