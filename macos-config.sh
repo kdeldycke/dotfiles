@@ -1038,12 +1038,12 @@ nightlight schedule start || true
 # MonitorControl.app                                                          #
 ###############################################################################
 
-# Only affects brightness, not contrast
-defaults write me.guillaumeb.MonitorControl lowerContrast -bool false
-defaults write me.guillaumeb.MonitorControl showContrast -bool false
+# No contrast slider.
+defaults write app.monitorcontrol.MonitorControl showContrast -bool false
 
-# Do not modify all screens at once
-defaults write me.guillaumeb.MonitorControl allScreens -bool false
+# The brightness keys act on the screen under the mouse, not on all screens:
+# 0 is the mouse, 1 is all screens, 2 is the focused screen.
+defaults write app.monitorcontrol.MonitorControl multiKeyboardBrightness -int 0
 
 
 ###############################################################################
@@ -1464,11 +1464,18 @@ defaults write com.apple.dock wvous-tl-modifier -int 0
 
 # Remove apps I don't use from the dock.
 for shortcut_label (
+    "App Store"
+    "Apps"
     "Contacts"
     "FaceTime"
+    "Games"
+    "Home"
+    "Keynote"
     "Launchpad"
     "Mail"
     "Maps"
+    "Numbers"
+    "Pages"
     "Photos"
     "Podcasts"
     "Reminders"
@@ -1484,7 +1491,6 @@ done
 for app (
     "Proton Pass"
     "Fork"
-    "Home"
     "LibreOffice"
     "NetNewsWire"
     "Signal"
@@ -1906,15 +1912,9 @@ defaults write com.apple.Terminal ShowLineMarks -int 0
 # Prevent Time Machine from prompting to use new hard drives as backup volume
 defaults write com.apple.TimeMachine DoNotOfferNewDisksForBackup -bool true
 
-# Limit Time Machine total backup size to 1 TB (=1024*1024)
-# Source: http://www.defaults-write.com/time-machine-setup-a-size-limit-for-backup-volumes/
-sudo defaults write com.apple.TimeMachine MaxSize -integer 1048576
-
-# Exclude Aerial screen saver big video cache.
-AERIAL_CACHE="~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Application Support/Aerial/Cache"
-if [[ -f "${AERIAL_CACHE}" ]]; then
-    sudo tmutil addexclusion "${AERIAL_CACHE}"
-fi
+# Keep the big video cache of the Aerial screen saver out of the backups. A
+# fixed-path exclusion also covers the folder before Aerial creates it.
+sudo tmutil addexclusion -p /Users/Shared/Aerial/Cache
 
 # Activate Time Machine backups (including local snapshots).
 sudo tmutil enable
@@ -2189,7 +2189,11 @@ defaults write com.apple.messageshelper.AlertsController NotifyAboutKnockKnockKe
 ###############################################################################
 
 # Activate custom config.
-defaults write eu.exelban.Stats version -string "2.7.8"
+defaults write eu.exelban.Stats version -string "3.1.1"
+
+# Install updates without asking, and send no telemetry.
+defaults write eu.exelban.Stats update-interval -string "Silent"
+defaults write eu.exelban.Stats telemetry -bool false
 
 # CPU widget:
 # - line chart display
@@ -2213,9 +2217,10 @@ defaults write eu.exelban.Stats Disk_state -bool true
 defaults write eu.exelban.Stats Disk_widget -string "memory"
 defaults write eu.exelban.Stats Disk_removable -bool false
 
-# Sensors widget:
-# - Show first efficiency and performance core temperatures
-defaults write eu.exelban.Stats Sensors_state -bool true
+# Sensors widget, off. Turned on, it shows the temperatures of the first
+# efficiency and performance cores in the small widget.
+defaults write eu.exelban.Stats Sensors_state -bool false
+defaults write eu.exelban.Stats Sensors_widget -string "mini"
 defaults write eu.exelban.Stats sensor_Tp01 -bool true
 defaults write eu.exelban.Stats sensor_Tp09 -bool true
 
@@ -2228,8 +2233,9 @@ defaults write eu.exelban.Stats Network_speed_icon -string "arrows"
 # - display percentage and time
 # - colorize
 defaults write eu.exelban.Stats Battery_battery_additional -string "percentageAndTime"
-defaults write eu.exelban.Stats Battery_lowLevelNotification -string "0.1"
+defaults write eu.exelban.Stats Battery_notifications_low -string "0.1"
 defaults write eu.exelban.Stats Battery_battery_color -bool true
+defaults write eu.exelban.Stats Battery_color -bool true
 
 
 ###############################################################################
@@ -2676,6 +2682,9 @@ defaults write com.DanPristupov.Fork defaultSourceFolder -string "~"
 # Set font.
 defaults write com.DanPristupov.Fork diffFontName -string "SauceCodeProNerdFontComplete-Regular"
 defaults write com.DanPristupov.Fork diffFontSize -int 11
+
+# Wrap long lines in the diff view.
+defaults write com.DanPristupov.Fork diffWordWrapKey -bool true
 
 # Disable telemetry.
 defaults write com.DanPristupov.Fork disableAnonymousUsageReports -int 1
