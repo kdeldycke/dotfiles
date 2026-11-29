@@ -1472,6 +1472,7 @@ for shortcut_label (
     "Home"
     "Keynote"
     "Launchpad"
+    "LibreOffice"
     "Mail"
     "Maps"
     "Numbers"
@@ -1491,7 +1492,6 @@ done
 for app (
     "Proton Pass"
     "Fork"
-    "LibreOffice"
     "NetNewsWire"
     "Signal"
     "Tor Browser"
