@@ -605,6 +605,12 @@ Never shop for a proxy submitter. Several distributions refuse a package submitt
 
 A report or reply the user has posted upstream is redundant as a local draft: once the posted URL is recorded, delete the copy, and keep only drafts still waiting to be filed. The posted version on the open web is canonical.
 
+An inventory of upstream items (a notes file, a `docs/upstream.md` page, a tracker table) links to its threads and does not retell them. Each entry gets shorter as its state advances:
+
+- Not posted: keep what the report needs.
+- Posted: keep the link, a one-line description, the state, the next step, and what the thread lacks.
+- Final (merged, fixed or declined), with no next step: keep the title, the link and the outcome.
+
 ## Forks
 
 I fork a project only to contribute to it. Never use a fork as a backup of a public project. This applies to every forge (GitHub, GitLab, Codeberg or any other).
