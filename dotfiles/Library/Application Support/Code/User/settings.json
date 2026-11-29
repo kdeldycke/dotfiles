@@ -108,5 +108,6 @@
   "claudeCode.selectedModel": "opus",
   "chat.agent.sandbox.enabled": "on",
   "git.addAICoAuthor": "off",
-  "chat.viewSessions.orientation": "stacked"
+  "chat.viewSessions.orientation": "stacked",
+  "security.workspace.trust.untrustedFiles": "open"
 }
