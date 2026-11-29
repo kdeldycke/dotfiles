@@ -118,6 +118,29 @@ This is a list of manual post-installation steps required to fully configure the
 
    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/developer-tools-preferences.png)
 
+8. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
+
+### Apple Account
+
+These choices belong to the account, and I know of no way to script them. In `System Settings` → your name → `iCloud`:
+
+| Setting                                                                                     | Value |
+| :------------------------------------------------------------------------------------------ | :---- |
+| `Saved to iCloud`: iCloud Mail, Books, Freeform, Image Playground, Journal, News and Stocks | off   |
+| `Saved to iCloud`: every other entry, `Find My Mac` included                                | on    |
+| `iCloud Drive` → `Desktop & Documents Folders`                                              | off   |
+
+In `Photos` → `Settings` → `iCloud`, choose `Download Originals to this Mac`, so Time Machine backs up every original.
+
+### Finder
+
+[`tools/finder_sidebar.py`](tools/finder_sidebar.py) arranges the sidebar. In `Finder` → `Settings` → `Sidebar`, also uncheck `Recents`, `Shared` and the network entries, which no script sets yet.
+
+### What no script or setting changes
+
+- The Dock shows `Relaunch` for Finder only while you hold `Option`. `killall Finder` relaunches it without the menu.
+- No command keeps a VS Code extension disabled: `code --disable-extension` lasts for one window.
+
 ### SSH
 
 Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them to another Mac. On each new Mac:
