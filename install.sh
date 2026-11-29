@@ -402,7 +402,10 @@ stage_packages() {
     # Install all my packages but skip [mas] section (there is a circular
     # dependency as mas needs to be install by brew first).
     # XXX This edge-case should be taken care of upstream by mpm.
-    mpm --verbosity INFO --no-mas restore ./packages.toml
+    # The release-age cooldown of the mpm configuration skips each manager that
+    # cannot enforce it, like brew, cask and vscode. best-effort installs their
+    # packages anyway, and the other managers still enforce it.
+    mpm --cooldown best-effort --verbosity INFO --no-mas restore ./packages.toml
 }
 
 
