@@ -145,6 +145,20 @@ In `Photos` → `Settings` → `iCloud`, choose `Download Originals to this Mac`
 
 macOS subscribes a holiday calendar on its own, under `Other`. I keep every calendar in iCloud: Control-click that one and choose `Unsubscribe`. A deletion through EventKit or AppleScript lasts only until `dataaccessd` restarts and subscribes it again.
 
+### Control Center
+
+Four of its tiles are controls that macOS keeps in the database of its widget service, which no script can safely edit. In `Control Center` → `Edit Controls`, lay it out top to bottom:
+
+1. `Wi-Fi`, then `Bluetooth` under it, with `Now Playing` in the large size on their right.
+2. `AirDrop`, then the small `Home` and `Lock Screen` controls.
+3. The small `Dark Mode` and `Night Shift` controls, then `Focus`.
+4. `Display` in the medium size, then `Keyboard Brightness`.
+5. `Sound` in the large size.
+
+### Desktop widgets
+
+The widget service keeps them in its database too. Control-click the desktop and choose `Edit Widgets`: weather, sunrise and world clocks on the left, a few app widgets in the middle, and the calendar's event list on the right.
+
 ### Finder
 
 [`tools/finder_sidebar.py`](tools/finder_sidebar.py) arranges the sidebar. In `Finder` → `Settings` → `Sidebar`, also uncheck `Recents`, `Shared` and the network entries, which no script sets yet.
@@ -210,7 +224,11 @@ Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them 
 
 ### Proton VPN
 
-Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `./install.sh config` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the ProtonVPN section of `macos-config.sh` says why.
+Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `./install.sh config` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the ProtonVPN section of `macos-config.sh` says why. From a previous Mac, copy them instead: quit the app, then `defaults write` these keys of the old preferences into the new ones:
+
+- `profiles_{user ID}`, the data key that holds the profiles, named after the account's user ID, which `protoncore.featureflag.userId` holds. Older versions of the app wrote `profiles_{account}` instead.
+- `AutoConnect_{account}` and `QuickConnect_{account}`, the IDs of the profiles they use.
+- `AutoConnect`, which turns Auto Connect on.
 
 ### Safari
 
