@@ -46,6 +46,7 @@
     # `delta tui` (0.23.0) applies its patches with -p1, so this setting makes it
     # stage a hunk into the wrong file, or fail. Turn it off for the TUI with
     # GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.noprefix GIT_CONFIG_VALUE_0=false.
+    # Reported upstream: https://github.com/dandavison/delta/issues/2379
     noprefix = true
 [commit]
     verbose = true
