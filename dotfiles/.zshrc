@@ -265,6 +265,18 @@ claude-sweep() {
 # Initialize starship
 eval "$(starship init zsh)"
 
+# Redraw the prompt when Enter is pressed, so the starship clock on each prompt
+# line in the scrollback shows when its command started, not when the prompt
+# appeared. This costs one more starship run per command line, about 25 ms.
+# starship 1.27.0 has no option for this in zsh.
+__prompt_time_line_finish() {
+    if [[ $CONTEXT == start ]]; then
+        zle .reset-prompt
+    fi
+}
+autoload -Uz add-zle-hook-widget
+add-zle-hook-widget zle-line-finish __prompt_time_line_finish
+
 # Tab title: <process> — <path>
 __tab_title_precmd() { print -Pn '\e]1;zsh — %~\a' }
 __tab_title_preexec() { print -n "\e]1;${1%% *} — ${(%):-'%~'}\a" }

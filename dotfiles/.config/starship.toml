@@ -26,6 +26,7 @@ $directory\
 [](fg:prev_bg)\
 $fill\
 ([](fg:color_bg3)$cmd_duration$status)\
+$time\
 $line_break\
 $character"""
 
@@ -159,6 +160,18 @@ disabled = false
 symbol = "\\(╯°□°）╯︵ ┻━┻ "
 style = "bg:color_red fg:color_fg0"
 format = "[](bg:prev_bg fg:color_red)[ $status $symbol]($style)"
+
+# The clock dates the command typed below it. starship draws it with the prompt, which can wait
+# minutes for input, so the `zle-line-finish` hook in `.zshrc` redraws the prompt when Enter is
+# pressed. Each prompt line in the scrollback then shows when its command started, and the
+# duration on the next prompt gives its end. Only the last prompt, still waiting, shows when it
+# appeared. A pad sits on both edges, as a time gets copied. The agent profiles leave the clock
+# out: see `env_var.CC_SESSION`.
+[time]
+disabled = false
+time_format = "%F %T"
+style = "fg:color_fg0 bg:color_bg1"
+format = "[](bg:prev_bg fg:color_bg1)[ $time ]($style)"
 
 # Explicit colour, not `fg:prev_fg`. The segment before the fill is the closing cap, which takes
 # the colour of whichever block ended the run, and the conditional groups above mean that block
