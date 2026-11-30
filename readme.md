@@ -165,7 +165,7 @@ The widget service keeps them in its database too. Control-click the desktop and
 
 ### Aerial
 
-`macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. The wallpaper stays paused on one still frame, since its moving video gives me nausea. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again.
+`macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. The wallpaper stays paused on one still frame, since its moving video gives me nausea. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again. If a rotated screen shows a squeezed picture after a sleep or a reconnect, the extension kept that screen's unrotated size: `killall WallpaperAgent` makes it measure the screens again.
 
 ### MonitorControl
 
