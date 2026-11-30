@@ -1,29 +1,24 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-# Pads are selection armour, not decoration. The blocks whose text gets copied by hand, the
-# identity, the directory, the git state and the session name, carry a space on every edge a
-# mouse selection may cross, so an imprecise drag ends on a space rather than on the powerline
-# cap beside the text, which would otherwise join the copy. Blocks nobody selects end flush at
-# their last glyph: the versions and the metrics on the left chain. The right-hand vitals pad on
-# the trailing edge, since no cap separates them from each other and the pad is their only
-# separator. A pad is safe wherever the whole block hides with its content; the metrics block is
-# the one module that renders without its variables, so it carries none, which is what keeps a
-# clean tree from painting an orphan stub.
+# Each powerline cap touches the text on its flat side and keeps one space from it on its pointed
+# side. So on the left chain a block opens on a space and ends flush, and on the right a block
+# opens flush and ends on a space, which is also the only separator between the vitals, as no cap
+# divides them. This keeps the prompt short; a drag that overshoots a block copies the cap too. A
+# pad is safe wherever the whole block hides with its content.
 # Double-click cannot be made to select a whole multi-word block under Apple Terminal: probes
 # on 2026-09-23 found no blank that joins two words there, nbsp, braille blank and figure space
-# all break the selection, and a click on a symbol pulls in no neighbouring word. The pads
-# therefore armour drags only, and a per-block double-click stays one word. A terminal with a
-# configurable word set, kitty's `select_by_word_characters`, is where this trick lives if the
-# terminal ever changes.
+# all break the selection, and a click on a symbol pulls in no neighbouring word. A per-block
+# double-click therefore stays one word. A terminal with a configurable word set, kitty's
+# `select_by_word_characters`, is where this trick lives if the terminal ever changes.
 format = """
 $sudo\
 $username\
 [](fg:prev_bg bg:color_yellow)\
 $directory\
 ([](fg:prev_bg bg:color_aqua)$git_branch$git_status$git_state)\
-([](fg:prev_bg bg:color_bg3)$python$package)\
-([](fg:prev_bg bg:color_bg1)$git_metrics)\
-[](fg:prev_bg)\
+([](fg:prev_bg bg:color_bg3)$python)\
+([](fg:prev_bg bg:color_bg1)$package)\
+[](fg:prev_bg)\
 $fill\
 ([](fg:color_bg3)$cmd_duration$status)\
 $time\
@@ -51,16 +46,13 @@ $claude_model\
 [](fg:prev_bg bg:color_yellow)\
 $directory\
 ([](fg:prev_bg bg:color_aqua)$git_branch$git_status$git_state)\
-([](fg:prev_bg bg:color_bg1)$git_metrics)\
-[](fg:prev_bg)\
+[](fg:prev_bg)\
 $fill\
-[](fg:color_bg3)\
+([](fg:color_bg1)${env_var.CC_RATE_OK}${env_var.CC_RATE_WARN}${env_var.CC_RATE_CRIT})\
+[](fg:color_bg3 bg:prev_bg)\
 ${env_var.CC_WORKTREE}\
 ${env_var.CC_PR}\
 ${env_var.CC_FLAGS}\
-${env_var.CC_RATE_OK}\
-${env_var.CC_RATE_WARN}\
-${env_var.CC_RATE_CRIT}\
 $claude_context\
 $claude_cost"""
 
@@ -73,8 +65,7 @@ $claude_model\
 [](fg:prev_bg bg:color_yellow)\
 $directory\
 ([](fg:prev_bg bg:color_aqua)$git_branch$git_status$git_state)\
-([](fg:prev_bg bg:color_bg1)$git_metrics)\
-[](fg:prev_bg)\
+[](fg:prev_bg)\
 $fill\
 ([](fg:color_bg1)${env_var.CC_SESSION})\
 [](fg:color_bg3 bg:prev_bg)\
@@ -100,45 +91,36 @@ color_yellow = '#d79921'
 
 [sudo]
 disabled = false
-symbol = ' '
+symbol = ''
 style = 'bg:color_red fg:color_fg0'
-format = '[ $symbol ]($style)[](fg:prev_bg bg:color_orange)'
+format = '[ $symbol]($style)[](fg:prev_bg bg:color_orange)'
 
 [username]
 show_always = true
 style_user = "fg:color_fg0"
 style_root = "fg:color_fg0"
-format = '[  $user ]($style bg:color_orange)'
+format = '[  $user]($style bg:color_orange)'
 
 [directory]
 style = "fg:color_fg0 bg:color_yellow"
-format = "[ $path ]($style)[$read_only]($read_only_style)"
+format = "[ $path]($style)[$read_only]($read_only_style)"
 fish_style_pwd_dir_length = 1
 truncate_to_repo = false
 
 [git_branch]
 symbol = ""
 style = "bg:color_aqua"
-format = '[[ $symbol $branch ](fg:color_fg0 bg:color_aqua)]($style)'
+format = '[[ $symbol $branch](fg:color_fg0 bg:color_aqua)]($style)'
 
 [git_status]
 style = "bg:color_aqua"
-format = '[[($all_status$ahead_behind )](fg:color_fg0 bg:color_aqua)]($style)'
+format = '[[( $all_status$ahead_behind)](fg:color_fg0 bg:color_aqua)]($style)'
 
 # Without this the default "bold yellow" prints on the terminal background, tearing a hole in
 # the aqua block mid-rebase.
 [git_state]
 style = "bg:color_aqua"
-format = '[[\($state( $progress_current/$progress_total)\) ](fg:color_red bg:color_aqua)]($style)'
-
-# Working-tree lines against HEAD, which is what a session has changed on disk. starship ships
-# this module disabled. `claude_cost` counts the same thing per session, as $lines_added and
-# $lines_removed, if that reading is ever wanted instead.
-[git_metrics]
-disabled = false
-added_style = "fg:color_green bg:color_bg1"
-deleted_style = "fg:color_red bg:color_bg1"
-format = '([ +$added]($added_style))([ -$deleted]($deleted_style))'
+format = '[[ \($state( $progress_current/$progress_total)\)](fg:color_red bg:color_aqua)]($style)'
 
 [python]
 symbol = ""
@@ -146,12 +128,15 @@ style = "bg:color_bg3"
 format = '[[ $symbol( $version)( $virtualenv)](fg:color_fg0 bg:color_bg3)]($style)'
 generic_venv_names = ['.venv', 'venv']
 
+# Its own block on `bg1`, so the version reads apart from the Python block. The name beside
+# the Python version is the virtualenv's, not the package's: starship 1.27.0 gives this module
+# no variable for the package name.
 [package]
-format = '[$symbol$version](fg:color_fg0 bg:color_bg3)'
+format = '[ $symbol$version](fg:color_fg0 bg:color_bg1)'
 
 [cmd_duration]
 style = "bg:color_bg3"
-format = '[[  $duration](fg:color_fg0 bg:color_bg3)]($style)'
+format = '[[ $duration ](fg:color_fg0 bg:color_bg3)]($style)'
 min_time = 50
 show_milliseconds = true
 
@@ -159,27 +144,25 @@ show_milliseconds = true
 disabled = false
 symbol = "\\(╯°□°）╯︵ ┻━┻ "
 style = "bg:color_red fg:color_fg0"
-format = "[](bg:prev_bg fg:color_red)[ $status $symbol]($style)"
+format = "[](bg:prev_bg fg:color_red)[$status $symbol]($style)"
 
 # The clock dates the command typed below it. starship draws it with the prompt, which can wait
 # minutes for input, so the `zle-line-finish` hook in `.zshrc` redraws the prompt when Enter is
 # pressed. Each prompt line in the scrollback then shows when its command started, and the
 # duration on the next prompt gives its end. Only the last prompt, still waiting, shows when it
-# appeared. A pad sits on both edges, as a time gets copied. The agent profiles leave the clock
-# out: see `env_var.CC_SESSION`.
+# appeared. The agent profiles leave the clock out: see `env_var.CC_SESSION`.
 [time]
 disabled = false
 time_format = "%F %T"
 style = "fg:color_fg0 bg:color_bg1"
-format = "[](bg:prev_bg fg:color_bg1)[ $time ]($style)"
+format = "[](bg:prev_bg fg:color_bg1)[$time ]($style)"
 
 # Explicit colour, not `fg:prev_fg`. The segment before the fill is the closing cap, which takes
 # the colour of whichever block ended the run, and the conditional groups above mean that block
-# varies: the dark tail in a repo, the yellow directory outside one. Inheriting it painted the
-# rule yellow whenever git, python and the metrics were all absent. The line itself takes `bg1`,
-# the tail block's tone, so the run reads as one dark band from the metrics block to the right
-# edge; the cap at that end carries the colour of the block it opens, which is where the vitals'
-# lighter tone begins.
+# varies: a git or language block in a repo, the yellow directory outside one. Inheriting it
+# painted the rule yellow whenever the directory ended the run. The line itself takes `bg1`, the
+# package block's tone, so where that block ends the run, the run reads as one dark band to the
+# right edge; the cap at that end carries the colour of the block it opens.
 [fill]
 symbol = '─'
 style = 'fg:color_bg1'
@@ -206,20 +189,20 @@ style = 'fg:color_bg1'
 # single width it takes its trailing space back, exactly like `` in `username`.
 symbol = "󰚩 "
 style = "fg:color_fg0 bg:color_blue"
-format = '[ $symbol$model( 󰧑 $effort) ]($style)'
+format = '[ $symbol$model( 󰧑 $effort)]($style)'
 model_aliases = { "Opus 5 (1M context)" = "Opus 5 1M", "Sonnet 5 (1M context)" = "Sonnet 5 1M" }
 
 # Drawn by the `pi` profile alone. Out of the Claude Code row because the name is already in the
 # terminal tab title, set by `.claude/hooks/session-title.py`, and in Claude Code's own badge
 # above the input box: a third copy costs 20 columns. Add `${env_var.CC_SESSION}` back to that
-# profile to restore it. It sits on `bg1`, the metrics block's tone, so the left chain's tail
-# runs on across the fill; the vitals behind it keep `bg3`, apart by one cap. The pad on each
-# edge fills the run its two caps bracket, and goes with it when the row sheds the name. No row
-# draws a clock: a live time beside the session name reads as a second, competing timestamp,
-# which is exactly the confusion that put the name segment under a pattern below.
+# profile to restore it. It sits on `bg1`, the tone of the fill line, so the line runs on into
+# it; the vitals behind it keep `bg3`, apart by one cap. Its trailing pad hides with it when the
+# row sheds the name. No agent row draws a clock: a live time beside the session name reads as a
+# second, competing timestamp, which is exactly the confusion that put the name segment under a
+# pattern below.
 [env_var.CC_SESSION]
 variable = "CC_SESSION"
-format = '[ $env_value ](dimmed fg:color_fg0 bg:color_bg1)'
+format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg1)'
 
 [claude_context]
 format = '[$percentage $gauge ]($style)'
@@ -255,18 +238,19 @@ format = '[$env_value ](bold cyan bg:color_bg3)'
 
 # `` is `fa-hourglass`, the glyph `cmd_duration` already uses; `⏳` is absent from the font.
 # One tier per severity, because `env_var` carries a single style and cannot colour by threshold
-# the way `claude_context` does. `statusline.py` sets exactly one of the three.
+# the way `claude_context` does. `statusline.py` sets exactly one of the three. The block opens
+# the right side on `bg1`, as the pi row's session name does: bold colours read poorly on `bg3`.
 [env_var.CC_RATE_OK]
 variable = "CC_RATE_OK"
-format = '[ $env_value ](bold green bg:color_bg3)'
+format = '[ $env_value ](bold green bg:color_bg1)'
 
 [env_var.CC_RATE_WARN]
 variable = "CC_RATE_WARN"
-format = '[ $env_value ](bold yellow bg:color_bg3)'
+format = '[ $env_value ](bold yellow bg:color_bg1)'
 
 [env_var.CC_RATE_CRIT]
 variable = "CC_RATE_CRIT"
-format = '[ $env_value ](bold red bg:color_bg3)'
+format = '[ $env_value ](bold red bg:color_bg1)'
 
 ###############################################################################
 # pi footer only
