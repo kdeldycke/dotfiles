@@ -25,6 +25,11 @@ from pathlib import Path
 
 SETTINGS = Path(__file__).resolve().parent.parent / "assets" / "aerial-settings.json"
 AERIAL = Path("/Users/Shared/Aerial")
+CONTROL = AERIAL / "wallpaper-control.json"
+CONTROL_NOTIFICATION = "com.glouel.aerial.wallpaper-control"
+"""Darwin notification that makes the wallpaper extension read ``CONTROL`` again."""
+STILL = 1
+"""Aerial's ``intWallpaperMode`` for a paused wallpaper that shows one still frame."""
 EXTENSION = "com.glouel.Aerial-App.Aerial4WallpaperExtension"
 WALLPAPER_STORE = (
     Path.home() / "Library/Application Support/com.apple.wallpaper/Store/Index.plist"
@@ -77,6 +82,29 @@ def choose_aerial() -> None:
     print("chose Aerial as wallpaper and screen saver")
 
 
+def pause_if_still() -> None:
+    """Pause the wallpaper when the settings ask for a still one.
+
+    Aerial pauses it only when someone picks the still mode in its window: the
+    mode alone leaves the video playing. This writes the same pause flag, raises
+    the version that the wallpaper extension compares, and posts the
+    notification the extension listens for.
+    """
+    companion = json.loads((AERIAL / "companion.json").read_text(encoding="UTF-8"))
+    if companion.get("intWallpaperMode") != STILL or not CONTROL.exists():
+        return
+    state = json.loads(CONTROL.read_text(encoding="UTF-8"))
+    if state.get("paused") is True:
+        return
+    state["paused"] = True
+    state["version"] = int(state.get("version", 0)) + 1
+    CONTROL.write_text(
+        json.dumps(state, indent=2) + "\n", encoding="UTF-8", newline="\n"
+    )
+    subprocess.run(["notifyutil", "-p", CONTROL_NOTIFICATION], check=False)
+    print("paused the wallpaper on a still frame")
+
+
 def main() -> None:
     AERIAL.mkdir(parents=True, exist_ok=True)
     for name, wanted in json.loads(SETTINGS.read_text(encoding="UTF-8")).items():
@@ -88,6 +116,7 @@ def main() -> None:
             newline="\n",
         )
         print(f"applied {path}")
+    pause_if_still()
     choose_aerial()
 
 

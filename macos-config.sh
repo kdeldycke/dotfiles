@@ -1126,8 +1126,9 @@ sysadminctl -screenLock immediate -password -
 
 # Aerial 4 keeps its settings in JSON files that no `defaults` key reaches: see
 # ./tools/aerial_settings.py, which also makes Aerial the wallpaper and screen
-# saver. Aerial writes its settings back, so quit it first.
-killall "Aerial" &> /dev/null || true
+# saver. Aerial writes its settings back, so stop it first. It ignores a plain
+# quit signal, and saves each setting as it changes, so kill it.
+killall -KILL "Aerial" &> /dev/null || true
 uv run --script ./tools/aerial_settings.py
 
 

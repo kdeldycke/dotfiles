@@ -151,7 +151,7 @@ macOS subscribes a holiday calendar on its own, under `Other`. I keep every cale
 
 ### Aerial
 
-`macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again.
+`macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. The wallpaper stays paused on one still frame, since its moving video gives me nausea. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again.
 
 ### CodexBar
 
