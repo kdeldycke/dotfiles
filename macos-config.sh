@@ -1084,6 +1084,17 @@ defaults write com.apple.screencapture disable-shadow -bool true
 # entries, and the Touch ID prompt then stops finding the one it wrote.
 defaults write org.gpgtools.common DisableKeychain -bool yes
 
+# pinentry-touchid asks pinentry-mac for a passphrase it has not stored yet,
+# through the `pinentry` link of Homebrew's pinentry formula. That link points
+# to pinentry-curses, which has no terminal behind gpg-agent, so the first
+# signature on a new Mac fails with `Operation cancelled`. `-fix` points the
+# link to pinentry-mac. A `brew upgrade` of pinentry restores the old link,
+# which is why every run applies it again.
+PINENTRY_TOUCHID="$(brew --prefix)/opt/pinentry-touchid/bin/pinentry-touchid"
+if [[ -x "${PINENTRY_TOUCHID}" ]]; then
+    "${PINENTRY_TOUCHID}" -fix
+fi
+
 
 ###############################################################################
 # MonitorControl.app                                                          #
