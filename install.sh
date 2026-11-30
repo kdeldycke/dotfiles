@@ -558,8 +558,8 @@ http://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.onion,PirateBay,
 
             # Force installation of Firefox plugins.
             # For privacy extensions, see: https://github.com/arkenfox/user.js/wiki/4.1-Extensions
-            # Tor Browser serves testing here, not anonymity: the extra extension
-            # and its full filter set are intentional, although the Tor Project
+            # Tor Browser serves testing here, not anonymity: the extra extensions
+            # and their full filter sets are intentional, although the Tor Project
             # advises against add-ons.
             # uBlock Origin 1.76.6, published on 20 November 2026: a first
             # install takes a release older than the cooldown, then Tor Browser
@@ -570,6 +570,15 @@ http://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.onion,PirateBay,
                 wget "https://addons.mozilla.org/firefox/downloads/file/5282683/ublock_origin-1.76.6.xpi" -O "${UBO_XPI}.part"
                 echo "debffadf7d5117bd2d4e9218e27bfdf3112544fd2e87f14882d274a11dc95375  ${UBO_XPI}.part" | shasum -a 256 --check
                 mv "${UBO_XPI}.part" "${UBO_XPI}"
+            fi
+            # ClearURLs 1.28.0, published on 21 November 2026, pinned the same
+            # way. It strips hundreds of tracking parameters that uBlock Origin's
+            # lists leave, and skips redirect pages that no list handles.
+            CLEARURLS_XPI="$TB_CONFIG_DIR/extensions/{74145f27-f039-47ce-a470-a662b129930a}.xpi"
+            if [[ ! -e "${CLEARURLS_XPI}" ]]; then
+                wget "https://addons.mozilla.org/firefox/downloads/file/5286652/clearurls-1.28.0.xpi" -O "${CLEARURLS_XPI}.part"
+                echo "693601ba1f21c6940374f76acc2dd4bd3201869b0fe10ab1b927b593ee2508d1  ${CLEARURLS_XPI}.part" | shasum -a 256 --check
+                mv "${CLEARURLS_XPI}.part" "${CLEARURLS_XPI}"
             fi
         fi
 

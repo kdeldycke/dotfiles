@@ -275,7 +275,7 @@ Stealth Mode drops QUIC, because AdGuard cannot rewrite the SNI of a handshake i
 
 ### Tor Browser
 
-Tor Browser here serves testing, not anonymity, so it carries a full uBlock Origin setup that the Tor Project would advise against. `install.sh` adds a pinned version of the extension, which Tor Browser then updates itself. Restore its settings from [`ublock-origin-settings.json`](ublock-origin-settings.json): open the uBlock Origin dashboard, and in `Settings` click `Restore from file...`. After a change, click `Back up to file...` and run `uv run --script tools/blocker_settings.py {backup}`, which leaves out the trusted sites and my own filters.
+Tor Browser here serves testing, not anonymity, so it carries a full uBlock Origin setup that the Tor Project would advise against. `install.sh` adds a pinned version of the extension, which Tor Browser then updates itself, and does the same for ClearURLs: it strips tracking parameters and skips redirect pages that uBlock Origin's lists miss. Tor Browser starts each side-loaded add-on with `Run in Private Windows` at `Don't Allow`: in `about:addons`, set it to `Allow`, and `Allow automatic updates` to `On`. Restore its settings from [`ublock-origin-settings.json`](ublock-origin-settings.json): open the uBlock Origin dashboard, and in `Settings` click `Restore from file...`. After a change, click `Back up to file...` and run `uv run --script tools/blocker_settings.py {backup}`, which leaves out the trusted sites and my own filters.
 
 ### Claude Code
 
