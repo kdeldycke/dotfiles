@@ -153,6 +153,10 @@ macOS subscribes a holiday calendar on its own, under `Other`. I keep every cale
 
 `macos-config.sh` runs [`tools/aerial_settings.py`](tools/aerial_settings.py), which writes the settings of [`assets/aerial-settings.json`](assets/aerial-settings.json) and makes Aerial the wallpaper and screen saver. The wallpaper stays paused on one still frame, since its moving video gives me nausea. When it reports that Aerial's extension is not ready, open Aerial once and run `./install.sh config` again.
 
+### MonitorControl
+
+`macos-config.sh` raises the DDC brightness range of each display listed in `~/.config/monitorcontrol/ddc-max`, one `NAME MAXIMUM` per line, where `NAME` is the name MonitorControl files the display under. The file stays out of this repository: copy it from the previous Mac.
+
 ### CodexBar
 
 `macos-config.sh` enables the Claude, Claude Platform, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:

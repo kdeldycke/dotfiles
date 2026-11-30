@@ -1096,13 +1096,22 @@ defaults write app.monitorcontrol.MonitorControl showContrast -bool false
 # 0 is the mouse, 1 is all screens, 2 is the focused screen.
 defaults write app.monitorcontrol.MonitorControl multiKeyboardBrightness -int 0
 
-# The ASUS PA32QCV takes brightness values up to 400 over DDC, but MonitorControl
-# caps the maximum it detects at 100: the screen then stops at a quarter of its
-# range. The app files each display under its name and a number that can change,
-# so this covers every PA32QCV it has seen. It reads the value when it starts.
-for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o 'value16(PA32QCV[0-9]*@[0-9]*)' || true); do
-    defaults write app.monitorcontrol.MonitorControl "maxDDCOverride16${monitor_key#value16}" -int 400
-done
+# MonitorControl caps the brightness range it detects over DDC at 100, so a
+# display that takes higher values stops at a fraction of its range. The private
+# file ~/.config/monitorcontrol/ddc-max lists each such display, one per line, as
+# the name MonitorControl files it under and its real maximum, like `MODEL 400`:
+# this public script names no display. The app adds a number to the name, which
+# can change, so each line covers every copy of the display it has seen. It
+# reads the value when it starts.
+ddc_max_file="${HOME}/.config/monitorcontrol/ddc-max"
+if [[ -r "${ddc_max_file}" ]]; then
+    while read -r display_name ddc_max; do
+        [[ -n "${display_name}" && "${display_name}" != \#* ]] || continue
+        for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o "value16(${display_name}[0-9]*@[0-9]*)" || true); do
+            defaults write app.monitorcontrol.MonitorControl "maxDDCOverride16${monitor_key#value16}" -int "${ddc_max}"
+        done
+    done < "${ddc_max_file}"
+fi
 
 
 ###############################################################################
