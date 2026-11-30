@@ -2767,9 +2767,18 @@ defaults write com.ranchero.NetNewsWire-Evergreen SUHasLaunchedBefore -int 1
 # Refresh every 4 hours.
 defaults write com.ranchero.NetNewsWire-Evergreen refreshInterval -int 6
 
-# Hide read feeds and articles.
-defaults write com.ranchero.NetNewsWire-Evergreen windowState -dict-add readFeedsFilterState -bool true
-defaults write com.ranchero.NetNewsWire-Evergreen windowState -dict-add readArticlesFilterStateValue -bool true
+# Hide Read Feeds lives in an archived window state, `secureWindowState`, which
+# no `defaults` key reaches: the readme has the menu item.
+
+# Turn off the On My Mac account, which NetNewsWire fills with its own default
+# feeds: mine live in the iCloud account.
+defaults write com.ranchero.NetNewsWire-Evergreen OnMyMac-isActive -bool false
+
+# Hide the Today smart feed. In the timeline, show large icons and up to three
+# lines per article.
+defaults write com.ranchero.NetNewsWire-Evergreen showTodayFeed -bool false
+defaults write com.ranchero.NetNewsWire-Evergreen timelineIconSize -int 3
+defaults write com.ranchero.NetNewsWire-Evergreen timelineNumberOfLines -int 3
 
 
 ###############################################################################

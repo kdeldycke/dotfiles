@@ -157,6 +157,10 @@ macOS subscribes a holiday calendar on its own, under `Other`. I keep every cale
 
 `macos-config.sh` raises the DDC brightness range of each display listed in `~/.config/monitorcontrol/ddc-max`, one `NAME MAXIMUM` per line, where `NAME` is the name MonitorControl files the display under. The file stays out of this repository: copy it from the previous Mac.
 
+### NetNewsWire
+
+`macos-config.sh` sets the view, and turns off the `On My Mac` account, which holds NetNewsWire's default feeds. In `NetNewsWire` → `Settings` → `Accounts`, add `iCloud`, which brings my feeds back. Then choose `View` → `Hide Read Feeds`: the app keeps it in an archived window state that no `defaults` key reaches.
+
 ### CodexBar
 
 `macos-config.sh` enables the Claude, Claude Platform, Copilot and OpenRouter providers. Their credentials are not in this repository, so on each new Mac:
