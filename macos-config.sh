@@ -2716,6 +2716,49 @@ PYTHON
 
 
 ###############################################################################
+# Claude Desktop                                                              #
+###############################################################################
+
+# Claude Desktop keeps its preferences in claude_desktop_config.json, beside
+# its state, so the file cannot be a link into this repository. Set the
+# preferences that differ from the app's defaults, and leave every other key as
+# the app wrote it: the trusted folders, the folder grants and the browser
+# pairing belong to one Mac. Claude may write the file while it runs, so this
+# waits until it quits.
+if pgrep -xq Claude; then
+    echo "Claude is running: quit it, then run this section again."
+else
+    python3 - <<'PYTHON'
+import json
+from pathlib import Path
+
+path = Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
+config = json.loads(path.read_text(encoding="UTF-8")) if path.exists() else {}
+config.update({
+    # Desktop extensions update by hand only.
+    "isDxtAutoUpdatesEnabled": False,
+    # MCP servers run on the system Node.js, not on the app's own.
+    "isUsingBuiltInNodeForMcp": False,
+})
+config.setdefault("preferences", {}).update({
+    # No icon in the menu bar.
+    "menuBarEnabled": False,
+    # Code sessions start no dev server and open no built-in browser.
+    "launchEnabled": False,
+    # Cowork's browser tools act without asking before each action.
+    "allowAllBrowserActions": True,
+    # Claude Code does not drive the iOS Simulator.
+    "claudeIosSimulatorAccessEnabled": False,
+    # The prompt to import Chrome's data stays dismissed.
+    "launchChromeImportPrompt": "dismissed",
+})
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(config, indent=2) + "\n", encoding="UTF-8")
+PYTHON
+fi
+
+
+###############################################################################
 # CodexBar                                                                    #
 ###############################################################################
 
