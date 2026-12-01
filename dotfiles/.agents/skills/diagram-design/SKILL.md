@@ -15,6 +15,7 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 - Draw what is allowed. State once, in the legend, that anything without an edge is blocked. Draw a blocked flow only in a diagram that must show blocks, like Mermaid notes: red, with the word "blocked" in its label for readers who cannot tell colors apart.
 - An edge joins exactly what its rule joins: a rule for a whole group ends on the group's box, an exception for one member ends on that member's box.
 - Rules that are independent stand apart, each on its own edge. Stacked in one column, they read as a sequence of steps.
+- Draw each mark where its thing physically happens. When the layout has no room for it, rearrange the layout rather than move the mark.
 
 ## Edges
 
@@ -23,11 +24,13 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 - An arrowhead touches the straight part of a border, never a rounded corner. Keep it at least the corner radius plus half the arrowhead's height from the box's top and bottom, or the arrow looks like it floats.
 - When an edge crosses one border to reach a box inside it, leave at least 8 pixels between the arrowhead's base and the crossed border.
 - Arrows that belong together sit level: an arrow out of a region lines up with the arrow into it from the other side.
+- Members of a container that reach each other on any port take two-way arrows, an arrowhead at each end and no circle. Neighbours link in the gap between them, at mid-height. A pair further apart takes a track over the row, its ports beside the lines already on that side. A member whose only links stay inside the container sits between the others, so its links cross no line.
 
 ## Shared lines and tracks
 
 - The rules that leave one source toward the same group share one line that branches to each target, with a dot at each branch. Draw the line in pieces between branches: a piece that carries planned rules only is dashed. A dot is green where two allowed ways part, and grey where only a planned way leaves the line.
 - Hover a source: its whole shared line stays lit, dots included. Hover a target: only its own path stays lit, with no dot, since one path has no branch, and in the style of its rule, so a planned rule's path is dashed up to its source. A redraw keeps the hover state.
+- Hover a container, like a zone, or its section elsewhere in the diagram: the container takes a ring in its color, and the rules of all its members and its own way out stay lit. A container with no rule toward the lit members fades, and so do the other containers' sections.
 - Route edges orthogonally, in a channel between groups. Give each shared line a track: first minimize the verticals that cross another line, then the number of tracks.
 - Order the members of a row the same way: try each order, up to 5 members, and keep the one whose lines cross least, then the one with the fewest tracks. A tie keeps the order of the source file.
 - Two lines whose spans do not overlap, with at least 10 pixels between them, share one track, so their horizontal parts align. Size the channel from its track count.
@@ -42,15 +45,17 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 
 ## Shapes and regions
 
-- A box is something the reader owns or manages. Something outside, like the internet, is not a box: draw a borderless tint that fades out toward the page's edge and at both ends. Keep its side that faces the arrows sharp, so the arrows touch it.
+- A box is something the reader owns or manages. Something outside, like the internet, is not a box: draw a borderless tint that starts clear at the border of the box the arrows leave, deepens toward the page's edge, and fades at both ends. The arrows end inside it, three quarters of the way across, and their captions span its whole width.
 - A container, like a zone, holds its members as small boxes: a name line, then a detail line.
 - A tunnel inside a link is a double-bordered tube inside the link's box. The edge that leaves the tunnel for its far end is a double line in the tube's color, since its traffic stays encrypted until there.
 - A planned member gets a dashed grey border and subtle oblique stripes behind it, in the diagram and in the table row that lists it: a `repeating-linear-gradient` at 135 degrees, 5-pixel bands, the planned color at 14% over the background. The legend shows a striped swatch.
-- Sections of one device are split by dotted lines that run from one border to the other, with no margin. Dashed lines mean planned, so they never split sections.
+- Sections of one device that it keeps apart, like a gateway's zones, are split by solid lines in its border's color, from one border to the other, with no margin: they read as walls. A dotted line would read as a split that traffic crosses, and dashed lines mean planned.
 
 ## Text, chips, badges and icons
 
 - A chip (pill) holds a token that recurs across rows or cards, like a network name or a verdict category. Free text stays plain, one note per line, without color.
+- A filter that traffic passes on its way is a chip on the line: an icon and a word, in the color of whoever filters, on the page's background, so the line stops at its border and the break reads as the filtering. Chips sit in the order the traffic meets them, and each links to its filter's section. The card that describes a filter carries the same icon, in the same color, so one kind of filter at two levels reads as one, like DNS filtering at the gateway and at the VPN provider.
+- A container's name, like a zone, takes a square-cornered tag tinted like its box, and a member's name keeps a round pill. A click on either shows its box in the diagram.
 - A bulleted list inside a box has its bullets on the left edge of the box's heading: draw the bullets with `::before`, with `list-style: none` and no list padding.
 - A badge that numbers an open item is a circle, not a pill: in a grid cell, set `justify-self: start` so the cell does not stretch it. Use `font-variant-numeric: tabular-nums`, so the digit sits in the middle.
 - Icons carry facts: an SSID, a port, PoE, a tunnel, a WAN, a DNS block. A clock marks a date to renew by, like a key or a certificate that expires. An hourglass marks a time limit, like a voucher's length. Every icon has an entry in the legend. Draw a country's flag as an inline SVG with an `aria-label`, never as an emoji: the headless Chromium of `render_probe.py` draws emoji flags as blank space.
@@ -118,3 +123,5 @@ uv run --script scripts/render_probe.py {page.html} --boxes '.node' --out {scrat
 Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It renders the page in headless Chromium at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up.
 
 Open the page in an installed browser (`open -a Safari {page.html}`). Never publish it to a hosted service when the user keeps its canonical copy elsewhere.
+
+To export a page as a PDF, print it with headless Chromium at the width it was drawn for: `--print-to-pdf` with `--no-pdf-header-footer`, or the header prints the file's path, and an `@page` sized to that width with `print-color-adjust: exact`. In print, replace a CSS `mask-image` with plain gradients: Chromium exports a mask as a nested form that PDF viewers draw in tiles, with holes. Render the result with `qlmanage -t` to see it as Preview does.
