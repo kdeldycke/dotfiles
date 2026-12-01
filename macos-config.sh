@@ -1064,8 +1064,14 @@ sudo pmset -a hibernatemode 3
 # Screen                                                                      #
 ###############################################################################
 
-# Save screenshots to the Downloads folder
-defaults write com.apple.screencapture location -string "${HOME}/Downloads"
+# Save screenshots and screen recordings to the Downloads folder. On macOS
+# 27.2.1, `location` alone left new screenshots on the Desktop: write the keys
+# and the `~` path that the Options menu of Cmd+Shift+5 writes for a location.
+defaults write com.apple.screencapture location -string '~/Downloads'
+defaults write com.apple.screencapture location-last -string '~/Downloads'
+defaults write com.apple.screencapture location-screenshot -string '~/Downloads'
+defaults write com.apple.screencapture location-screenrecording -string '~/Downloads'
+defaults write com.apple.screencapture target -string "file"
 
 # Save screenshots in PNG format (other options: BMP, GIF, JPG, PDF, TIFF)
 defaults write com.apple.screencapture type -string "png"
