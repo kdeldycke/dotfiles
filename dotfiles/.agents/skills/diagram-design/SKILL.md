@@ -53,7 +53,7 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 - A chip (pill) holds a token that recurs across rows or cards, like a network name or a verdict category. Free text stays plain, one note per line, without color.
 - A bulleted list inside a box has its bullets on the left edge of the box's heading: draw the bullets with `::before`, with `list-style: none` and no list padding.
 - A badge that numbers an open item is a circle, not a pill: in a grid cell, set `justify-self: start` so the cell does not stretch it. Use `font-variant-numeric: tabular-nums`, so the digit sits in the middle.
-- Icons carry facts: an SSID, a port, PoE, a tunnel, a WAN, a DNS block. A clock marks a date to renew by, like a key or a certificate that expires. An hourglass marks a time limit, like a voucher's length. Every icon has an entry in the legend.
+- Icons carry facts: an SSID, a port, PoE, a tunnel, a WAN, a DNS block. A clock marks a date to renew by, like a key or a certificate that expires. An hourglass marks a time limit, like a voucher's length. Every icon has an entry in the legend. Draw a country's flag as an inline SVG with an `aria-label`, never as an emoji: the headless Chromium of `render_probe.py` draws emoji flags as blank space.
 - Define every color as a token on `:root`, with a dark set, and check both themes.
 
 ## Links
