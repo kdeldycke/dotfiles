@@ -206,15 +206,16 @@ The Claude Platform cookie is a full login to the Console, and CodexBar keeps it
 
 Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them to another Mac. On each new Mac:
 
-1. In Secretive, create the key for GitHub, at the protection level that asks for Touch ID. Copy its public key from `~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys/` to `~/.ssh/github_secretive.pub`: `.gitconfig` signs commits with it.
+1. In Secretive, create the key for GitHub, at the protection level that asks for Touch ID. Copy its public key from `~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys/` to `~/.ssh/github_secretive.pub`: `.gitconfig` signs commits with it. The key's comment carries the Mac's host name: after a rename, Secretive's own copy shows the new name and yours keeps the old one, so copy it again.
 
-2. Log in to `gh` with the scopes that manage keys, then add that public key to GitHub twice, as an authentication key and as a signing key:
+2. Log in to `gh` with the scopes that manage keys, then add that public key to GitHub as a signing key:
 
    ```shell-session
    $ gh auth login --git-protocol ssh --skip-ssh-key --web --scopes admin:public_key,admin:ssh_signing_key
-   $ gh ssh-key add ~/.ssh/github_secretive.pub --type authentication --title "MacBook Pro Secure Enclave (Secretive)"
    $ gh ssh-key add ~/.ssh/github_secretive.pub --type signing --title "MacBook Pro Secure Enclave (Secretive)"
    ```
+
+   Add it as an authentication key in [GitHub's form](https://github.com/settings/ssh/new), with the same title. An authentication key that `gh` adds belongs to GitHub CLI's authorization, so revoking GitHub CLI, as a Mac's retirement does, deletes it. The signing key stays.
 
 3. Add it to [`dotfiles/.ssh/allowed_signers`](dotfiles/.ssh/allowed_signers). Keep the lines of the older Macs, so their commits still verify.
 
