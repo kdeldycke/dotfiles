@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.kdeldycke.protonvpn-relaunch</string>
+
+    <!-- Relaunch Proton VPN at login when it started before the network.
+
+         macOS can open the app seconds before the Mac has an address. After a
+         restart, the "Reopen windows when logging back in" box reopens it with
+         the other apps, ahead of the login items, and its own Start on Boot
+         login item can also come first. Proton VPN 6.5.2 tries its silent
+         sign-in once. When that fails with "The Internet connection appears to
+         be offline", the app shows its sign-in window and never tries again,
+         so Auto Connect never runs. The session stays in the Keychain: a
+         relaunch with the network up signs in and connects in about 6 seconds.
+
+         The job waits for configd to publish a primary IPv4 service, gives the
+         app 30 seconds to connect on its own, then reads the tunnel's state. It
+         relaunches the app only when that state is Disconnected, and leaves
+         every other state alone: Connecting, Connected, or "No service" when
+         the app has no VPN configuration yet. `pkill` sends SIGTERM because a
+         quit Apple event needs an Automation permission that nobody can grant
+         at login. The app starts minimized, so the relaunch opens no window.
+
+         XXX Remove this agent once Proton VPN retries its silent sign-in when
+         the network comes back:
+           https://github.com/ProtonVPN/ios-mac-app/issues/38
+
+         The log path is built here rather than in StandardOutPath/
+         StandardErrorPath: launchd does not expand variables in those keys. -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-c</string>
+        <string>
+LOG="${HOME}/Library/Logs/protonvpn-relaunch.log"
+mkdir -p "${LOG:h}"
+exec &gt;&gt; "${LOG}" 2&gt;&amp;1
+echo "=== $(date '+%Y-%m-%d %H:%M:%S') login ==="
+# scutil waits on a configd notification, so a long timeout costs nothing.
+if ! /usr/sbin/scutil -w State:/Network/Global/IPv4 -t 3600; then
+    echo "$(date '+%H:%M:%S') no IPv4 network after an hour, nothing done"
+    exit 0
+fi
+echo "$(date '+%H:%M:%S') IPv4 network up"
+sleep 30
+tunnel=$(/usr/sbin/scutil --nc status ProtonVPN | head -n 1)
+if [[ "${tunnel}" != Disconnected ]]; then
+    echo "$(date '+%H:%M:%S') tunnel ${tunnel}, nothing done"
+    exit 0
+fi
+echo "$(date '+%H:%M:%S') tunnel Disconnected, relaunching Proton VPN"
+/usr/bin/pkill -x ProtonVPN
+for attempt in {1..20}; do
+    /usr/bin/pgrep -x ProtonVPN &gt; /dev/null || break
+    sleep 0.5
+done
+/usr/bin/open -g -b ch.protonvpn.mac
+# Read before the next expansion: a command substitution resets $?.
+open_status=$?
+echo "$(date '+%H:%M:%S') relaunched, open exited ${open_status}"
+exit ${open_status}
+        </string>
+    </array>
+
+    <!-- Once per login. -->
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>

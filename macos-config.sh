@@ -2490,7 +2490,9 @@ if [[ -e "${PROTONVPN_PREFS}" ]]; then
     # Alternative routing on.
     defaults write "${PROTONVPN_PREFS}" alternativeRouting -bool true
 
-    # Start on boot, minimized. The app syncs its login item with this key.
+    # Start on boot, minimized. The app syncs its login item with this key. The
+    # com.kdeldycke.protonvpn-relaunch LaunchAgent relaunches the app when it
+    # started before the network and its sign-in failed.
     defaults write "${PROTONVPN_PREFS}" StartOnBoot -bool true
     defaults write "${PROTONVPN_PREFS}" StartMinimized -bool true
 

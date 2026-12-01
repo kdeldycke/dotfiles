@@ -206,6 +206,7 @@ $($FIND_CLI 'dotfiles/Library/Application Support' -depth 1 -not -name '\.DS_Sto
     DOT_FILES+="
 dotfiles/Library/Application Support/Code/User/settings.json
 dotfiles/Library/LaunchAgents/com.kdeldycke.clamdscan.plist
+dotfiles/Library/LaunchAgents/com.kdeldycke.protonvpn-relaunch.plist
 dotfiles/.pi/agent/APPEND_SYSTEM.md
 dotfiles/.pi/agent/models.json
 dotfiles/.pi/agent/settings.json
