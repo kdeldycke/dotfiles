@@ -11,8 +11,8 @@
          single-threaded and reloads the whole database on every run.
 
          `--fdpass` passes an open descriptor per file instead of a path, so
-         the root daemon reads what this user can read rather than needing its
-         own access to the home folder. `--infected` keeps the log to
+         the daemon reads what this scan can open and needs no access of its
+         own to the home folder. `--infected` keeps the log to
          detections plus the closing summary.
 
          Reporting is the point of everything below the scan. A nightly job

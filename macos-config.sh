@@ -2912,9 +2912,19 @@ grep --quiet "^LocalSocket" "${CLAMAV_ETC}/clamd.conf" \
 # now runs from the com.kdeldycke.clamdscan LaunchAgent: daily, niced, against
 # ${HOME}. That also swaps `clamscan`, which is single-threaded and reloads the
 # whole database per run, for `clamdscan` against this resident daemon.
+#
+# clamd runs as this user, from a LaunchAgent. `clamdscan --fdpass` hands it
+# each file already open, so it needs no root access. clamd parses untrusted
+# files, so it runs with the least access that works. `brew services` warns that
+# clamav "must be run as root to start at system startup!": the daemon starts at
+# login instead, before the 03:00 scan. A root daemon from an earlier run stops
+# first, as the two would claim the same socket.
 if (( ! ${+GITHUB_WORKFLOW} )); then
     freshclam
-    sudo brew services start clamav
+    if [[ -e /Library/LaunchDaemons/sh.brew.clamav.plist ]]; then
+        sudo brew services stop clamav
+    fi
+    brew services start clamav
 fi
 
 
