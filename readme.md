@@ -169,7 +169,7 @@ The widget service keeps them in its database too. Control-click the desktop and
 
 ### MonitorControl
 
-`macos-config.sh` raises the DDC brightness range of each display listed in `~/.config/monitorcontrol/ddc-max`, one `NAME MAXIMUM` per line, where `NAME` is the name MonitorControl files the display under. The file stays out of this repository: copy it from the previous Mac.
+`macos-config.sh` raises the DDC brightness range of each display listed in `~/.config/monitorcontrol/ddc-max`, one `NAME MAXIMUM` per line, where `NAME` is the name MonitorControl files the display under. The file stays out of this repository: copy it from the previous Mac. For a new display, run `uv run --script tools/ddc_brightness_max.py`, which prints the brightness maximum of each external display. Only a maximum above 100 needs a line.
 
 ### NetNewsWire
 
