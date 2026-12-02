@@ -2949,7 +2949,8 @@ defaults write com.steipete.codexbar launchAtLogin -bool true
 
 # Open the others at login. LuLu adds its own login item when it starts, and
 # ProtonVPN follows its StartOnBoot key above. The count keeps a second run from
-# adding an item twice.
+# adding an item twice. MonitorControl's Start at Login box stays off: it shows
+# the state of a helper app that only MonitorControl can register.
 for app (
     "Aerial"
     "Amethyst"
