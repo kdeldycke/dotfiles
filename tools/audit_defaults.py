@@ -467,6 +467,8 @@ def declared_when(script: Path, line: int) -> float | None:
     if result.returncode:
         return None
     rows = result.stdout.splitlines()
+    # A line that is not committed yet carries the null hash: 40 zeros in a SHA-1
+    # repository, 64 in a SHA-256 one. A prefix of 40 zeros matches both.
     if rows and rows[0].startswith("0" * 40):
         return float("inf")
     for row in rows:
