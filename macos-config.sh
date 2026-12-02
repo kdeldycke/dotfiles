@@ -1356,6 +1356,10 @@ defaults write com.apple.finder FXEnableRemoveFromICloudDriveWarning -bool false
 defaults -currentHost write com.apple.coreservices.useractivityd "ActivityAdvertisingAllowed" -bool true
 defaults -currentHost write com.apple.coreservices.useractivityd "ActivityReceivingAllowed" -bool true
 
+# Do not show iPhone notifications on this Mac. System Settings path:
+# Notifications > Notifications from iPhone > Allow notifications from iPhone.
+defaults write com.apple.usernotificationsd RemoteNotifications.isEnabled -bool false
+
 # Add an iCloud shortcut in home root. -n replaces an existing link instead of
 # writing a new one inside the folder it points to.
 ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs ~/iCloud
