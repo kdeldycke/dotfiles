@@ -471,8 +471,10 @@ net_order=(${(M)net_services:#*(Ethernet|LAN)*} ${(M)net_services:#Wi-Fi} ${(M)n
 net_order+=(${net_services:|net_order})
 sudo networksetup -ordernetworkservices "${net_order[@]}"
 
-# Disable wifi captive portal
-sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.captive.control Active -bool false
+# Show the login window of a Wi-Fi network behind a captive portal, like a hotel's or a guest
+# network's voucher page. With the check off, the Mac joins such a network and gets no internet, and
+# only a page opened by hand in a browser leads to the login page.
+sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.captive.control Active -bool true
 
 # Both remote-access toggles below go through `systemsetup`, which needs Full
 # Disk Access on its parent process and exits non-zero without it. Unguarded
