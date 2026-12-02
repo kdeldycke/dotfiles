@@ -60,6 +60,13 @@ To regenerate a derived artifact from that reconstruction, export `git archive H
 
 The other session's pending copy of a file you both edit still lacks your line, so its next commit of that file reverts it. Once yours is in, add your lines to its working copy with an exact-match edit.
 
+When your commit changes more than a few lines of such a file, merge it instead:
+
+1. Write the file's blob from before and after your commit to two files outside the tree.
+2. Run `git merge-file -p <working copy> <before> <after>`.
+3. Write its output over the working copy only when it exits 0 and the working copy has not changed since you read it. A non-zero exit counts the conflicts: leave that file as it is and tell the user.
+4. Run `git reset --quiet -- <path>`, so the index entry matches the new `HEAD`.
+
 ## Unpushed commits of the other session
 
 To push your work while its commits sit unpushed on the branch:
