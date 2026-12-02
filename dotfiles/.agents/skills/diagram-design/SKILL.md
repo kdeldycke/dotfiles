@@ -120,7 +120,7 @@ Run `scripts/render_probe.py` on the page before you report it:
 uv run --script scripts/render_probe.py {page.html} --boxes '.node' --out {scratch dir}
 ```
 
-Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It renders the page in headless Chromium at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up.
+Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It renders the page in headless Chromium at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up. A narrow check runs no lower than 500 pixels: headless Chromium widens a smaller window to 500, so read `innerWidth` back before you report the width.
 
 Open the page in an installed browser (`open -a Safari {page.html}`). Never publish it to a hosted service when the user keeps its canonical copy elsewhere.
 
