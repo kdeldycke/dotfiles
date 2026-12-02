@@ -47,6 +47,9 @@
     # stage a hunk into the wrong file, or fail. Turn it off for the TUI with
     # GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.noprefix GIT_CONFIG_VALUE_0=false.
     # Reported upstream: https://github.com/dandavison/delta/issues/2379
+    # Fixed upstream: https://github.com/dandavison/delta-gitu/commit/5c43fa7c8bb778c0c8c9363cd8ddd6f12cb53000
+    # The fix needs a delta-gitu above 0.1.28, which no delta release embeds yet.
+    # Delete this `delta tui` note once one does.
     noprefix = true
 [commit]
     verbose = true
