@@ -2883,48 +2883,32 @@ defaults write com.utmapp.UTM IsRegenerateMACOnClone -bool true
 # ClamAV                                                                      #
 ###############################################################################
 
-# Both tools ship their configuration as a sample whose first directive is a
-# bare "Example" line, present precisely to make them refuse to start until
-# someone has read the file. Seed each once, with that line commented out.
+# freshclam ships its configuration as a sample whose first directive is a bare
+# "Example" line, present precisely to make it refuse to start until someone
+# has read the file. Seed it once, with that line commented out.
 # `DatabaseMirror` needs no appending: the sample already sets it.
 CLAMAV_ETC="$(brew --prefix)/etc/clamav"
-for conf ('freshclam' 'clamd'); do
-    if [[ ! -e "${CLAMAV_ETC}/${conf}.conf" ]]; then
-        sed "s/^Example/#Example/" "${CLAMAV_ETC}/${conf}.conf.sample" \
-            > "${CLAMAV_ETC}/${conf}.conf"
-    fi
-done
+if [[ ! -e "${CLAMAV_ETC}/freshclam.conf" ]]; then
+    sed "s/^Example/#Example/" "${CLAMAV_ETC}/freshclam.conf.sample" \
+        > "${CLAMAV_ETC}/freshclam.conf"
+fi
 
-# clamd accepts no connection until it has a socket to listen on, and the
-# sample leaves every socket directive commented out. Without this `clamdscan`
-# has nothing to talk to.
-CLAMAV_SOCKET="$(brew --prefix)/var/run/clamav/clamd.sock"
-mkdir -p "${CLAMAV_SOCKET:h}"
-grep --quiet "^LocalSocket" "${CLAMAV_ETC}/clamd.conf" \
-    || echo "LocalSocket ${CLAMAV_SOCKET}" >> "${CLAMAV_ETC}/clamd.conf"
-
-# Fetch the signatures, then leave the daemon running. Skipped on GitHub
-# runners: the image is discarded at the end of the job, so neither a ~250 MB
-# database download nor a resident daemon says anything about this machine.
-# They share one guard because clamd will not start without a database.
+# Fetch the signatures. Skipped on GitHub runners: the image is discarded at the
+# end of the job, so a ~250 MB database download says nothing about this
+# machine.
 #
-# No scan here any more. Scanning is recurring work, not configuration, and it
-# now runs from the com.kdeldycke.clamdscan LaunchAgent: daily, niced, against
-# ${HOME}. That also swaps `clamscan`, which is single-threaded and reloads the
-# whole database per run, for `clamdscan` against this resident daemon.
-#
-# clamd runs as this user, from a LaunchAgent. `clamdscan --fdpass` hands it
-# each file already open, so it needs no root access. clamd parses untrusted
-# files, so it runs with the least access that works. `brew services` warns that
-# clamav "must be run as root to start at system startup!": the daemon starts at
-# login instead, before the 03:00 scan. A root daemon from an earlier run stops
-# first, as the two would claim the same socket.
+# Scanning is recurring work, not configuration: the com.kdeldycke.clamdscan
+# LaunchAgent runs `clamscan` once a week, on AC power. No clamd daemon stays in
+# memory, as `clamscan` loads the signatures in a few seconds. Stop a clamd
+# service left from an older setup, whether it runs as root or as this user.
 if (( ! ${+GITHUB_WORKFLOW} )); then
     freshclam
     if [[ -e /Library/LaunchDaemons/sh.brew.clamav.plist ]]; then
         sudo brew services stop clamav
     fi
-    brew services start clamav
+    if [[ -e "${HOME}/Library/LaunchAgents/sh.brew.clamav.plist" ]]; then
+        brew services stop clamav
+    fi
 fi
 
 
