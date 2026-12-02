@@ -8,15 +8,15 @@ A generated workflow file has two parts. The first job is the **managed thin cal
 
 Position alone does not settle ownership: a multi-job caller declares canonical jobs after its first one, and those are regenerated too. Write a comment above your first downstream job saying so. The sync preserves it like any other extra content but never writes one itself, so its absence means the file has nothing in it that is yours to edit.
 
-A fragment that is only comments and blank lines is still carried over, and deliberately does not count as a downstream job for the rule below.
+A fragment that is only comments and blank lines is still carried over.
 
 A workflow with no thin caller (`tests.yaml`) still has a managed part: the sync rewrites its header, everything above `jobs:`, triggers and `paths:` filters included. Change a filter through `[tool.repomatic]` instead: `workflow.extra-paths` appends to the `paths:` of every workflow, and `workflow.paths` replaces one workflow's list whole.
 
 ### The permissions contract is generated, not hand-written
 
-When a workflow file carries downstream-owned jobs, the sync emits a top-level `permissions: {}` **and** the scopes the reusable workflow needs on the managed caller job. Both halves ship together, and neither is written by hand: a top-level `{}` on its own starves the managed call, which GitHub aborts at startup the moment a nested job asks for a scope the caller never granted.
+Every generated caller carries a top-level `permissions: {}` **and**, on the managed caller job, the scopes the reusable workflow needs. Neither half is written by hand. Without the job-level grant, the call hands down the repository default token, which is read-only on a new repository, and GitHub aborts the run at startup the moment a nested job asks for a write scope.
 
-So a `lint-repo` complaint about a missing top-level `permissions` key is a signal to re-run the sync, not to add the key yourself. Declare least privilege per job on the downstream-owned jobs instead, which is the half no sync rewrites.
+So a `lint-repo` complaint about a missing `permissions` block on a managed job is a signal to re-run the sync, not to add the block yourself. Declare least privilege per job on the downstream-owned jobs instead, which is the half no sync rewrites.
 
 ### Bumping the repomatic pin
 
