@@ -460,11 +460,16 @@ for net_service (${(f)net_interfaces}); do
     sudo networksetup -setdnsservers "${net_service}" "Empty"
     # Clear out all search domains.
     sudo networksetup -setsearchdomains "${net_service}" "Empty"
-    # Setup 10G NIC.
-    if [ "${net_service}" = "Thunderbolt Ethernet Slot 1, Port 2" ]; then
-        networksetup -setMTU "${net_service}" 9000
-    fi
 done
+
+# Order the services: wired links first, then Wi-Fi, then a tethered iPhone, then the rest in their
+# current order. macOS moves down this list only when a service loses its link or its address, not
+# when the internet behind it fails. So the iPhone sits after Wi-Fi: plugged in to charge with
+# Personal Hotspot on, it never takes the Mac's traffic. The order takes an administrator.
+net_services=(${(f)net_interfaces})
+net_order=(${(M)net_services:#*(Ethernet|LAN)*} ${(M)net_services:#Wi-Fi} ${(M)net_services:#iPhone*})
+net_order+=(${net_services:|net_order})
+sudo networksetup -ordernetworkservices "${net_order[@]}"
 
 # Disable wifi captive portal
 sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.captive.control Active -bool false
