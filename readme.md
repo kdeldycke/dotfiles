@@ -102,10 +102,10 @@ This is a list of manual post-installation steps required to fully configure the
 
    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/accessibility-preferences.png)
 
-4. In `Security & Privacy` → `Privacy` → `Full Disk Access`, click the `+` button. Then go to `Applications` → `Utilities`, to add:
+4. In `System Settings.app` → `Privacy & Security` → `Full Disk Access`, turn on the two entries that these apps add, switched off, at their first launch:
 
-   - `BlockBlock.app`
-   - `KnockKnock.app`
+   - `BlockBlock.app`, the daemon in `/Library/Objective-See/BlockBlock/`: without it, the daemon logs `Caller lacks TCC authorization for Full Disk Access` and watches nothing.
+   - `KnockKnock.app`: without it, a scan skips the `Desktop` and `Downloads` folders and the data of other apps.
 
 5. In `Security & Privacy` → `Privacy` → `Analytics & Improvements`: uncheck all options to disallow analytics sharing.
 
@@ -115,7 +115,7 @@ This is a list of manual post-installation steps required to fully configure the
 
    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/apple-advertising-preferences.png)
 
-7. In `Security & Privacy` → `Privacy` → `Developer Tools`, activate `Terminal`:
+7. In `System Settings.app` → `Privacy & Security` → `Developer Tools`, turn on `Terminal.app`, then quit and reopen Terminal: the switch has no effect on a Terminal started before it. The programs that Terminal starts then skip Gatekeeper and XProtect. Without it, macOS scans each new program at its first run and looks it up online, which delays that run by about 0.3 s (macOS `27.2.1`).
 
    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/developer-tools-preferences.png)
 
@@ -128,6 +128,8 @@ This is a list of manual post-installation steps required to fully configure the
 `macos-config.sh` stops the firewall from allowing built-in software on its own, so allow `identityservicesd`, which Handoff and Universal Clipboard go through, when the firewall asks.
 
 LuLu, which filters outgoing connections, sets itself up at its first launch. Click `Next`, allow its system extension in `General` → `Login Items & Extensions` → `Endpoint Security Extensions`, then let it filter network content. Keep `Allow Apple Programs` and `Allow DNS Traffic` on, and turn off `Allow Already Installed Programs`. Its setup screens can show no text: those three switches are then, from the top, Apple programs, installed programs and DNS traffic. In its settings, turn on `Disable Update Checks`, as Homebrew updates it. I do not import the rules of an old Mac: answering the alerts as they come builds a tighter set than one gathered over years. With `Rule Scope` on `Process`, an alert's `Block` covers every connection of the program: set it to `Remote Endpoint` to block one host only.
+
+OverSight reports camera and microphone use through notifications. In `System Settings.app` → `Notifications` → `OverSight`, turn on `Allow notifications` and set `Alert Style` to `Persistent`, the style that OverSight calls `Alerts`. Without it, OverSight shows an error at launch and no alert after.
 
 ### Apple Account
 
@@ -405,7 +407,7 @@ At every macOS major release, I audit `macos-config.sh` against the [NIST macOS 
 Deliberate exemptions, to exclude when tailoring the baseline:
 
 - `os_airdrop_disable`: AirDrop stays enabled, on all interfaces.
-- `os_gatekeeper_enable`: Gatekeeper assessments stay on, but I disable the `LSQuarantine` prompt, and the `SIP_DISABLED` branch of the script adds a Developer Tools bypass for Terminal.
+- `os_gatekeeper_enable`: Gatekeeper assessments stay on, but I disable the `LSQuarantine` prompt, and Terminal bypasses them through Developer Tools, from *Post-installation* step 7 or the `SIP_DISABLED` branch of the script.
 - `os_handoff_disable`: Handoff between my devices stays enabled.
 - `os_loginwindow_adminhostinfo_disabled`: I show the hostname at the login window on purpose.
 - `pwpolicy_*`: no password lockout, history or rotation policy on a personal machine.
