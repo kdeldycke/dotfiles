@@ -125,6 +125,8 @@ This is a list of manual post-installation steps required to fully configure the
 
 10. In `Displays` → `Night Shift`, set `Schedule` to `Sunset to Sunrise`.
 
+11. In `General` → `Login Items & Extensions` → `Background App Activity`, turn off `AdGuard VPN.app` and `Mullvad VPN.app`. These backup VPNs never start, but their root daemons run while their switches are on. Turn a switch on again before you use that VPN.
+
 `macos-config.sh` stops the firewall from allowing built-in software on its own, so allow `identityservicesd`, which Handoff and Universal Clipboard go through, when the firewall asks.
 
 LuLu, which filters outgoing connections, sets itself up at its first launch. Click `Next`, allow its system extension in `General` → `Login Items & Extensions` → `Endpoint Security Extensions`, then let it filter network content. Keep `Allow Apple Programs` and `Allow DNS Traffic` on, and turn off `Allow Already Installed Programs`. Its setup screens can show no text: those three switches are then, from the top, Apple programs, installed programs and DNS traffic. In its settings, turn on `Disable Update Checks`, as Homebrew updates it. I do not import the rules of an old Mac: answering the alerts as they come builds a tighter set than one gathered over years. With `Rule Scope` on `Process`, an alert's `Block` covers every connection of the program: set it to `Remote Endpoint` to block one host only.
