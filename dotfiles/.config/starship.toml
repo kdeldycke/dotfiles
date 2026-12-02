@@ -89,11 +89,14 @@ color_purple = '#b16286'
 color_red = '#cc241d'
 color_yellow = '#d79921'
 
+# `nf-oct-report` has a 600-unit advance in `SauceCodeProNF`, the non-Mono font of the Terminal
+# profile, but its ink spans 0 to 1000 units. The trailing pad gives that overflow a red cell.
+# Without the pad, the overflow lands on the cap, which cuts the glyph.
 [sudo]
 disabled = false
 symbol = ''
 style = 'bg:color_red fg:color_fg0'
-format = '[ $symbol]($style)[](fg:prev_bg bg:color_orange)'
+format = '[ $symbol ]($style)[](fg:prev_bg bg:color_orange)'
 
 [username]
 show_always = true
@@ -184,9 +187,9 @@ style = 'fg:color_bg1'
 [claude_model]
 # `nf-md-robot`, not starship's default `🤖`. The emoji is East Asian Wide, so the terminal
 # reserves two cells while the font paints about one and a half, and that slack read as a stray
-# space beside the literal one. This glyph is one cell painted full, verified in
-# SauceCodeProNerdFont at advance 600, the same as `M` and as the powerline separators. Being
-# single width it takes its trailing space back, exactly like `` in `username`.
+# space beside the literal one. This glyph takes one cell: its advance in `SauceCodeProNF` is
+# 600 units, the same as `M` and as the powerline separators. Its ink spans 0 to 918 units, so the
+# trailing space gives the overflow room, as it does for `` in `username`.
 symbol = "󰚩 "
 style = "fg:color_fg0 bg:color_blue"
 format = '[ $symbol$model( 󰧑 $effort)]($style)'
