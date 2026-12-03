@@ -15,7 +15,7 @@ name: 📚 Docs
 jobs:
 
   docs:
-    uses: kdeldycke/repomatic/.github/workflows/docs.yaml@ae54a5dea9c54a47fc6fa61eaa96ab146e5038cf # v8.2.0
+    uses: kdeldycke/repomatic/.github/workflows/docs.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
