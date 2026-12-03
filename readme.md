@@ -229,7 +229,7 @@ Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them 
 
 ### Proton VPN
 
-Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `./install.sh config` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the ProtonVPN section of `macos-config.sh` says why. From a previous Mac, copy them instead: quit the app, then `defaults write` these keys of the old preferences into the new ones:
+Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `inframatic apply` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the comments of inframatic's ProtonVPN records say why. From a previous Mac, copy them instead: quit the app, then `defaults write` these keys of the old preferences into the new ones:
 
 - `profiles_{user ID}`, the data key that holds the profiles, named after the account's user ID, which `protoncore.featureflag.userId` holds. Older versions of the app wrote `profiles_{account}` instead.
 - `AutoConnect_{account}` and `QuickConnect_{account}`, the IDs of the profiles they use.
