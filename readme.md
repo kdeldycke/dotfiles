@@ -85,43 +85,43 @@ This is a list of manual post-installation steps required to fully configure the
 
 ### `System Preferences.app`
 
-1. In `Displays`, set external monitor scale:
+01. In `Displays`, set external monitor scale:
 
-   ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/external-display-scale.png)
+    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/external-display-scale.png)
 
-2. In `Touch ID` → `Add other fingerprints`.
+02. In `Touch ID` → `Add other fingerprints`.
 
-3. In `System Settings.app` → `Privacy & Security` → `Device Control and Data Access` (the `Accessibility` permission), activate:
+03. In `System Settings.app` → `Privacy & Security` → `Device Control and Data Access` (the `Accessibility` permission), activate:
 
-   - `Amethyst.app`
-   - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
-   - `MonitorControl.app`
-   - `SwiftBar.app`, so that a menu action can open a new Terminal tab
+    - `Amethyst.app`
+    - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
+    - `MonitorControl.app`
+    - `SwiftBar.app`, so that a menu action can open a new Terminal tab
 
-   Restart Amethyst after you grant it access: a copy started before does not tile.
+    Restart Amethyst after you grant it access: a copy started before does not tile.
 
-   ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/accessibility-preferences.png)
+    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/accessibility-preferences.png)
 
-4. In `System Settings.app` → `Privacy & Security` → `Full Disk Access`, turn on the two entries that these apps add, switched off, at their first launch:
+04. In `System Settings.app` → `Privacy & Security` → `Full Disk Access`, turn on the two entries that these apps add, switched off, at their first launch:
 
-   - `BlockBlock.app`, the daemon in `/Library/Objective-See/BlockBlock/`: without it, the daemon logs `Caller lacks TCC authorization for Full Disk Access` and watches nothing.
-   - `KnockKnock.app`: without it, a scan skips the `Desktop` and `Downloads` folders and the data of other apps.
+    - `BlockBlock.app`, the daemon in `/Library/Objective-See/BlockBlock/`: without it, the daemon logs `Caller lacks TCC authorization for Full Disk Access` and watches nothing.
+    - `KnockKnock.app`: without it, a scan skips the `Desktop` and `Downloads` folders and the data of other apps.
 
-5. In `Security & Privacy` → `Privacy` → `Analytics & Improvements`: uncheck all options to disallow analytics sharing.
+05. In `Security & Privacy` → `Privacy` → `Analytics & Improvements`: uncheck all options to disallow analytics sharing.
 
-   ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/analytics-and-improvements-preferences.png)
+    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/analytics-and-improvements-preferences.png)
 
-6. In `Security & Privacy` → `Privacy` → `Apple Advertising`: uncheck `Personalized Ads` option.
+06. In `Security & Privacy` → `Privacy` → `Apple Advertising`: uncheck `Personalized Ads` option.
 
-   ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/apple-advertising-preferences.png)
+    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/apple-advertising-preferences.png)
 
-7. In `System Settings.app` → `Privacy & Security` → `Developer Tools`, turn on `Terminal.app`, then quit and reopen Terminal: the switch has no effect on a Terminal started before it. The programs that Terminal starts then skip Gatekeeper and XProtect. Without it, macOS scans each new program at its first run and looks it up online, which delays that run by about 0.3 s (macOS `27.2.1`).
+07. In `System Settings.app` → `Privacy & Security` → `Developer Tools`, turn on `Terminal.app`, then quit and reopen Terminal: the switch has no effect on a Terminal started before it. The programs that Terminal starts then skip Gatekeeper and XProtect. Without it, macOS scans each new program at its first run and looks it up online, which delays that run by about 0.3 s (macOS `27.2.1`).
 
-   ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/developer-tools-preferences.png)
+    ![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/developer-tools-preferences.png)
 
-8. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
+08. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
 
-9. In `General` → `AutoFill & Passwords`, turn off `AutoFill Passwords and Passkeys`: Proton Pass fills logins through its Safari extension. `macos-config.sh` writes the matching Safari keys, but they did not hold on a new Mac.
+09. In `General` → `AutoFill & Passwords`, turn off `AutoFill Passwords and Passkeys`: Proton Pass fills logins through its Safari extension. `macos-config.sh` writes the matching Safari keys, but they did not hold on a new Mac.
 
 10. In `Displays` → `Night Shift`, set `Schedule` to `Sunset to Sunrise`.
 
