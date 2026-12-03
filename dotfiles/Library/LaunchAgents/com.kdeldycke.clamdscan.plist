@@ -5,12 +5,15 @@
     <key>Label</key>
     <string>com.kdeldycke.clamdscan</string>
 
-    <!-- Refresh the signatures, then scan the home folder with `clamscan`, once
-         a week. The job checks every night, and scans when the last full scan
-         is 7 days old and the Mac runs on AC power. `clamscan` loads the
-         signatures in a few seconds and scans one file at a time, so the low
-         priority below slows the scanner itself, and no daemon stays in memory
-         between scans.
+    <!-- Refresh the signatures, then scan the home folder and the temporary
+         folders with `clamscan`, once a week. The job checks every night, and
+         scans when the last full scan is 7 days old and the Mac runs on AC
+         power. The scan pauses while the Mac is in use or on battery, and
+         resumes after 10 minutes without keyboard or mouse input, so one full
+         scan can spread over several nights. `clamscan` loads the signatures
+         in a few seconds and scans one file at a time, so the low priority
+         below slows the scanner itself, and no daemon stays in memory between
+         scans.
 
          `--suppress-ok-results` keeps the log to detections, errors and the
          closing summary.
@@ -44,12 +47,46 @@ echo "=== $(date '+%Y-%m-%d %H:%M:%S') starting ==="
 /opt/homebrew/bin/freshclam --quiet
 update_status=$?
 RUN="$(/usr/bin/mktemp -t clamscan)"
-# Containers hold the data of other apps, which macOS refuses to this scan.
-# iCloud Drive keeps files in the cloud, and reading one downloads it.
-/opt/homebrew/bin/clamscan --recursive --suppress-ok-results \
+# The temporary folders hold the builds and downloads of agents and package
+# managers: all of /private/tmp, and this user's own folder, which getconf
+# names whatever its path. Containers hold the data of other apps, which macOS
+# refuses to this scan. iCloud Drive keeps files in the cloud, and reading one
+# downloads it. A deleted file in the Trash cannot run.
+#
+# `time` starts the scan and waits for it without seeing its pauses, so its
+# exit status stays the scanner's own. zsh records a paused child as stopped,
+# and its `wait` then reports 145 even after the child resumed and ended. Its
+# own timing report goes to /dev/null: across a pause it is wrong.
+/usr/bin/time -o /dev/null /opt/homebrew/bin/clamscan --recursive --suppress-ok-results \
     --exclude-dir="^${HOME}/Library/Containers\$" \
     --exclude-dir="^${HOME}/Library/Mobile Documents\$" \
-    "${HOME}" &gt; "${RUN}" 2&gt;&amp;1
+    --exclude-dir="^${HOME}/\.Trash\$" \
+    "${HOME}" /private/tmp "$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)" \
+    &gt; "${RUN}" 2&gt;&amp;1 &amp;
+job_pid=$!
+for try in {1..30}; do
+    scan_pid=$(/usr/bin/pgrep -P ${job_pid})
+    [[ -n ${scan_pid} ]] &amp;&amp; break
+    /bin/sleep 1
+done
+# Pause the scan while the Mac is in use or on battery, and resume it after 10
+# minutes without keyboard or mouse input, on AC power. The scan keeps its
+# place while paused.
+paused=0
+while /bin/kill -0 ${job_pid} 2&gt;/dev/null; do
+    idle=$(/usr/sbin/ioreg -c IOHIDSystem | /usr/bin/awk '/HIDIdleTime/ {print int($NF / 1000000000); exit}')
+    if (( ${idle:-0} &lt; 600 )) || ! /usr/bin/pmset -g batt | /usr/bin/grep --quiet "'AC Power'"; then
+        if (( ! paused )) &amp;&amp; /bin/kill -STOP ${scan_pid}; then
+            paused=1
+            echo "--- $(date '+%Y-%m-%d %H:%M:%S') paused"
+        fi
+    elif (( paused )) &amp;&amp; /bin/kill -CONT ${scan_pid}; then
+        paused=0
+        echo "--- $(date '+%Y-%m-%d %H:%M:%S') resumed"
+    fi
+    /bin/sleep 60
+done
+wait ${job_pid}
 # Not `status`: zsh reserves that name as a read-only alias for $?, and
 # assigning to it kills the script before it can report anything.
 scan_status=$?
