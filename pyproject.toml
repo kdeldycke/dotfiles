@@ -172,7 +172,7 @@ exclude = [
 # "PATC" + "Hed" and rewritten to "PATCHead". Only an identifier accept
 # suppresses either, since the checker never sees the whole word. Any acronym
 # carrying a lowercase suffix needs its own entry here.
-default.extend-identifiers = { Github = "GitHub", IOS = "iOS", Javascript = "JavaScript", MacOS = "macOS", PATCHed = "PATCHed", PNGs = "PNGs", PyPi = "PyPI", Typescript = "TypeScript", automaticEmojiSubstitutionEnablediMessage = "automaticEmojiSubstitutionEnablediMessage", AirplayRecieverEnabled = "AirplayRecieverEnabled" }
+default.extend-identifiers = { Github = "GitHub", IOS = "iOS", Javascript = "JavaScript", MacOS = "macOS", PATCHed = "PATCHed", PNGs = "PNGs", PyPi = "PyPI", Typescript = "TypeScript" }
 # False positives: "astroid" is a Python AST library (not "asteroid"); "certifi" is the CA bundle package a dependency graph lists under requests (not "certify"); "oject" appears when "pyproject.toml" is split across line breaks in CLI help output; "sur" is macOS 11 Big Sur and Homebrew's big_sur bottle tag (not "sure").
 # `repomatic init` keeps the entries a repository adds to this table and to
 # `extend-identifiers`, but it rewrites their comments. To keep the reason for
@@ -182,6 +182,14 @@ default.extend-words = { astroid = "astroid", certifi = "certifi", oject = "ojec
 # Skip content between <!-- typos:off --> and <!-- typos:on --> markers.
 default.extend-ignore-re = [ "(?s)<!-- typos:off -->.*?<!-- typos:on -->" ]
 default.extend-ignore-identifiers-re = [
+  # error: `Reciever` should be `Receiver`
+  #     ╭▸ ./macos-config.sh:367:61
+  #     │
+  # 367 │ defaults -currentHost delete com.apple.controlcenter AirplayRecieverEnabled || true
+  #     ╰╴                                                            ━━━━━━━━
+  # Apple's own misspelling, shipped for several releases next to the corrected
+  # `AirplayReceiverEnabled`. The script has to name the key as is to delete it.
+  "^AirplayRecieverEnabled$",
   # error: `alikes` should be `alike`, `likes`
   #     ╭▸ ./dotfiles/.agents/global-instruction.md:401:400
   #     │
@@ -189,6 +197,14 @@ default.extend-ignore-identifiers-re = [
   #     ╰╴                    ━━━━━━
   # The second half of "look-alikes". typos checks each side of a hyphen alone.
   "^alikes$",
+  # error: `Enabledi` should be `Enabled`
+  #      ╭▸ ./macos-config.sh:2220:116
+  #      │
+  # 2220 │ defaults write com.apple.messageshelper.MessageController SOInputLineSettings -dict-add "automaticEmojiSubstitutionEnablediMessage" …
+  #      ╰╴                                                                                                                   ━━━━━━━━
+  # A Messages preference key, which really does end in "iMessage". A correction
+  # writes a key that Messages never reads.
+  "^automaticEmojiSubstitutionEnablediMessage$",
   # error: `cripts` should be `crypts`, `scripts`
   #     ╭▸ ./dotfiles/.agents/global-instruction.md:670:46
   #     │
