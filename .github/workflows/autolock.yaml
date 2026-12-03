@@ -8,4 +8,4 @@ name: 🔒 Autolock
 jobs:
 
   autolock:
-    uses: kdeldycke/repomatic/.github/workflows/autolock.yaml@ae54a5dea9c54a47fc6fa61eaa96ab146e5038cf # v8.2.0
+    uses: kdeldycke/repomatic/.github/workflows/autolock.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
