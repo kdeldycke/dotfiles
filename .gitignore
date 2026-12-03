@@ -861,5 +861,6 @@ $RECYCLE.BIN/
 **/.ssh/known_hosts_utm*
 
 # The virtualenv template ignores every folder named `scripts`, and each skill
-# keeps its helper scripts in one.
-!/dotfiles/.agents/skills/*/scripts/
+# keeps its helper scripts in one. Through ~/.gitignore_global, this rule also
+# reaches the skills of every other repository.
+!**/skills/*/scripts/

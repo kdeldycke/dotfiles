@@ -73,8 +73,9 @@ gitignore.extra-content = '''
 **/.ssh/known_hosts_utm*
 
 # The virtualenv template ignores every folder named `scripts`, and each skill
-# keeps its helper scripts in one.
-!/dotfiles/.agents/skills/*/scripts/
+# keeps its helper scripts in one. Through ~/.gitignore_global, this rule also
+# reaches the skills of every other repository.
+!**/skills/*/scripts/
 '''
 skills.location = "./dotfiles/.agents/skills/"
 # A directory of subagent .md files. It sits under a different tree from the
@@ -83,6 +84,8 @@ skills.location = "./dotfiles/.agents/skills/"
 subagents.location = "./dotfiles/.claude/agents/"
 
 [tool.repomatic.lint-repo.declined]
+gitignore.extra-content.".wrangler/" = "This repository has no Wrangler project."
+gitignore.extra-content."docs/_linkcheck/" = "This repository has no Sphinx documentation."
 mypy.overrides.'{ module = ["sphinx.*"], ignore_missing_imports = true, follow_imports = "skip" }' = "No Python file here imports Sphinx, so mypy reports the override as an unused section."
 
 [tool.repomatic.workflow.paths]
