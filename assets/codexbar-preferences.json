@@ -1,27 +1,21 @@
 {
-  "preferences" : {
-    "confettiOnSessionLimitResetsEnabled" : false,
-    "confettiOnWeeklyLimitResetsEnabled" : true,
-    "costComparisonPeriodsEnabled" : false,
-    "costSummaryDisplayStyle" : "both",
-    "costUsageEnabled" : true,
-    "menuBarShowsHighestUsage" : false,
-    "predictivePaceWarningNotificationsEnabled" : true,
-    "providerChangelogLinksEnabled" : false,
-    "quotaWarningNotificationsEnabled" : true,
-    "quotaWarningOnScreenAlertEnabled" : true,
-    "quotaWarningSessionThresholds" : [
-      20,
-      10
-    ],
-    "quotaWarningSoundEnabled" : false,
-    "quotaWarningWeeklyThresholds" : [
-      20,
-      10
-    ],
-    "randomBlinkEnabled" : false,
-    "refreshFrequency" : "adaptive",
-    "usageBarsShowUsed" : true
+  "preferences": {
+    "confettiOnSessionLimitResetsEnabled": false,
+    "confettiOnWeeklyLimitResetsEnabled": true,
+    "costComparisonPeriodsEnabled": false,
+    "costSummaryDisplayStyle": "both",
+    "costUsageEnabled": true,
+    "menuBarShowsHighestUsage": false,
+    "predictivePaceWarningNotificationsEnabled": true,
+    "providerChangelogLinksEnabled": false,
+    "quotaWarningNotificationsEnabled": true,
+    "quotaWarningOnScreenAlertEnabled": true,
+    "quotaWarningSessionThresholds": [20, 10],
+    "quotaWarningSoundEnabled": false,
+    "quotaWarningWeeklyThresholds": [20, 10],
+    "randomBlinkEnabled": false,
+    "refreshFrequency": "adaptive",
+    "usageBarsShowUsed": true
   },
-  "version" : 1
+  "version": 1
 }
