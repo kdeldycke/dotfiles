@@ -40,6 +40,8 @@ jobs:
     # The scan runs in about a minute. Anything beyond this is a runaway, and
     # the default 6-hour cap would burn a full runner-hour budget before dying.
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Audit macos-config.sh keys

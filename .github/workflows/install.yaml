@@ -70,6 +70,8 @@ jobs:
     # and the default 6-hour cap lets one stuck GUI app hold a macOS runner for
     # the whole window, starving every other repository.
     timeout-minutes: 50
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fix GitHub worker
