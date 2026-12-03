@@ -18,7 +18,7 @@ name: 🔬 Install
       - main
     paths:
       - .github/workflows/install.yaml
-      # macos-config.sh imports `./assets/{theme}.terminal`.
+      # macos-config.sh reads files of `./assets`, like the settings of Aerial.
       - assets/**
       - dotfiles/**
       - install.sh

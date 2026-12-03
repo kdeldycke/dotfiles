@@ -175,8 +175,6 @@ sudo nvram SystemAudioVolume=" "
 #defaults write NSGlobalDomain AppleAquaColorVariant -int 6
 
 
-
-
 # Disable smooth scrolling
 # (Uncomment if you’re on an older Mac that messes up the animation)
 #defaults write NSGlobalDomain NSScrollAnimationEnabled -bool false
@@ -275,35 +273,6 @@ sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
 # receive incoming connections.
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned off
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp off
-
-# Apply configuration on all network interfaces.
-#   $ networksetup -listallnetworkservices
-#   An asterisk (*) denotes that a network service is disabled.
-#   Thunderbolt Ethernet Slot 1, Port 1
-#   *Thunderbolt Ethernet Slot 1, Port 2
-#   Wi-Fi
-#   iPhone USB
-#   Bluetooth PAN
-#   Thunderbolt Bridge
-net_interfaces=$(networksetup -listallnetworkservices | awk '{gsub(/^*/,""); if(NR>1)print}')
-for net_service (${(f)net_interfaces}); do
-    # Use the DNS servers the network hands out. ProtonVPN answers the lookups
-    # itself while it is connected.
-    # Some services, like `Thunderbolt Bridge`, take the change from an
-    # administrator only.
-    sudo networksetup -setdnsservers "${net_service}" "Empty"
-    # Clear out all search domains.
-    sudo networksetup -setsearchdomains "${net_service}" "Empty"
-done
-
-# Order the services: wired links first, then Wi-Fi, then a tethered iPhone, then the rest in their
-# current order. macOS moves down this list only when a service loses its link or its address, not
-# when the internet behind it fails. So the iPhone sits after Wi-Fi: plugged in to charge with
-# Personal Hotspot on, it never takes the Mac's traffic. The order takes an administrator.
-net_services=(${(f)net_interfaces})
-net_order=(${(M)net_services:#*(Ethernet|LAN)*} ${(M)net_services:#Wi-Fi} ${(M)net_services:#iPhone*})
-net_order+=(${net_services:|net_order})
-sudo networksetup -ordernetworkservices "${net_order[@]}"
 
 
 # Both remote-access toggles below go through `systemsetup`, which needs Full
@@ -946,29 +915,9 @@ fi
 ###############################################################################
 
 
-# Add an iCloud shortcut in home root. -n replaces an existing link instead of
-# writing a new one inside the folder it points to.
-ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs ~/iCloud
-
-# Reach the iPhone's download folder in iCloud Drive from the local Downloads
-# folder. The Finder sidebar shows each folder's own name, so this folder is not
-# named Downloads. Pick it on each iPhone and iPad in Settings > Apps > Safari >
-# Downloads > Other. -n replaces an existing link instead of writing a new one
-# inside the folder it points to.
-ln -f -s -n ~/Library/Mobile\ Documents/com~apple~CloudDocs/iCloud\ Downloads ~/Downloads/iCloud\ Downloads
-
-# Add a Proton Drive shortcut in home root. The app names its folder after the
-# account, and the name differs between Macs, so match it by glob: `(N/)` keeps
-# directories only, and expands to nothing before the first sync.
-proton_drive=(~/Library/CloudStorage/ProtonDrive-*(N/))
-if (( ${#proton_drive} == 1 )) && [[ ! -e ~/ProtonDrive || -L ~/ProtonDrive ]]; then
-    ln -f -s -n "${proton_drive[1]}" ~/ProtonDrive
-else
-    echo "Proton Drive: no single synced folder found. Sign in, wait for the sync, then run the config stage again."
-fi
-
 # Finder sidebar: a fixed list of favorites, no internal disk, home folder,
-# Proton Drive or tags. It runs after the two links above, which it adds.
+# Proton Drive or tags. It adds the iCloud and Proton Drive links that
+# inframatic makes, so it runs after inframatic.
 # `ShowRecentTags` hides the recently used tags, and the script the others.
 uv run --script ./tools/finder_sidebar.py
 
@@ -1091,72 +1040,6 @@ sudo mdutil -E /System/Volumes/Data > /dev/null
 
 # Set Zsh as default shell
 sudo chsh -s /bin/zsh $USERNAME
-
-
-# Use specific color scheme and settings in Terminal.app
-(
-osascript <<EOF
-tell application "Terminal"
-
-    local allOpenedWindows
-    local initialOpenedWindows
-    local windowID
-    set themeName to "Monokai Soda"
-
-    (* Store the IDs of all the open terminal windows. *)
-    set initialOpenedWindows to id of every window
-
-    (* Open the custom theme so that it gets added to the list
-       of available terminal themes (note: this will open two
-       additional terminal windows). Opening it again adds a copy, like
-       "Monokai Soda 1", so only a missing theme is opened. *)
-    if not (exists settings set themeName) then
-        do shell script "open './assets/" & themeName & ".terminal'"
-
-        (* Wait a little bit to ensure that the custom theme is added. *)
-        delay 1
-    end if
-
-    (* Set the custom theme as the default terminal theme. *)
-    set default settings to settings set themeName
-
-    (* A theme added before its font is installed keeps the default font. *)
-    set font name of settings set themeName to "SauceCodeProNF"
-    set font size of settings set themeName to 13
-
-    (* Get the IDs of all the currently opened terminal windows. *)
-    set allOpenedWindows to id of every window
-
-    repeat with windowID in allOpenedWindows
-
-        (* Close the additional windows that were opened in order
-           to add the custom theme to the list of terminal themes. *)
-        if initialOpenedWindows does not contain windowID then
-            close (every window whose id is windowID)
-
-        (* Change the theme for the initial opened terminal windows
-           to remove the need to close them in order for the custom
-           theme to be applied. *)
-        else
-            set current settings of tabs of (every window whose id is windowID) to settings set themeName
-        end if
-
-    end repeat
-
-end tell
-EOF
-) || true
-
-
-# Audible and Visual Bells
-/usr/libexec/PlistBuddy \
-    -c "Delete :WindowSettings:Basic:Bell"       \
-    -c "Delete :WindowSettings:Basic:VisualBell" \
-    ~/Library/Preferences/com.apple.terminal.plist || true
-/usr/libexec/PlistBuddy \
-    -c "Add    :WindowSettings:Basic:Bell       bool false" \
-    -c "Add    :WindowSettings:Basic:VisualBell bool true"  \
-    ~/Library/Preferences/com.apple.terminal.plist
 
 
 ###############################################################################
@@ -1314,89 +1197,6 @@ done
 
 
 ###############################################################################
-# Claude Code                                                                 #
-###############################################################################
-
-# Claude Code keeps its state and a few preferences in ~/.claude.json, which it
-# rewrites at every start, so the file cannot be a link into this repository.
-# Set the keys that skip the first-run onboarding, with its theme picker, and
-# the hints and callouts that an earlier Mac already dismissed. Every other key
-# stays as Claude Code wrote it: the account, the machine IDs and the state of
-# each project come back at the first login. Claude Code writes the whole file
-# when it quits, so quit it before this runs.
-python3 - <<'PYTHON'
-import json
-from pathlib import Path
-
-path = Path.home() / ".claude.json"
-config = json.loads(path.read_text(encoding="UTF-8")) if path.exists() else {}
-config.update({
-    # Claude Code skips the onboarding while this version is recent enough:
-    # 2.0.71 is the version of the last onboarding on the previous Mac.
-    "hasCompletedOnboarding": True,
-    "lastOnboardingVersion": "2.0.71",
-    # Homebrew updates the claude-code cask.
-    "autoUpdates": False,
-    "claudeInChromeDefaultEnabled": False,
-    "companionMuted": True,
-    "diffSidebarOpen": False,
-    "showSpinnerTree": False,
-    "effortCalloutDismissed": True,
-    "effortCalloutV2Dismissed": True,
-    "hasSeenStashHint": True,
-    "hasSeenTasksHint": True,
-    "hasUsedBackslashReturn": True,
-    "resumeReturnDismissed": True,
-    "transcriptShareDismissed": True,
-})
-path.write_text(json.dumps(config, indent=2) + "\n", encoding="UTF-8")
-PYTHON
-
-
-###############################################################################
-# Claude Desktop                                                              #
-###############################################################################
-
-# Claude Desktop keeps its preferences in claude_desktop_config.json, beside
-# its state, so the file cannot be a link into this repository. Set the
-# preferences that differ from the app's defaults, and leave every other key as
-# the app wrote it: the trusted folders, the folder grants and the browser
-# pairing belong to one Mac. Claude may write the file while it runs, so this
-# waits until it quits.
-if pgrep -xq Claude; then
-    echo "Claude is running: quit it, then run this section again."
-else
-    python3 - <<'PYTHON'
-import json
-from pathlib import Path
-
-path = Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-config = json.loads(path.read_text(encoding="UTF-8")) if path.exists() else {}
-config.update({
-    # Desktop extensions update by hand only.
-    "isDxtAutoUpdatesEnabled": False,
-    # MCP servers run on the system Node.js, not on the app's own.
-    "isUsingBuiltInNodeForMcp": False,
-})
-config.setdefault("preferences", {}).update({
-    # No icon in the menu bar.
-    "menuBarEnabled": False,
-    # Code sessions start no dev server and open no built-in browser.
-    "launchEnabled": False,
-    # Cowork's browser tools act without asking before each action.
-    "allowAllBrowserActions": True,
-    # Claude Code does not drive the iOS Simulator.
-    "claudeIosSimulatorAccessEnabled": False,
-    # The prompt to import Chrome's data stays dismissed.
-    "launchChromeImportPrompt": "dismissed",
-})
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text(json.dumps(config, indent=2) + "\n", encoding="UTF-8")
-PYTHON
-fi
-
-
-###############################################################################
 # CodexBar                                                                    #
 ###############################################################################
 
@@ -1447,34 +1247,6 @@ if (( ! ${+GITHUB_WORKFLOW} )); then
         brew services stop clamav
     fi
 fi
-
-
-###############################################################################
-# Login items                                                                 #
-###############################################################################
-
-
-# Open the others at login. LuLu adds its own login item when it starts, and
-# ProtonVPN follows its StartOnBoot key, which an inframatic record sets. The
-# count keeps a second run from adding an item twice. MonitorControl's Start at Login box stays off: it shows
-# the state of a helper app that only MonitorControl can register.
-for app (
-    "Aerial"
-    "Amethyst"
-    "KnockKnock"
-    "MonitorControl"
-    "OverSight"
-    "Stats"
-    "SwiftBar"
-); do
-    osascript <<EOF
-tell application "System Events"
-    if (count of (login items whose path is "/Applications/${app}.app")) is 0 then
-        make login item at end with properties {path:"/Applications/${app}.app", hidden:false}
-    end if
-end tell
-EOF
-done
 
 
 ###############################################################################
