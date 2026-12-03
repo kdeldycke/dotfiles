@@ -286,7 +286,7 @@ def main() -> None:
             return lit[0]
         return labels["room"] if source_cues.room else labels["unknown"]
 
-    timed = []
+    timed: list[list] = []
     for entry in entries:
         tag = speaker_at(entry["start"] + 0.1, segments, starts)
         name = names[tag] if tag in names else from_cues(int(entry["start"]))

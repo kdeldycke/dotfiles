@@ -59,7 +59,9 @@ def main() -> None:
     args.out.write_text(json.dumps({"segments": segments}, indent=1), encoding="UTF-8")
     talk: dict[str, float] = {}
     for s in segments:
-        talk[s["speaker"]] = talk.get(s["speaker"], 0.0) + s["end"] - s["start"]
+        talk[s["speaker"]] = (
+            talk.get(s["speaker"], 0.0) + float(s["end"]) - float(s["start"])
+        )
     seconds = ", ".join(f"{tag}: {round(value)}" for tag, value in sorted(talk.items()))
     print(f"{len(segments)} segments; seconds per speaker: {seconds}")
 

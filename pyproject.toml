@@ -86,7 +86,6 @@ subagents.location = "./dotfiles/.claude/agents/"
 [tool.repomatic.lint-repo.declined]
 gitignore.extra-content.".wrangler/" = "This repository has no Wrangler project."
 gitignore.extra-content."docs/_linkcheck/" = "This repository has no Sphinx documentation."
-mypy.overrides.'{ module = ["sphinx.*"], ignore_missing_imports = true, follow_imports = "skip" }' = "No Python file here imports Sphinx, so mypy reports the override as an unused section."
 
 [tool.repomatic.workflow.paths]
 "docs.yaml" = [
@@ -288,41 +287,27 @@ files.extend-exclude = [
 # file type, so no glob is needed here. Filenames stay checked.
 type.svg.check-file = false
 
-[tool.mypy]
-# Type-check the interior of functions that carry no type annotation.
-check_untyped_defs = true
-# Warn about unused '[mypy-*]' config sections.
-warn_unused_configs = true
-# Warn about casts that do nothing.
-warn_redundant_casts = true
-# Warn about '# type: ignore' comments that are not needed.
-warn_unused_ignores = true
-# Warn about returning Any from functions with non-Any return type.
-warn_return_any = true
-# Warn about unreachable code.
-warn_unreachable = true
-# Use visually nicer output in error messages.
-pretty = true
-
-[[tool.mypy.overrides]]
+[tool.ty]
 # The scripts of the transcribe-recording skill and of tools/ import packages
 # that their PEP 723 block or the Python of Nativ provides, and that CI does not
 # install.
-ignore_missing_imports = true
-module = [
+analysis.allowed-unresolved-imports = [
     "extract_msg",
     "Foundation",
     "huggingface_hub",
     "LaunchServices",
-    "mlx.*",
-    "mlx_audio.*",
+    "mlx.**",
+    "mlx_audio.**",
     "num2words",
     "numpy",
-    "PIL.*",
-    "pyannote.*",
+    "PIL.**",
+    "pyannote.**",
     "pymupdf",
-    "rapidfuzz.*",
+    "rapidfuzz.**",
     "tabulate",
     "torch",
     "wordfreq",
 ]
+# The transcribe-recording scripts import each other by module name: Python puts
+# the folder of the script it runs first on `sys.path`.
+environment.extra-paths = [ "dotfiles/.agents/skills/transcribe-recording/scripts" ]

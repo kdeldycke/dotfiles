@@ -640,11 +640,12 @@ def convert(
             if group is None:
                 group = {
                     "message_id": message_id,
-                    "members": [],
+                    "members": [row],
                     "results": [],
                     "uuid": row.get("uuid", "row"),
                 }
-            group["members"].append(row)
+            else:
+                group["members"].append(row)
             continue
 
         results = (
