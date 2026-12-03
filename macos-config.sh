@@ -1098,14 +1098,21 @@ defaults write com.apple.screencapture disable-shadow -bool true
 defaults write org.gpgtools.common DisableKeychain -bool yes
 
 # pinentry-touchid asks pinentry-mac for a passphrase it has not stored yet,
-# through the `pinentry` link of Homebrew's pinentry formula. That link points
-# to pinentry-curses, which has no terminal behind gpg-agent, so the first
-# signature on a new Mac fails with `Operation cancelled`. `-fix` points the
-# link to pinentry-mac. A `brew upgrade` of pinentry restores the old link,
-# which is why every run applies it again.
+# through the `pinentry` program that gpgconf names: the link of Homebrew's
+# pinentry formula. That link points to pinentry-curses, which has no terminal
+# behind gpg-agent, so the first signature on a new Mac fails with `Operation
+# cancelled`. Point the link to pinentry-mac, as `pinentry-touchid -fix` does.
+# `-fix` itself works only on a Mac with a Touch ID sensor: elsewhere, like a
+# CI runner, it serves the pinentry protocol on stdin and exits on `EOF`. A
+# `brew upgrade` of pinentry restores the old link, which is why every run
+# applies it again.
 PINENTRY_TOUCHID="$(brew --prefix)/opt/pinentry-touchid/bin/pinentry-touchid"
-if [[ -x "${PINENTRY_TOUCHID}" ]]; then
-    "${PINENTRY_TOUCHID}" -fix
+PINENTRY_MAC="$(brew --prefix)/bin/pinentry-mac"
+if [[ -x "${PINENTRY_TOUCHID}" && -x "${PINENTRY_MAC}" ]] && (( ${+commands[gpgconf]} )); then
+    PINENTRY_LINK="$(gpgconf | awk -F: '$1 == "pinentry" {print $3}')"
+    if [[ -n "${PINENTRY_LINK}" ]]; then
+        ln -sfn "${PINENTRY_MAC}" "${PINENTRY_LINK}"
+    fi
 fi
 
 
