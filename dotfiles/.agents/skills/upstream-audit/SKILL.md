@@ -33,12 +33,14 @@ Fetch this file as reference when building or auditing an upstream page:
 The page uses five sections:
 
 1. **Code contributed upstream** - PRs authored by the maintainer and merged into upstream projects. Organized by project, optionally grouped by theme within large projects.
-2. **Upstreamed from this project** - Issues the maintainer reported that upstream then fixed. Where the project carried a workaround meanwhile, the entry names it and says when it went away.
+2. **Upstreamed from this project** - Issues the maintainer reported that upstream then fixed.
 3. **Addressed by this project** - Issues that remain open or unfixed upstream; this project provides the solution. Grouped by feature area.
 4. **Declined by upstream** - PRs or issues rejected by upstream maintainers; this project provides the functionality regardless.
 5. **Open upstream** - PRs and issues still pending upstream.
 
 Items are listed as markdown links: `` - [`#N` - Title](url) ``
+
+A merged, fixed or declined item is that link alone. Add prose only for what the thread lacks, like a workaround still in place. A comment on another person's thread also keeps one line that says what the comment reports.
 
 ### Scope selection
 
@@ -57,8 +59,8 @@ Determine the GitHub username from `gh api /user --jq '.login'` or `git config u
 
 Extract dependencies from `pyproject.toml` (both `[project.dependencies]` and `[project.optional-dependencies]`/`[dependency-groups]`). For each dependency, find its GitHub repository:
 
-- Check PyPI metadata: `pip show <pkg>` or `https://pypi.org/pypi/<pkg>/json`
-- Check `uv.lock` for source URLs
+- Read the `Project-URL` metadata of the installed package: `uv run --frozen python -c "from importlib.metadata import metadata; print(metadata('<pkg>').get_all('Project-URL'))"`. Or read `https://pypi.org/pypi/<pkg>/json`.
+- For a git source, read the URL in its `source` table of `uv.lock`. A package from an index records only that index there.
 
 Also include significant build/test/docs dependencies (Sphinx themes, pytest plugins, linters) that the project interacts with.
 
@@ -133,7 +135,7 @@ git log --all --oneline --grep="github.com/" | head -100
 Search the codebase for inline issue references:
 
 ```
-grep -rn 'github\.com/.*/\(issues\|pull\)/' src/ lib/ --include="*.py" | grep -v __pycache__
+git grep -nE 'github\.com/.*/(issues|pull)/' -- '*.py'
 ```
 
 Also check `docs/` and any changelog for upstream references.
@@ -159,17 +161,11 @@ To determine whether the project has a workaround for an issue, search the codeb
 
 #### 7. Build the page
 
-Write the document following the five-section structure. Within "Code contributed upstream", group PRs by upstream project and optionally by theme (for projects with many PRs). Within "Addressed by this project", group by feature area rather than by upstream project.
+Write the document following the five-section structure.
 
 Give a project its own heading in one section only when `docs/conf.py` loads `sphinx.ext.autosectionlabel`: a repeated heading raises a duplicate-label warning. Elsewhere, write `project#N` in the item's link text.
 
 Wrap an item whose title quotes a misspelling in `<!-- typos:off -->` and `<!-- typos:on -->` lines, or the `fix-typos` job rewrites the title.
-
-Use the `{octicon}` title format if sphinx-design is available (check `docs/conf.py` for the extension):
-
-```markdown
-# {octicon}`cross-reference` Upstream
-```
 
 ### Auditing an existing page (`audit`)
 

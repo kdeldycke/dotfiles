@@ -16,7 +16,13 @@ name: 🏷️ Labels
     types:
       - opened
 
+permissions: {}
+
 jobs:
 
   labels:
-    uses: kdeldycke/repomatic/.github/workflows/labels.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
+    uses: kdeldycke/repomatic/.github/workflows/labels.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write

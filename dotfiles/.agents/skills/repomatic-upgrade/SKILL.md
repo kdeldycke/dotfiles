@@ -36,7 +36,22 @@ You bring a downstream repository in line with `kdeldycke/repomatic`, and you do
 
 ### Determine invocation method
 
-Use `uvx --exclude-newer '{window}' --exclude-newer-package repomatic=P0D --from 'repomatic==X.Y.Z' -- repomatic`, with `X.Y.Z` the `ADOPTED_PIN` the context shows. Read `{window}` from the `UV_EXCLUDE_NEWER` value of any `.github/workflows/*.yaml`, which `repomatic init` renders from `[tool.repomatic] minimum-release-age`. The pin keeps the tool registry (`ruff`, `typos`, `mypy` versions) identical to what CI runs, and the cooldown gates the dependency tree while keeping a fresh release installable. References to `<cmd>` below resolve to it.
+Use `uvx --exclude-newer '{window}' --exclude-newer-package repomatic=P0D --from 'repomatic==X.Y.Z' -- repomatic`, with `X.Y.Z` the `ADOPTED_PIN` the context shows. Read `{window}` from the workflow-level `UV_EXCLUDE_NEWER` of `.github/workflows/tests.yaml` or `release.yaml`, which `repomatic init` renders from `[tool.repomatic] minimum-release-age`. The pin keeps the tool registry (`ruff`, `typos`, `ty` versions) identical to what CI runs, and the cooldown gates the dependency tree while keeping a fresh release installable. References to `<cmd>` below resolve to it.
+
+### Move the pin by hand
+
+The `sync-repomatic` job moves the pin once a release clears the cooldown. To adopt a release before that, run `init` as that release, on each component to regenerate. `X.Y.Z` is the release to adopt:
+
+```shell-session
+$ uvx --no-progress --exclude-newer '{window}' --exclude-newer-package repomatic=P0D 'repomatic==X.Y.Z' init --no-cooldown workflows/autofix.yaml workflows/lint.yaml
+```
+
+- **Regenerate, never search and replace the version.** A generator change, like a new job permission or a reshaped trigger, then arrives with the pin and not one release late.
+- **Pass `--no-cooldown`.** Without it, `init` holds the pin back while the release is inside the window, and writes or deletes no file. `init --upgrade` cannot do this job: it skips a release inside the window, and it takes no components.
+- **Name each component.** A bare `init` also writes whatever else is in scope, like a labels config or a changelog, and a bare `workflows` selector bypasses the scope gates. Name each tool config to sync again too, like `typos`: workflows alone leave those sections one release behind.
+- **Close the pull request of a renamed autofix job.** Its branch stays open, attached to a job that no longer exists.
+
+Then run the two passes below on the result.
 
 ### Read the scope and the version pair
 
@@ -81,9 +96,9 @@ $ gh api "repos/kdeldycke/repomatic/contents/{path}?ref=vX.Y.Z" -H "Accept: appl
 Before flagging an issue, verify that the gap isn't **deliberate** or covered by a runtime mechanism. Common false positives:
 
 - **`[tool.repomatic] exclude` is authoritative.** Files listed there (like `workflows/changelog.yaml` or `labels`) are intentionally absent on disk. Do **not** report them as MISSING.
-- **`[tool.repomatic] lint-repo.declined` records a decision.** Each entry names one bundled template entry that a `[tool.X]` section leaves out, with the reason. Do **not** report that entry as DRIFT. Report the record itself when `lint-repo` says it declines nothing.
+- **`[tool.repomatic] lint-repo.declined` records a decision.** Each entry names one bundled entry that the repository leaves out on purpose, with the reason: a template entry that a `[tool.X]` section lacks, or a default `.gitignore` rule that `[tool.repomatic] gitignore.extra-content` leaves out. Do **not** report that entry as DRIFT. Report the record itself when `lint-repo` says it declines nothing.
 - **Bundled defaults applied at runtime.** Some config is materialized from the bundled template at runtime when the file is absent, so no on-disk copy is needed. **Absence of these files is not a problem**: it is the intended state when the user is happy with the bundled policy. Only flag DRIFT if the user wants to deviate from it. Exactly five tools carry such a fallback, the ones whose `ToolSpec` sets `default_config` in `repomatic/tooling/registry.py`: `actionlint`, `mdformat`, `ruff`, `yamllint` and `zizmor`.
-- **A `[tool.X]` section is never a candidate for deletion.** The inverse of the rule above, and the more expensive mistake. Every other tool has no `default_config`, so its resolution chain has no level 3 to fall back on: `lychee`, `typos`, `mypy`, `pytest`, `coverage`, `bumpversion` and `uv` are *deployed* into `pyproject.toml` by `repomatic init`, and that section is the only config the tool will ever see. Deleting it does not restore inheritance from a bundled default, it drops the tool to level 4 and runs it bare, silently discarding every rule the section held. Read the tool's `default_config` before proposing a section be dropped "to inherit upstream updates".
+- **A `[tool.X]` section is never a candidate for deletion.** The inverse of the rule above, and the more expensive mistake. Every other tool has no `default_config`, so its resolution chain has no level 3 to fall back on: `lychee`, `typos`, `ty`, `pytest`, `coverage`, `bumpversion` and `uv` are *deployed* into `pyproject.toml` by `repomatic init`, and that section is the only config the tool will ever see. Deleting it does not restore inheritance from a bundled default, it drops the tool to level 4 and runs it bare, silently discarding every rule the section held. Read the tool's `default_config` before proposing a section be dropped "to inherit upstream updates". The one exception is the section of a tool the registry no longer carries, like `[tool.mypy]` since ty replaced mypy: no bundled job reads it. Report it as a `drop` row, unless a job or a script of this repository still runs that tool.
 
 When in doubt, search the upstream codebase to confirm whether a behavior is intentional. Read `[tool.repomatic]` in the local `pyproject.toml` carefully before declaring anything missing.
 
@@ -120,9 +135,9 @@ The adopted release checks most of the integration on its own. Run it before any
 
    An empty diff with no untracked file means every thin caller, each header-only workflow header and each `[tool.X]` section already present under ongoing sync equals what that release generates. Any hunk is `DRIFT` that the `sync-repomatic` job would rewrite. An untracked file is a managed file the repository lacks, which `git diff` never lists: `MISSING`, unless § Distinguishing real drift from intended absence explains it. Keep `--directory`: `--output-dir` alone writes into the copy but reads `[tool.repomatic]` from the directory the command started in. A managed file that looks wrong but leaves no hunk is what the generator writes: fix it upstream (§ Apply, step 4), never by hand.
 
-   An `init` that fails with `Unknown exclude`, `Unknown include` or `Unknown component` found an entry that names a component the release dropped or renamed. Report that entry as a `breaking` row.
+   An `init` that fails with `Unknown exclude`, `Unknown include`, `Unknown component` or `Unknown file` found an entry that names a component or a file the release dropped or renamed. Report that entry as a `breaking` row.
 
-2. **Run `<cmd> lint-repo --repo {owner}/{repo}`.** Without `--repo`, a local run has no `$GITHUB_REPOSITORY`, so every API-backed check drops out. A local run cannot read the repository secrets either, so `lint-repo` reports each of them as missing. Pass the flag of each secret `gh secret list --repo {owner}/{repo}` names: `--has-cloudflare-api-token`, `--has-cloudflare-r2-keys` for the two R2 keys, `--has-notifications-pat` and `--has-virustotal-key`. Its checks already cover thin-caller triggers and pins, the `setup-uv` version pin, inline upstream pins and their cooldown exemption, seeded tool-config entries, the rule set of `[tool.gitleaks]`, the default rules a `[tool.repomatic] gitignore.extra-content` value leaves out, the funding file and runner images. Compare one of those by hand only when `lint-repo` reports it skipped.
+2. **Run `<cmd> lint-repo --repo {owner}/{repo}`.** Without `--repo`, a local run has no `$GITHUB_REPOSITORY`, so every API-backed check drops out. A local run cannot read the repository secrets either, so `lint-repo` reports each of them as missing. Pass the flag of each secret `gh secret list --repo {owner}/{repo}` names: `--has-cloudflare-api-token`, `--has-cloudflare-r2-keys` for the two R2 keys, `--has-notifications-pat` and `--has-virustotal-key`. Leave `--has-pat` off. With it, a local run tests your own `gh` login in place of `REPOMATIC_PAT`. Read the PAT checks in the `lint-repo` job log of the latest Lint run on the default branch. `<cmd> lint-repo --help` lists its checks. Compare one of them by hand only when `lint-repo` reports it skipped.
 
 The generator does not read hand-owned jobs, the comment beside a synced key, or an entry only the local file carries. Pass 2 compares those.
 
@@ -147,8 +162,8 @@ For each bullet outside the skip bin, find what it touches here. Grep the source
 - **A changed job.** Before you report it as adopted, call the released code on this repository's real inputs. An open pull request from that job shows only what its last run did, and that run can predate the adopted pin. A job that reads a file from another project also stops working when that file moves. A change to the binary build shows only in the self-test of the binaries `Build & release` compiles, which the Tests workflow never runs. A push to `main` compiles one target only, so run `gh workflow run release.yaml --ref main`, which builds every target, and read the self-test of each.
 - **A synced skill or subagent.** `repomatic init` rewrites every bundled copy verbatim, so the upgrade also reverts each local commit made to one since the last sync. When the record's `warnings` hold no `Could not read` line, check only the copies its `overwritten_edits` lists: `init` matched every other one against a file `vOLD` bundled. Take each copy under `skills.location` and `subagents.location` as it stood before the upgrade: at the record's `head`, or else at the parent of the upgrade commit. Compare it with upstream's `.claude/skills/{name}/SKILL.md` or `.claude/agents/{name}.md` at `vOLD`. Read those paths, not `repomatic/data/skills/`: its entries are symlinks, and `git show` returns their target path. A copy that matches neither `vOLD` nor any upstream commit between the two tags carries local edits. Upstream holds them already when they were ported before the release. To know, write the three states to files and run `git merge-file -p {vNEW copy} {vOLD copy} {local copy}`. An output equal to the `vNEW` copy means the upgrade drops nothing. Any other output holds edits that the upgrade drops, so report them as a `breaking` row. Then read the same path on upstream `main`, which decides the action and never the status. Edits `main` already holds ship with the next release, so the row only asks to leave the upgrade commit unpushed until then. Once the `sync-repomatic` pull request is merged, § Apply, step 2 keeps the local edits instead. Port the edits `main` lacks.
 - **A new `lint-repo` check.** Read its line in the `lint-repo` output: a check that passes here offers nothing.
-- **A seeded tool config that lacks a bundled template entry.** `init` writes `[tool.ruff]`, `[tool.pytest]`, `[tool.coverage]`, `[tool.mypy]` and `[tool.mdformat]` once, and `lint-repo` names each entry such a section lacks. Copy the entry when it applies here. Record one that the repository leaves out on purpose under `[tool.repomatic] lint-repo.declined`, with the reason its instructions or comments give. The key is the tool, then the path of the entry in its section, like `mypy.warn_unreachable = "{reason}"`. For one member of a list, add the member as `lint-repo` prints it, like `pytest.addopts."--numprocesses=logical" = "{reason}"`. Ask the user when no reason is stated. Never copy an entry only to silence the warning.
-- **A tool the registry bumped.** The changelog often leaves a tool version bump out. Run `<cmd> run mypy` and `<cmd> run ruff -- check --no-fix` once on the untouched tree, then the same two commands at `vOLD`. A finding that only the new pin reports is a row. When the release adds the gating job itself, every finding it fails on is a row, old ones included. A new `mypy` error is a `breaking` row: the `lint-types` job fails on it. So is a new `ruff` finding that no safe fix clears, which fails `lint-python`. A bumped pin still inside the cooldown is a `breaking` row too. `lint-repo` warns that `repomatic run` cannot install it before the date it names, and every job that runs the tool fails until then. For Nuitka that job is the binary build, so a release cut in that window ships without binaries. Admit the pin with the `[tool.uv] exclude-newer-package` entry the warning gives, or hold releases until that date.
+- **A seeded tool config that lacks a bundled template entry.** `init` writes `[tool.ruff]`, `[tool.pytest]`, `[tool.coverage]`, `[tool.ty]` and `[tool.mdformat]` once, and `lint-repo` names each entry such a section lacks. Copy the entry when it applies here. Record one that the repository leaves out on purpose under `[tool.repomatic] lint-repo.declined`, with the reason its instructions or comments give. The key is the tool, then the path of the entry in its section, like `ty.rules.unsound-return = "{reason}"`. For one member of a list, add the member as `lint-repo` prints it, like `pytest.addopts."--numprocesses=logical" = "{reason}"`. Ask the user when no reason is stated. Never copy an entry only to silence the warning.
+- **A tool the registry bumped.** The changelog often leaves a tool version bump out. Run `<cmd> run ty` and `<cmd> run ruff -- check --no-fix` once on the untouched tree, then the same two commands at `vOLD`. A finding that only the new pin reports is a row. When the release adds the gating job itself, or swaps the tool it runs, every finding it fails on is a row, old ones included: `vOLD` cannot run a tool its registry lacks. A new `ty` error or warning is a `breaking` row: the `lint-types` job fails on it. So is a new `ruff` finding that no safe fix clears, which fails `lint-python`. A bumped pin still inside the cooldown is a `breaking` row too. `lint-repo` warns that `repomatic run` cannot install it before the date it names, and every job that runs the tool fails until then. For Nuitka that job is the binary build, so a release cut in that window ships without binaries. Admit the pin with the `[tool.uv] exclude-newer-package` entry the warning gives, or hold releases until that date.
 
 ### Pass 2: audit the repository
 
@@ -156,7 +171,7 @@ Run the areas the scope names, and apply the rules in § Distinguishing real dri
 
 #### 1. Workflow audit
 
-Compare the hand-owned job bodies of header-only workflows like `tests.yaml` against the reference. The `sync-action-pins` and `sync-workflow-pins` jobs already bump the action and tool pins there. Look for:
+Compare the hand-owned job bodies of header-only workflows like `tests.yaml` against the reference. The `autofix.yaml` workflow's `sync-deps` job already bumps the action and tool pins there, through its `sync-action-pins` and `sync-workflow-pins` pull requests. Look for:
 
 - **Missing workarounds**, like the `PYTHONIOENCODING: utf8` job variable that keeps Windows output in UTF-8.
 - **Outdated integration patterns**, like a third-party action where upstream now calls a `repomatic run` tool.
@@ -166,10 +181,10 @@ Compare the hand-owned job bodies of header-only workflows like `tests.yaml` aga
 
 Header-only sync inherits the canonical `paths:` filter verbatim (after `repomatic/**` substitution). When the project's filesystem layout doesn't match, two outcomes are possible:
 
-- **Inherited entries that don't exist locally** (e.g., `tests/**`, `uv.lock` in a non-Python repo): the trigger never fires for them. Coverage is missing, not noisy. Recommend `[tool.repomatic.workflow.ignore-paths]` to drop them.
-- **Locally relevant paths not in the canonical filter** (e.g., `install.sh`, `dotfiles/**` in a config repo): the trigger silently skips PRs that should run CI. Recommend `[tool.repomatic.workflow.extra-paths]` to append them globally, or `[tool.repomatic.workflow.paths]` keyed by filename for a per-workflow wholesale replacement.
+- **Inherited entries that don't exist locally** (like `tests/**` or `uv.lock` in a non-Python repo): the trigger never fires for them. Coverage is missing, not noisy. Recommend listing them in `[tool.repomatic] workflow.ignore-paths` to drop them.
+- **Locally relevant paths not in the canonical filter** (like `install.sh` or `dotfiles/**` in a config repo): the trigger silently skips PRs that should run CI. Recommend listing them in `[tool.repomatic] workflow.extra-paths` to append them to every workflow, or in the `[tool.repomatic.workflow.extend-paths]` table, keyed by filename, to append them to one workflow.
 
-`[tool.repomatic.workflow.paths]` replaces the whole `paths:` list of one workflow, and the other two knobs then do not apply to it.
+`[tool.repomatic.workflow.paths]` replaces the whole `paths:` list of one workflow, and the other knobs then do not apply to it. Its copy of the canonical list misses each entry that upstream adds later. When the copy holds the canonical list plus some entries, recommend `[tool.repomatic.workflow.extend-paths]` for those entries instead.
 
 #### Read the CI state
 
@@ -183,29 +198,20 @@ A file can match its reference and still fail. Read the latest runs on the defau
 
 The generator run covers the `[tool.X]` sections under ongoing sync, and `lint-repo` the seeded ones. Check what neither reads:
 
-| File                            | What to check                                                                                                     | Absence is OK when                                                                                                       |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `pyproject.toml` `[tool.typos]` | Present at all: a bare `init` never adds the section, it only re-syncs one already there                          | Never: typos has no bundled fallback, so the canonical proper-noun map stays inactive. Recommend `repomatic init typos`. |
-| `.github/ISSUE_TEMPLATE/`       | Filename conventions (hyphens, not underscores), missing labels                                                   | Personal/internal repo without external bug reporters.                                                                   |
-| `.github/code-of-conduct.md`    | Title-case headings vs upstream sentence case, plaintext email vs anti-scrape obfuscation, stale attribution URLs | Replace verbatim with upstream when divergence is detected.                                                              |
-| `.gitignore`                    | Must be a real file: git skips an in-tree `.gitignore` reached via symlink                                        | Never: the `sync-gitignore` job owns its content.                                                                        |
+| File                            | What to check                                                                            | Absence is OK when                                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `pyproject.toml` `[tool.typos]` | Present at all: a bare `init` never adds the section, it only re-syncs one already there | Never: typos has no bundled fallback, so the canonical proper-noun map stays inactive. Recommend `repomatic init typos`. |
+| `.github/ISSUE_TEMPLATE/`       | Filename conventions (hyphens, not underscores), missing labels                          | Personal/internal repo without external bug reporters.                                                                   |
+| `.github/code-of-conduct.md`    | Any divergence from the upstream copy, like title-case headings                          | Replace verbatim with upstream when divergence is detected.                                                              |
+| `.gitignore`                    | Must be a real file: git skips an in-tree `.gitignore` reached via symlink               | Never: the `sync-gitignore` job owns its content.                                                                        |
 
 #### 3. Upstream contribution opportunities
 
 Scan the downstream repo for patterns, workarounds, or configurations that are **better** than or **missing from** the upstream reference. These are candidates for contributing back to `kdeldycke/repomatic`. Look for:
 
-- **Broader test matrices**: e.g., more OS variants, extra Python versions, additional architecture coverage that upstream could adopt as defaults.
-- **Workarounds for known issues**: Steps or configs that fix CI failures or edge cases that upstream hasn't addressed yet.
-- **Better tool configurations**: e.g., ruff `extend-include` patterns, pytest addopts, coverage settings that are more complete than upstream.
-- **Useful `pyproject.toml` patterns**: e.g., dependency group definitions, build config, or tool settings that could be generalized.
-- **Custom workflow steps**: Reusable patterns in header-only workflows (e.g., package install verification, environment variable passing) that could become part of the reference workflow.
-- **Documentation improvements**: bundled skill or subagent guidance, issue templates, or repo metadata patterns that would benefit all downstream repos. Upstream no longer syncs instructions-file content into a consuming repo, so a convention worth spreading belongs in a skill or a subagent, never in a proposed `AGENTS.md` section.
+- **Documentation improvements**: bundled skill or subagent guidance, issue templates, or repo metadata patterns that would benefit all downstream repos. A convention worth spreading belongs in a skill or a subagent, never in a proposed `AGENTS.md` section: upstream syncs no instructions-file content into a consuming repo.
 
-For each candidate, assess:
-
-1. **Generalizability**: Would this benefit most downstream repos, or is it project-specific?
-2. **Complexity**: Is it a simple config change or a significant workflow redesign?
-3. **Action**: Suggest filing as a GitHub issue or PR at `kdeldycke/repomatic`, with a draft title and description.
+Handle each candidate as § Apply, step 4 says: edit the sibling checkout when the context shows `SIBLING_CHECKOUT`, or describe the change in the report, with a draft title and description.
 
 ### Report
 
@@ -225,20 +231,20 @@ Give every row and every list item an ID, so the user can answer "apply `F3`" or
 
 2. **Keep the local edits a synced copy carries.** Restore the file as it stood before the upgrade when upstream left it unchanged between the two tags. Otherwise keep that `git merge-file` output as the new copy, once its conflicts are resolved. To re-apply one local commit instead, `git apply -C1` gets past a context line upstream reworded. Write the restored copy with your file-editing tool when a shell write fails: a sandbox can deny one to a skill or agent folder, `git checkout` and `git apply` included. Then port the edits upstream `main` lacks, as step 4 describes, or the next sync reverts them again.
 
-3. **Run the local checks after each row.** The project's tests, `mypy` and `ruff`, plus `<cmd> lint-repo --repo {owner}/{repo}` when the row touched `.github/` or `pyproject.toml`. After a row that touched a workflow, also run `<cmd> run actionlint`, which parses its `${{ }}` expressions. A failing check vetoes the row: revert it and note it in the report. Never loosen a test to pass.
+3. **Run the local checks after each row.** The project's tests, `ty` and `ruff`, plus `<cmd> lint-repo --repo {owner}/{repo}` when the row touched `.github/` or `pyproject.toml`. After a row that touched a workflow, also run `<cmd> run actionlint`, which parses its `${{ }}` expressions. A failing check vetoes the row: revert it and note it in the report. Never loosen a test to pass.
 
-4. **Send generator problems upstream, as edits in the sibling checkout.** When a row needs a change in `repomatic` itself (a generator writing something unwanted, a missing knob, a docs gap, a lesson a synced copy carries) and the context shows `SIBLING_CHECKOUT`, implement it in `../repomatic`: the code, the tests it breaks, and a changelog bullet. Verify it there. `repomatic run typos` and `mdformat` rewrite files in place and print no findings, so judge them by `git diff`. Another session may share that checkout: edit only the files the row needs, and name them in the report so they can be committed by pathspec. Leave every change uncommitted. Without a sibling checkout, describe the change in the report instead.
+4. **Send generator problems upstream, as edits in the sibling checkout.** When a row needs a change in `repomatic` itself (a generator writing something unwanted, a missing knob, a docs gap, a lesson a synced copy carries) and the context shows `SIBLING_CHECKOUT`, implement it in `../repomatic`: the code, the tests it breaks, and a changelog bullet. Verify it there. For `typos` and `mdformat`, run `repomatic run {tool} --verify -- {paths}`. It prints the diff of each file that the tool would rewrite, and leaves the tree as it is. Another session may share that checkout: edit only the files the row needs, and name them in the report so they can be committed by pathspec. Leave every change uncommitted. Without a sibling checkout, describe the change in the report instead.
 
 5. **Commit the applied rows in one commit, after the upgrade commit.** Stage only the files the rows changed in this repository, as § Commit the upgrade first does: `git add --all -- {paths}`, then `git commit -- {paths}`. Name the changes in the subject, and add one body line per change only when the subject cannot name them all. A row a check vetoed stays out. When no upgrade commit exists, like after a first adoption, a row path that also holds uncommitted `init` output takes that output along: show the diff of that path before you commit it.
 
 6. **Never push, and never open an issue or pull request.** The user reviews the commits and decides.
 
-7. **Close with two short lists.** Keep the tables as the record, then end the answer with two lists, a few words per item, in place of prose about what was applied or skipped. Start each item with its ID, then the row IDs it settles, like `- T1 Decide: (F4) …`:
+7. **Close with two short lists.** Keep the tables as the record, then end the answer with two lists, a few words per item, in place of prose about what was applied or skipped. Start each item with its ID, then the row IDs it settles, like `- T1 Decide + Commit: (F4) …`:
 
    - **Done**, numbered `D1`, `D2`, …: each applied row, with the files it changed and the short SHA of its commit, from either pass. A `breaking` row carries the detail it needs as sub-bullets here, and a row that needed no local edit stays in its table's closing line.
-   - **Left to do**, numbered `T1`, `T2`, …: each remaining action, ordered so it can be executed top to bottom, prefixed with one of these five labels and nothing else. Put `Decide:` items first, since an answer can add work below them.
-     - `Decide:` a change this pass proposed and the user has not approved, or a choice between options. End the item with the answer you recommend.
-     - `Implement:` code or a docs entry to write, naming the checkout when it is not this one.
+   - **Left to do**, numbered `T1`, `T2`, …: each remaining action, ordered so it can be executed top to bottom, prefixed with one of these five labels and nothing else. Put `Decide + Commit:` items first, since an answer can add work below them.
+     - `Decide + Commit:` a change this pass proposed and the user has not approved, or a choice between options. End the item with the answer you recommend. Accepting the item authorizes its local commit, never a push.
+     - `Implement + Commit:` code or a docs entry to write, naming the checkout when it is not this one. Accepting the item authorizes its local commit, never a push.
      - `Commit:` uncommitted changes, naming each repository and path.
      - `Push:` commits made but not on the remote.
      - `Report:` an issue or comment to file upstream, naming the project and the draft's path.
