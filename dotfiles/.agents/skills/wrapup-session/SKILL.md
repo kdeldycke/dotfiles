@@ -10,11 +10,11 @@ This is the last turn of the session: the harness may quit as soon as it settles
 
 ## 1. Repeat invocation
 
-Check the conversation for a closing report from an earlier invocation of this skill: the numbered, labelled to-do list (`T1 Decide:` …, `T2 Push:` …) is its signature. The user may refer to its items by ID. If one is there, this is a repeat call, and the session must end clean this time instead of deferring again.
+Check the conversation for a closing report from an earlier invocation of this skill: the numbered, labelled to-do list (`T1 Decide + Commit:` …, `T2 Push:` …) is its signature. The user may refer to its items by ID. If one is there, this is a repeat call, and the session must end clean this time instead of deferring again.
 
 On a repeat call, do not re-list the leftovers. Finish them:
 
-- Settle each `Decide:` item first. Apply the answer the user gave, in the arguments or in a later message. With no answer, apply the recommended one if it changes only the working tree. An item that changes something outside the working tree stays listed until the user answers it.
+- Settle each `Decide + Commit:` item first. Apply the answer the user gave, in the arguments or in a later message. With no answer, apply the recommended one if it changes only the working tree. An item that changes something outside the working tree stays listed until the user answers it.
 - Execute every remaining item in the working tree: apply the deferred fix, write the code or the docs entry, draft the upstream report, delete the scratch files left in a checkout, run the verifications. Re-verify each item first, per § 2: work finished by hand since the last report is done, not to do. Leave an item that another session already works on: its uncommitted edits sit in the files the item touches. Name the remainder instead of redoing it, which collides with that session.
 - Pushing to a remote and posting to an external service still need the user's own hand. If only such items remain, say the tree is clean and name them.
 - Then run the lessons pass (§ 3), commit the finished work (§ 4), and close with the same two lists (§ 5), near-empty by design.
@@ -50,7 +50,7 @@ Guards:
 - Read the target file first and dedupe: update an existing rule in place instead of appending a near-duplicate.
 - Write a lesson for the global file as its rule and its fix, in two sentences at most. Leave the story out: no dates, durations, counts or account of what happened, and a version stamp only on a claim about the harness itself. Keep an exact error string when it is how the situation announces itself.
 - Measure the global file before and after the pass (`wc -c`): each lesson adds about 400 characters at most. More means a story stayed in or a narrower home was skipped, so cut until it fits. When the harness warns that the instruction files exceed its size limit, remove at least as much as the pass adds.
-- Apply small, safe edits directly, and let § 4 commit them. Anything larger becomes a one-line proposal, reported as a `Decide:` item in the closing report (§ 5).
+- Apply small, safe edits directly, and let § 4 commit them. Anything larger becomes a one-line proposal, reported as a `Decide + Commit:` item in the closing report (§ 5).
 
 ## 4. Local commits
 
@@ -69,16 +69,16 @@ This invocation is the user's go-ahead to commit locally. Before the closing rep
 
 End with two short lists, a few words per item: **Done** first, then **Left to do**. Write "none" where a list is empty.
 
-Start each item with an ID, so the user can answer "yes to `T1`" or "drop `T3`". Number **Done** items `D1`, `D2`, … and **Left to do** items `T1`, `T2`, …, like `- T1 Decide: …`. The IDs restart at `1` on each invocation. Keep the whole report under about 15 lines.
+Start each item with an ID, so the user can answer "yes to `T1`" or "drop `T3`". Number **Done** items `D1`, `D2`, … and **Left to do** items `T1`, `T2`, …, like `- T1 Decide + Commit: …`. The IDs restart at `1` on each invocation. Keep the whole report under about 15 lines.
 
-**Done** holds what this session finished: lessons persisted and where (with the global file's size before and after, when the pass touched it), plus any tree work completed this turn and each commit made, with its SHA and repository. A lesson deliberately capped at a suggestion is not done: it moves to **Left to do** as a `Decide:` item instead, so every decision the user owes lives in one list. A lesson examined and skipped because the code, history, or docs already record it appears here as one line: `Skipped: …`, naming where it already lives. The report is exactly these two lists and nothing else.
+**Done** holds what this session finished: lessons persisted and where (with the global file's size before and after, when the pass touched it), plus any tree work completed this turn and each commit made, with its SHA and repository. A lesson deliberately capped at a suggestion is not done: it moves to **Left to do** as a `Decide + Commit:` item instead, so every decision the user owes lives in one list. A lesson examined and skipped because the code, history, or docs already record it appears here as one line: `Skipped: …`, naming where it already lives. The report is exactly these two lists and nothing else.
 
-**Left to do** holds every remaining action. Order it so it can be executed top to bottom. `Decide:` items come first, since an answer can add work below them. Then come create-and-fix work, documentation and `Commit:`. The steps only the user can take come last: `Push:`, `Report:`, a merge, a credential to supply. Name each item's target in full: the path, the SHA, the checkout, the upstream project. Say what an item waits on when this session cannot run it: a credential it does not hold, a release not yet published. Prefix each item with an action label naming the verb it needs, so the list is scannable at a glance. Pick the narrowest label that fits:
+**Left to do** holds every remaining action. Order it so it can be executed top to bottom. `Decide + Commit:` items come first, since an answer can add work below them. Then come create-and-fix work, documentation and `Commit:`. The steps only the user can take come last: `Push:`, `Report:`, a merge, a credential to supply. Name each item's target in full: the path, the SHA, the checkout, the upstream project. Say what an item waits on when this session cannot run it: a credential it does not hold, a release not yet published. Prefix each item with an action label naming the verb it needs, so the list is scannable at a glance. Pick the narrowest label that fits:
 
-- `Decide:` a change this session proposed and the user has not approved, like a proposal from the lessons pass, or a choice between options. End the item with the answer you recommend: yes, no, or one option.
-- `Implement:` new code or a feature to write, in this repo or a sibling checkout (name the checkout).
+- `Decide + Commit:` a change this session proposed and the user has not approved, like a proposal from the lessons pass, or a choice between options. End the item with the answer you recommend: yes, no, or one option. Accepting the item authorizes its local commit, never a push.
+- `Implement + Commit:` new code or a feature to write, in this repo or a sibling checkout (name the checkout). Accepting the item authorizes its local commit, never a push.
 - `Commit:` uncommitted changes that § 4 left out, with the reason, like another session's edits in the same file.
 - `Push:` commits already made but not on the remote.
 - `Report:` an issue or comment to file upstream. Name the project, and the draft's path once one exists.
 
-These five are the whole vocabulary: do not coin new labels. An item that fits none of them takes a verb as its first word after the ID, like `- T4 Fix the …` or `- T5 Stop the …`. A finding that asks for no action is not an item: list it as a `Decide:` item that proposes its fix, or leave it out.
+These five are the whole vocabulary: do not coin new labels. An item that fits none of them takes a verb as its first word after the ID, like `- T4 Fix the …` or `- T5 Stop the …`. A finding that asks for no action is not an item: list it as a `Decide + Commit:` item that proposes its fix, or leave it out.
