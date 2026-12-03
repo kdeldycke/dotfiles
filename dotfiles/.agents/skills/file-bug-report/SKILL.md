@@ -30,6 +30,8 @@ The writing, rendering and code block rules below apply to replies too.
 
 Before writing anything, exhaustively search for every piece of guidance the maintainers publish about how they want contributions. Do not skip any of these checks: each one can reveal requirements that, if missed, make the report look careless.
 
+When those rules bar AI-written issues or comments, write a fact sheet instead of prose: each fact with its link, for the user to put in their own words, and say so at the top of the file.
+
 #### 1a. Organization-level community health files
 
 GitHub allows organizations to define default community health files in a `.github` repository. These files (CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, SUPPORT.md, issue templates, PR templates) are inherited by every repo in the organization that does not provide its own copy. Resolution is per-file: a repo can override one file while inheriting all others.
@@ -201,6 +203,7 @@ Maintainers can diagnose faster when they can see the original context themselve
 - **Source code**: link to the exact file and line(s) in the user's public repo that trigger the bug, using GitHub's permalink format (`https://github.com/<owner/repo>/blob/<sha>/path/to/file.py#L42-L55`). Use a commit SHA, not a branch name, so the link stays stable.
 - **Configuration files**: if the bug depends on a specific config (workflow YAML, `pyproject.toml` section, tool config), link to it.
 - **PR or commit diffs**: if the bug surfaced after a specific change, link to the PR's file diff (e.g., `https://github.com/owner/repo/pull/123/changes#diff-<hash>`) or the commit, not just the PR landing page. The reader should see the relevant change immediately on click.
+- **Confirmations in other projects**: link every report, fix or workaround another project holds for the same behavior, and say what each one confirms. An independent reproduction, or a workaround another maintainer shipped, shows the bug is real. Claim a reproduction only where its thread records one.
 
 Ask yourself: "Can the maintainer click a link and immediately see what I'm describing?" If yes, include the link. If the context is private, quote the relevant snippet inline instead.
 
@@ -279,7 +282,7 @@ What happens instead, with exact error output in code blocks.
 - If multiple distinct failures exist, group them under numbered sub-sections but keep them in one report if they share a root cause. File separate issues if root causes differ.
 - File a second finding as its own issue, cross-referenced, never by broadening the first one's title. The title must still name the fix that closes it.
 - When two new drafts link each other, put the link only in the draft to post second, and name the posting order in the hand-off: a placeholder for the other number gets posted as is when the order flips.
-- When the user sends a posted URL, diff the posted body against the draft before deleting the draft. A hand edit made before posting can break a code span or a link: name the line to fix.
+- When the user sends a posted URL, diff the posted body against the draft before deleting the draft. A hand edit made before posting can break a code span or a link: name the line to fix. A block the user produced anew, like the environment report, has no draft to diff against: check that it names the interpreter and versions the evidence ran with. Before you hand over a sheet that the user reruns, also run its evidence on the interpreter that a fresh environment picks on their machine, because their environment report names that one.
 - Keep reproduction steps minimal: strip everything not needed to trigger the bug.
 - Match the depth of the reports the maintainer already accepted: read two or three closed reports of the same kind with their replies, and leave out the checks the maintainer runs themselves. Evidence they would redo only lengthens the report.
 - Link to CI runs or logs when available.
