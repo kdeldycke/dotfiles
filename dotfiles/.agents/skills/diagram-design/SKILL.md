@@ -16,6 +16,7 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 - An edge joins exactly what its rule joins: a rule for a whole group ends on the group's box, an exception for one member ends on that member's box.
 - Rules that are independent stand apart, each on its own edge. Stacked in one column, they read as a sequence of steps.
 - Draw each mark where its thing physically happens. When the layout has no room for it, rearrange the layout rather than move the mark.
+- For a network, take biology's communication pathways as the model, to draw it and to explain it: a zone is a cell with its membrane, a tunnel a channel through it, a filter a receptor that drops what does not fit, traffic a signal along its pathway. The analogy picks the drawing; the measured path decides what is drawn.
 
 ## Edges
 
@@ -28,9 +29,13 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 
 ## Shared lines and tracks
 
-- The rules that leave one source toward the same group share one line that branches to each target, with a dot at each branch. Draw the line in pieces between branches: a piece that carries planned rules only is dashed. A dot is green where two allowed ways part, and grey where only a planned way leaves the line.
-- Hover a source: its whole shared line stays lit, dots included. Hover a target: only its own path stays lit, with no dot, since one path has no branch, and in the style of its rule, so a planned rule's path is dashed up to its source. A redraw keeps the hover state.
-- Hover a container, like a zone, or its section elsewhere in the diagram: the container takes a ring in its color, and the rules of all its members and its own way out stay lit. A container with no rule toward the lit members fades, and so do the other containers' sections.
+- The rules that leave one source toward the same group share one line that curves off to each target, on the side its traffic comes from. Mark no branch with a dot: dots are for moving traffic. Round every turn of a line. Draw the line in pieces between branches: a piece that carries planned rules only is dashed, and the stretch beside a branch's curve carries only the rules that run on past it.
+- Hover a source: its whole shared line stays lit. Hover a target: only its own path stays lit, up to its curve and no further, in the style of its rule, so a planned rule's path is dashed up to its source. A redraw keeps the hover state.
+- Hover a container, like a zone, or its section elsewhere in the diagram, anywhere between that section's lines: the container and the section take a ring in its color, and the rules of all its members and its own way out stay lit. A container with no rule toward the lit members fades, and so do the other containers' sections. A hovered member takes a ring too.
+- A line's hover area is as wide as its arrowhead, along its whole length. A faded circle, chip or line keeps a solid backing, so no border or line shows through it.
+- On hover, dots run along each lit line in its traffic's direction, each with a trail that fades behind it, so a paused screenshot shows the direction. A dot comes out from under its line's circle, goes under the chips and in under the arrowhead. At each filter's chip, a dot bursts now and then, in the color of a block: traffic the filter drops. Move the dots by script, frame by frame: headless Chromium draws SMIL dots inside a masked group at their first frame, so no check can see them.
+- A line that a container wraps, like traffic inside a tunnel, passes under the container's walls. A line that crosses a boundary on its own, like a tailnet channel into a zone, is solid inside and cuts through each border it crosses.
+- A table that lists the diagram's members or containers follows its highlights both ways: hover a row or a cell, and the diagram lights its member or container; hover the diagram, and the rows of the lit members take their tint while the others fade.
 - Route edges orthogonally, in a channel between groups. Give each shared line a track: first minimize the verticals that cross another line, then the number of tracks.
 - Order the members of a row the same way: try each order, up to 5 members, and keep the one whose lines cross least, then the one with the fewest tracks. A tie keeps the order of the source file.
 - Two lines whose spans do not overlap, with at least 10 pixels between them, share one track, so their horizontal parts align. Size the channel from its track count.
@@ -65,8 +70,8 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 
 - A name elsewhere on the page that also has a box in the diagram, like a network's pill in a card, scrolls to that box on a click and lights it, until the next click or Escape. A hover there would light things out of sight.
 - A name of a managed object, like an SSID, a network or a VPN client, links to its settings page in the device's UI, in a new tab, with a dotted underline. Read the routes from the UI's own scripts before you link: never guess a URL. Link to the list page when the edit panel opens through query parameters you cannot test.
-- A link that leaves the page ends with an arrow-out-of-a-box icon, drawn by `a[href^="http"]::after` as a mask in `currentColor`.
-- A numbered badge is a link to its open item. The item takes a tint while it is the `:target`, and has a `scroll-margin` that brings it to mid-screen.
+- A link that leaves the page ends with an arrow-out-of-a-box icon, drawn by `a[href^="http"]::after` as a mask in `currentColor`. The link keeps its words and its icon on one line (`white-space: nowrap`), so the icon never wraps alone.
+- A numbered badge is a link to its open item. The item takes a tint while it is the `:target`, and has a `scroll-margin` that brings it to mid-screen. A chip in the diagram links to the card or the table that explains its filter, which comes to mid-screen the same way, outlined while it is the `:target`.
 
 ## Layout
 
