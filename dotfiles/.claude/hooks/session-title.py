@@ -52,9 +52,9 @@ sidecar at ``~/.claude/session-titles/<session_id>``. The next
 Subcommands:
 
 - ``hook``: invoked by the ``Stop`` hook in settings.json. Reads the JSON
-  payload on stdin, decides whether the current turn needs a title (no
-  sidecar yet, or a turn on the refresh schedule), and (if so) detaches a
-  ``generate`` worker.
+  payload on stdin, decides whether the current turn needs a title (a
+  prompt since the last ``Stop``, and no sidecar yet or a turn on the
+  refresh schedule), and (if so) detaches a ``generate`` worker.
 - ``generate <session_id> <transcript_path> <prefix>``: backgrounded worker.
   Calls Claude Haiku to summarize the transcript and writes the sidecar.
 - ``sessionstart``: invoked by the ``SessionStart`` hook. Reads the sidecar
@@ -75,7 +75,9 @@ is mandatory; the rest tracks the long tail without spamming Haiku. The
 schedule starts only once the sidecar holds a title. Before that, every turn
 runs the worker: Haiku can return an empty title for a vague first prompt,
 like two bare URLs. A title lands one prompt after its turn, so a retry on
-turn 3 would leave a session untitled until prompt 4.
+turn 3 would leave a session untitled until prompt 4. A turn with no prompt
+since the last ``Stop``, like one that a background-task notification
+starts, makes no call: it would repeat the call for the same prompts.
 
 Upstream: anthropics/claude-code#44786 asked for exactly this and was closed
 2026-08-17 as available today, with anthropics/claude-code#34243 and
@@ -156,11 +158,17 @@ def sanitize(title: str) -> str:
     return title
 
 
-def parse_transcript(jsonl: Path) -> tuple[int, str | None, str | None, list[str]]:
-    """Return (user_turns, first_custom_title, last_custom_title, prompts)."""
+def parse_transcript(jsonl: Path) -> tuple[int, str | None, bool, list[str]]:
+    """Return (user_turns, first_custom_title, typed_since_stop, prompts).
+
+    ``typed_since_stop`` tells whether a prompt follows the last
+    ``stop_hook_summary`` record, which Claude Code 2.1.331 writes after each
+    run of the ``Stop`` hooks. A turn that a task notification or a teammate
+    message starts has none. With no such record, any prompt counts.
+    """
     user_turns = 0
     first_title: str | None = None
-    last_title: str | None = None
+    typed_since_stop = False
     prompts: list[str] = []
     with jsonl.open("r", encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -174,16 +182,17 @@ def parse_transcript(jsonl: Path) -> tuple[int, str | None, str | None, list[str
             kind = obj.get("type")
             if kind == "custom-title":
                 ct = obj.get("customTitle")
-                if isinstance(ct, str) and ct:
-                    if first_title is None:
-                        first_title = ct
-                    last_title = ct
+                if isinstance(ct, str) and ct and first_title is None:
+                    first_title = ct
+            elif kind == "system" and obj.get("subtype") == "stop_hook_summary":
+                typed_since_stop = False
             elif kind == "user":
                 text = prompt_text(obj)
                 if text:
                     user_turns += 1
                     prompts.append(text)
-    return user_turns, first_title, last_title, prompts
+                    typed_since_stop = True
+    return user_turns, first_title, typed_since_stop, prompts
 
 
 def prompt_text(record: dict) -> str:
@@ -360,8 +369,10 @@ def cmd_hook() -> int:
     )
     if not jsonl.exists():
         return 0
-    user_turns, first_title, _last_title, _prompts = parse_transcript(jsonl)
-    if user_turns == 0:
+    user_turns, first_title, typed_since_stop, _prompts = parse_transcript(jsonl)
+    # A turn with no prompt since the last Stop, like one that a task
+    # notification starts, would repeat the call for the same prompts.
+    if not typed_since_stop:
         return 0
     # Until the sidecar holds a title, every turn retries.
     if read_sidecar(session_id) and not in_schedule(user_turns):
@@ -390,7 +401,7 @@ def cmd_generate(session_id: str, transcript: str, prefix: str) -> int:
     jsonl = Path(transcript)
     if not jsonl.exists():
         return 0
-    _turns, _first, _last_title, prompts = parse_transcript(jsonl)
+    _turns, _first, _typed, prompts = parse_transcript(jsonl)
     if not prompts:
         return 0
     summary = call_haiku("\n\n---\n\n".join(prompts))
@@ -410,7 +421,7 @@ def cmd_set(session_id: str, transcript: str, title: str) -> int:
     if not jsonl.exists():
         print(f"transcript not found: {transcript}", file=sys.stderr)
         return 1
-    _turns, first_title, _last_title, _prompts = parse_transcript(jsonl)
+    _turns, first_title, _typed, _prompts = parse_transcript(jsonl)
     cleaned = sanitize(title)
     if not cleaned:
         print("empty or invalid title", file=sys.stderr)
