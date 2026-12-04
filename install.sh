@@ -180,8 +180,8 @@ $($FIND_CLI dotfiles/.config -depth 1 -not -name '\.DS_Store' -not -name 'osc')"
     # as the others: ~/Library/LaunchAgents is a real directory holding agents
     # this repository does not own (Google Updater, anything
     # `brew services` installs). Linking the folder would move all of them
-    # aside into a backup and silently stop them, so its contents are linked
-    # file by file below.
+    # aside into a backup and silently stop them. inframatic writes the agents
+    # of this setup.
     DOT_FILES+="
 $($FIND_CLI dotfiles/Library -depth 1 -not -name '\.DS_Store' -not -name 'Application Support' -not -name 'Preferences' -not -name 'LaunchAgents')"
     # Collect all "Preferences" subfolders.
@@ -190,7 +190,7 @@ $($FIND_CLI dotfiles/Library/Preferences -depth 1 -not -name '\.DS_Store')"
     # Collect all "Application Support" subfolders but "Code" folder.
     DOT_FILES+="
 $($FIND_CLI 'dotfiles/Library/Application Support' -depth 1 -not -name '\.DS_Store' -not -name 'Code')"
-    # Manually add Code, Pi, LaunchAgents, agent-tooling, GnuPG and SSH files.
+    # Manually add Code, Pi, agent-tooling, GnuPG and SSH files.
     #
     # The ".claude" and ".agents" entries are what keeps ~/.claude a real
     # directory: each lands beside the state Claude Code owns instead of
@@ -205,8 +205,6 @@ $($FIND_CLI 'dotfiles/Library/Application Support' -depth 1 -not -name '\.DS_Sto
     # reach it as an appended system prompt instead.
     DOT_FILES+="
 dotfiles/Library/Application Support/Code/User/settings.json
-dotfiles/Library/LaunchAgents/com.kdeldycke.clamdscan.plist
-dotfiles/Library/LaunchAgents/com.kdeldycke.protonvpn-relaunch.plist
 dotfiles/.pi/agent/APPEND_SYSTEM.md
 dotfiles/.pi/agent/models.json
 dotfiles/.pi/agent/settings.json

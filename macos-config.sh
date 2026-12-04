@@ -974,9 +974,9 @@ fi
 # machine.
 #
 # Scanning is recurring work, not configuration: the com.kdeldycke.clamdscan
-# LaunchAgent runs `clamscan` once a week, on AC power, and pauses it while the
-# Mac is in use. No clamd daemon stays in memory, as `clamscan` loads the
-# signatures in a few seconds. Stop a clamd
+# LaunchAgent, which inframatic writes, runs `clamscan` once a week, on AC
+# power, and pauses it while the Mac is in use. No clamd daemon stays in
+# memory, as `clamscan` loads the signatures in a few seconds. Stop a clamd
 # service left from an older setup, whether it runs as root or as this user.
 if (( ! ${+GITHUB_WORKFLOW} )); then
     freshclam
