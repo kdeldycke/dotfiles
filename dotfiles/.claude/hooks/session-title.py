@@ -38,17 +38,19 @@ between the backgrounded worker and the next hook, because UserPromptSubmit
 is synchronous on every prompt and cannot host the Haiku call itself. Cost:
 a generated title lands one prompt late.
 
-Design: the ``Stop`` hook detaches a backgrounded ``generate`` worker on a
-refresh schedule. The worker summarizes the transcript with Haiku and writes
-the result to the sidecar at ``~/.claude/session-titles/<session_id>``. The
-next ``UserPromptSubmit`` persists it through the supported path, and every
+Design: the ``Stop`` hook detaches a backgrounded ``generate`` worker at
+every turn until the sidecar holds a title, then on a refresh schedule. The
+worker summarizes the transcript with Haiku and writes the result to the
+sidecar at ``~/.claude/session-titles/<session_id>``. The next
+``UserPromptSubmit`` persists it through the supported path, and every
 ``SessionStart`` re-applies it in-memory for instant display.
 
 Subcommands:
 
 - ``hook``: invoked by the ``Stop`` hook in settings.json. Reads the JSON
-  payload on stdin, decides whether the current turn is on the refresh
-  schedule, and (if so) detaches a ``generate`` worker.
+  payload on stdin, decides whether the current turn needs a title (no
+  sidecar yet, or a turn on the refresh schedule), and (if so) detaches a
+  ``generate`` worker.
 - ``generate <session_id> <transcript_path> <prefix>``: backgrounded worker.
   Calls Claude Haiku to summarize the transcript, writes the sidecar, and
   writes OSC 0 to ``/dev/tty`` for instant tab feedback.
@@ -66,7 +68,11 @@ Subcommands:
 
 Refresh schedule: turns 1, 3, 6, 10, 15, 20, ... (i.e. {1, 3, 6} then every
 5 turns starting at 10). 33% of past sessions never reach turn 2, so turn 1
-is mandatory; the rest tracks the long tail without spamming Haiku.
+is mandatory; the rest tracks the long tail without spamming Haiku. The
+schedule starts only once the sidecar holds a title. Before that, every turn
+runs the worker: Haiku can return an empty title for a vague first prompt,
+like two bare URLs. A title lands one prompt after its turn, so a retry on
+turn 3 would leave a session untitled until prompt 4.
 
 Upstream: anthropics/claude-code#44786 asked for exactly this and was closed
 2026-08-17 as available today, with anthropics/claude-code#34243 and
@@ -361,7 +367,10 @@ def cmd_hook() -> int:
     if not jsonl.exists():
         return 0
     user_turns, first_title, _last_title, _prompts = parse_transcript(jsonl)
-    if user_turns == 0 or not in_schedule(user_turns):
+    if user_turns == 0:
+        return 0
+    # Until the sidecar holds a title, every turn retries.
+    if read_sidecar(session_id) and not in_schedule(user_turns):
         return 0
     prefix = extract_prefix(first_title)
     script = os.path.realpath(__file__)
