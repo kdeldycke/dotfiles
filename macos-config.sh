@@ -904,9 +904,11 @@ sudo chflags nohidden /Volumes
 #
 # On recent macOS (26.4+) LaunchServices may prompt to confirm each change, and
 # the default browser prompts on every version. A missing app or a declined
-# prompt must not abort the script, hence the "|| true".
+# prompt must not abort the script, hence the "|| true". With "--robust", infat
+# warns about each association that LaunchServices refuses and applies the
+# others: without it, infat stops at the first refusal.
 if command -v infat &> /dev/null; then
-    infat --config "${HOME}/.config/infat/config.toml" || true
+    infat --robust --config "${HOME}/.config/infat/config.toml" || true
 fi
 
 
