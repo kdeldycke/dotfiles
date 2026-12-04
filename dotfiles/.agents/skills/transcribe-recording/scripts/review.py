@@ -170,7 +170,7 @@ def read_samples(
     folder: Path, language: Language
 ) -> list[tuple[str, int, int, list[str]]]:
     """Return each corrected clip: its name, start, end and normalized words."""
-    samples = []
+    samples: list[tuple[str, int, int, list[str]]] = []
     written = 0
     for sample in json.loads((folder / "samples.json").read_text(encoding="UTF-8")):
         text = (folder / f"{sample['name']}.txt").read_text(encoding="UTF-8")

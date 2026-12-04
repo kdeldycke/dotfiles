@@ -120,7 +120,7 @@ def to_str(ref: int | None) -> str | None:
     buffer = ctypes.create_string_buffer(256)
     if not CFStringGetCString(ref, buffer, len(buffer), CF_STRING_ENCODING_UTF8):
         return None
-    return buffer.value.decode()
+    return bytes(buffer.value).decode()
 
 
 def dict_get(ref: int | None, key: str) -> int | None:
@@ -200,7 +200,7 @@ def external_services() -> list[tuple[str, int]]:
         root, b"IOService", IO_REGISTRY_ITERATE_RECURSIVELY, ctypes.byref(iterator)
     ):
         raise SystemExit("Cannot walk the IORegistry.")
-    services = []
+    services: list[tuple[str, int]] = []
     display = None
     while entry := IOIteratorNext(iterator):
         name_buffer = ctypes.create_string_buffer(128)

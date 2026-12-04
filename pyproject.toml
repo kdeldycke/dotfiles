@@ -311,3 +311,7 @@ analysis.allowed-unresolved-imports = [
 # The transcribe-recording scripts import each other by module name: Python puts
 # the folder of the script it runs first on `sys.path`.
 environment.extra-paths = [ "dotfiles/.agents/skills/transcribe-recording/scripts" ]
+# https://docs.astral.sh/ty/reference/rules/#unsound-return
+# Flag a value returned under a declared type it fits only through `Any`, even
+# in part, like a `str | Any` returned as a `str`.
+rules.unsound-return = "error"

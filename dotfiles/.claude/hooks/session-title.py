@@ -221,7 +221,7 @@ def extract_prefix(title: str | None) -> str:
     if not title:
         return ""
     m = TIMESTAMP_RE.match(title)
-    return m.group(1) if m else ""
+    return str(m.group(1)) if m else ""
 
 
 def sidecar_path_for(session_id: str) -> Path:

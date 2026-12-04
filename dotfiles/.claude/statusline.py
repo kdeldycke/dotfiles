@@ -95,7 +95,8 @@ order of days, while the context gauge and the cost move every turn.
 def session_directory(session: dict) -> str | None:
     """Return the directory the session currently works in."""
     workspace = session.get("workspace") or {}
-    return workspace.get("current_dir") or session.get("cwd")
+    directory = workspace.get("current_dir") or session.get("cwd")
+    return str(directory) if directory else None
 
 
 def caller_option(argv: list[str], flag: str) -> str | None:
@@ -217,7 +218,8 @@ def format_worktree(session: dict) -> str | None:
     """
     worktree = session.get("worktree") or {}
     workspace = session.get("workspace") or {}
-    return worktree.get("name") or workspace.get("git_worktree")
+    name = worktree.get("name") or workspace.get("git_worktree")
+    return str(name) if name else None
 
 
 def build_environment(session: dict, width: int | None) -> dict[str, str]:

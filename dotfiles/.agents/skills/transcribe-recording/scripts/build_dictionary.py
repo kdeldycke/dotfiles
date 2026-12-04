@@ -72,7 +72,7 @@ def extract(path: Path) -> str:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         with fitz.open(path) as document:
-            return "\n".join(page.get_text() for page in document)
+            return "\n".join(str(page.get_text()) for page in document)
     if suffix == ".msg":
         with extract_msg.openMsg(str(path)) as message:
             header = [

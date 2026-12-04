@@ -74,13 +74,13 @@ def linked_files(lines: list[str]) -> list[str]:
 def frontmatter(path: Path) -> str | None:
     """The frontmatter block of a memory, or `None` when it has none."""
     match = re.match(r"---\n(.*?)\n---\n", path.read_text(encoding="UTF-8"), re.DOTALL)
-    return match.group(1) if match else None
+    return str(match.group(1)) if match else None
 
 
 def frontmatter_name(path: Path) -> str | None:
     block = frontmatter(path) or ""
     match = re.search(r"^name:\s*(.+)$", block, re.MULTILINE)
-    return match.group(1).strip().strip("\"'") if match else None
+    return str(match.group(1)).strip().strip("\"'") if match else None
 
 
 def folder_issues(folder: Path) -> list[str]:

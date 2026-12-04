@@ -189,6 +189,10 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 # Album that receives each new asset, to review a batch in Photos.
 ALBUM_NEW = "Recompressed new"
 
@@ -1340,7 +1344,7 @@ def kept_frames(path: Path, trim: dict) -> tuple[Fraction, int, int]:
     return time_base, first, min(pts[-1] + last, shown_end(path) // time_base)
 
 
-def mp4_boxes(data: bytes, start: int, end: int):
+def mp4_boxes(data: bytes, start: int, end: int) -> Iterator[tuple[bytes, int, int]]:
     """Yield the type, the payload start and the end of each box in a byte range."""
     pos = start
     while pos + 8 <= end:
@@ -2232,7 +2236,7 @@ def album_path(album: dict) -> str | None:
 
     :return: None when a name holds a slash, which would split in the wrong place.
     """
-    names = [*(album.get("folder_names") or []), album["title"]]
+    names: list[str] = [*(album.get("folder_names") or []), album["title"]]
     return None if any("/" in name for name in names) else "/".join(names)
 
 

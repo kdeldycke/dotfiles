@@ -100,7 +100,9 @@ def pivot_tokens(
     run: dict, language: Language
 ) -> tuple[list[str], list[float], list[int]]:
     """Return the pivot's tokens, their start times, and the word of each token."""
-    tokens, times, owners = [], [], []
+    tokens: list[str] = []
+    times: list[float] = []
+    owners: list[int] = []
     for index, word in enumerate(pivot_words(run)):
         for token in normalize(word["text"], language):
             tokens.append(token)
@@ -174,7 +176,7 @@ def words_in_silence(run: dict, silences: list[list[float]]) -> float:
             continue
         overlap = sum(max(0.0, min(end, b) - max(start, a)) for a, b in silences)
         total += len(segment["text"].split()) * overlap / (end - start)
-    return total
+    return float(total)
 
 
 def agreement(args: argparse.Namespace) -> None:
