@@ -18,11 +18,12 @@
  *
  * 2. The name is refreshed to "MM-DD@HH:MM <short summary>" by a one-shot LLM
  *    call over the session's user turns, on the refresh schedule of
- *    dotfiles/.claude/hooks/session-title.py (see `inSchedule`). Each
- *    refresh runs once pi settles after a prompt, in the background, so the
- *    starship row and the terminal tab show the title while the session is
- *    live. It reuses the session's model and auth, with no subprocess and
- *    no sidecar file.
+ *    dotfiles/.claude/hooks/session-title.py (see `inSchedule`). As in that
+ *    hook, every prompt retries until a call gives a title. Each refresh
+ *    runs once pi settles after a prompt, in the background, so the starship
+ *    row and the terminal tab show the title while the session is live. It
+ *    reuses the session's model and auth, with no subprocess and no sidecar
+ *    file.
  *
  * 3. On real exit ("quit" only, never /new, /resume, /fork, or /reload), one
  *    last refresh covers the prompts sent since the last scheduled one, for
@@ -248,7 +249,10 @@ export default function (pi: ExtensionAPI) {
 	pi.on("agent_settled", async (_event, ctx) => {
 		if (inFlight) return;
 		const turns = userTurns(ctx);
-		if (turns.length <= titledTurns || !inSchedule(turns.length)) return;
+		if (turns.length <= titledTurns) return;
+		// Until a call titles the session, every prompt retries: a failed or empty call at turn 1
+		// would otherwise keep the bare timestamp until turn 3.
+		if (titledTurns > 0 && !inSchedule(turns.length)) return;
 		const controller = new AbortController();
 		inFlight = controller;
 		void refresh(ctx, turns, controller.signal, "mid-session").finally(() => {
