@@ -196,7 +196,7 @@ format = '[ $symbol$model( 󰧑 $effort)]($style)'
 model_aliases = { "Opus 5 (1M context)" = "Opus 5 1M", "Sonnet 5 (1M context)" = "Sonnet 5 1M" }
 
 # Drawn by the `pi` profile alone. Out of the Claude Code row because the name is already in the
-# terminal tab title, set by `.claude/hooks/session-title.py`, and in Claude Code's own badge
+# terminal tab title, which Claude Code sets from the name, and in Claude Code's own badge
 # above the input box: a third copy costs 20 columns. Add `${env_var.CC_SESSION}` back to that
 # profile to restore it. It sits on `bg1`, the tone of the fill line, so the line runs on into
 # it; the vitals behind it keep `bg3`, apart by one cap. Its trailing pad hides with it when the

@@ -27,6 +27,10 @@ How titling works (verified against Claude Code 2.1.224, 2026-08):
   carry, and the hook payload's ``session_title`` tells us the current one.
 - ``Stop`` hooks have no ``sessionTitle`` in their output schema: the
   titling hand-off must happen on ``UserPromptSubmit`` or ``SessionStart``.
+- Claude Code writes the terminal tab title itself, from the custom title
+  first (setting ``terminalTitleFromRename``, on by default; Claude Code
+  2.1.331). A hook cannot write one through ``/dev/tty``: hooks run with no
+  controlling terminal (see ``wrapup-session-nudge.py``).
 
 Older releases (verified 2026-07) inverted this: only SessionStart stuck,
 UserPromptSubmit output was silently dropped, and Claude Code re-wrote the
@@ -52,8 +56,7 @@ Subcommands:
   sidecar yet, or a turn on the refresh schedule), and (if so) detaches a
   ``generate`` worker.
 - ``generate <session_id> <transcript_path> <prefix>``: backgrounded worker.
-  Calls Claude Haiku to summarize the transcript, writes the sidecar, and
-  writes OSC 0 to ``/dev/tty`` for instant tab feedback.
+  Calls Claude Haiku to summarize the transcript and writes the sidecar.
 - ``sessionstart``: invoked by the ``SessionStart`` hook. Reads the sidecar
   and emits ``hookSpecificOutput.sessionTitle`` (cache-only; skips if the
   user set their own non-prefixed name). Fast: no Haiku call, so it adds no
@@ -63,8 +66,8 @@ Subcommands:
   then persists like a ``/rename`` (skips if the user set their own
   non-prefixed name).
 - ``set <session_id> <transcript_path> <title>``: manual setter used by the
-  ``session-title`` skill. Writes the sidecar + OSC 0; the title lands at
-  the next prompt via ``userpromptsubmit``. No Haiku call.
+  ``session-title`` skill. Writes the sidecar; the title lands at the next
+  prompt via ``userpromptsubmit``. No Haiku call.
 
 Refresh schedule: turns 1, 3, 6, 10, 15, 20, ... (i.e. {1, 3, 6} then every
 5 turns starting at 10). 33% of past sessions never reach turn 2, so turn 1
@@ -272,15 +275,6 @@ def read_sidecar(session_id: str) -> str | None:
     return text or None
 
 
-def write_osc(title: str) -> None:
-    try:
-        with open("/dev/tty", "w", encoding="UTF-8") as tty:
-            tty.write(f"\x1b]0;{title}\x07")
-            tty.flush()
-    except OSError:
-        pass
-
-
 def call_haiku(transcript: str) -> str | None:
     if len(transcript) > TRANSCRIPT_CAP:
         transcript = transcript[:TRANSCRIPT_CAP]
@@ -406,10 +400,8 @@ def cmd_generate(session_id: str, transcript: str, prefix: str) -> int:
     if not final:
         return 0
     # Persistence happens at the next UserPromptSubmit through Claude Code's
-    # own rename path; the sidecar is the queue until then. OSC 0 gives
-    # instant tab feedback in the meantime.
+    # own rename path; the sidecar is the queue until then.
     write_sidecar(session_id, final)
-    write_osc(final)
     return 0
 
 
@@ -427,9 +419,8 @@ def cmd_set(session_id: str, transcript: str, title: str) -> int:
     if prefix and not TIMESTAMP_RE.match(cleaned):
         cleaned = compose(prefix, cleaned)
     # The sidecar is persisted at the next UserPromptSubmit through Claude
-    # Code's own rename path; OSC 0 gives instant tab feedback meanwhile.
+    # Code's own rename path.
     write_sidecar(session_id, cleaned)
-    write_osc(cleaned)
     print(cleaned)
     return 0
 
