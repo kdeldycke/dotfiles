@@ -6,8 +6,8 @@
 """Print the DDC brightness range of each external display.
 
 MonitorControl caps the brightness range it detects at 100. A display that
-reports a higher maximum needs a line in `~/.config/monitorcontrol/ddc-max`,
-which `macos-config.sh` reads.
+reports a higher maximum needs a record of the Mac's file in the private
+inframatic inventory, which raises it.
 
 The values come over DDC/CI, through the private `IOAVService` API of Apple
 Silicon Macs. Each `DCPAVServiceProxy` takes the name of the framebuffer listed

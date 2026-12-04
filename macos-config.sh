@@ -140,26 +140,6 @@ fi
 # General UI/UX                                                               #
 ###############################################################################
 
-# Name the computer after the user, the model and the chip generation, like
-# "kde-MBP-M5". The model takes the capitals of each word of the Model Name, or
-# its first letter when it has none: "MacBook Pro" gives "MBP", "Mac Studio"
-# gives "MS" and "Mac mini" gives "MM". The model identifier does not work: on
-# Macs since 2023 it reads like "Mac15,3", whose capitals give a bare "M". An
-# Intel Mac reports no chip, and gets no suffix.
-COMPUTER_MODEL_SHORTHAND=$(system_profiler SPHardwareDataType -json | python3 -c "
-import json, re, sys
-hardware = json.load(sys.stdin)['SPHardwareDataType'][0]
-model = ''.join(''.join(c for c in w if c.isupper()) or w[0].upper() for w in hardware['machine_name'].split())
-chip = re.search(r'\bM\d+', hardware.get('chip_type', ''))
-print(f'{model}-{chip[0]}' if chip else model)
-")
-COMPUTER_NAME="$(whoami)-${COMPUTER_MODEL_SHORTHAND}"
-# Set computer name (as done via System Settings → General → About)
-sudo scutil --set ComputerName "${COMPUTER_NAME}"
-sudo scutil --set HostName "${COMPUTER_NAME}"
-sudo scutil --set LocalHostName "${COMPUTER_NAME}"
-sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.smb.server NetBIOSName -string "${COMPUTER_NAME}"
-
 # Remove default content
 sudo rm -rf "${HOME}/Public/Drop Box"
 rm -rf "${HOME}/Public/.com.apple.timemachine.supported"
@@ -345,50 +325,6 @@ done
 sudo rm -rf /Users/Guest
 
 
-# Keep the default rule for unlocking the screen. The mSCP rule
-# os_unlock_active_user_session_disable sets `authenticate-session-owner`, which
-# sends each unlock through SecurityAgent: Touch ID no longer unlocks the
-# screen, and the data protection keychain stays locked after the password.
-# Every item stored there then fails with "keychain is locked" (-25308), like
-# a Secretive key at Notify. Writing the default also repairs a Mac that took
-# the mSCP rule, from its next login: loginwindow reads the rule when it starts.
-# On a Mac with one account, no other user can unlock anyway.
-sudo security -q authorizationdb write system.login.screensaver "use-login-window-ui"
-
-# Require an administrator password for the system-wide preference panes,
-# and do not share their unlocked state between panes
-# (mSCP: system_settings_system_wide_preferences_configure).
-for section (
-    system.preferences
-    system.preferences.energysaver
-    system.preferences.network
-    system.preferences.printing
-    system.preferences.sharing
-    system.preferences.softwareupdate
-    system.preferences.startupdisk
-    system.preferences.timemachine
-); do
-    authdb_plist="/tmp/${section}.plist"
-    sudo security -q authorizationdb read "${section}" > "${authdb_plist}"
-    for key_type_value (
-        "class string user"
-        "shared bool false"
-        "authenticate-user bool true"
-        "session-owner bool false"
-        "group string admin"
-    ); do
-        parts=(${=key_type_value})
-        /usr/libexec/PlistBuddy -c "Set :${parts[1]} ${parts[3]}" "${authdb_plist}" 2> /dev/null \
-            || /usr/libexec/PlistBuddy -c "Add :${parts[1]} ${parts[2]} ${parts[3]}" "${authdb_plist}"
-    done
-    sudo security -q authorizationdb write "${section}" < "${authdb_plist}"
-    rm -f "${authdb_plist}"
-done
-
-# A lost machine might be lucky and stumble upon a Good Samaritan.
-sudo defaults write /Library/Preferences/com.apple.loginwindow LoginwindowText \
-    "Found this computer? Please contact me at lost@deldycke.net"
-
 # A 24-hour clock before and at login. Those screens read the system-wide
 # settings, not mine, and the Preboot volume keeps a copy for the start-up one.
 sudo diskutil apfs updatePreboot / > /dev/null \
@@ -550,167 +486,6 @@ sudo systemsetup -setusingnetworktime on
 
 
 ###############################################################################
-# Logi Options                                                                #
-###############################################################################
-# `Logi Options.app` is end-of-life upstream, but its daemon still drives both
-# MX Ergo trackballs, so the settings below are what keeps them identical.
-#
-# TODO: replace this whole stack with OpenLogi, which speaks HID++ directly,
-# needs no account or telemetry, and keeps its config in a single TOML file that
-# belongs in this repo instead of the reverse-engineered plists below:
-#   https://github.com/AprilNEA/OpenLogi
-#
-# Blocked on two upstream gaps, as of 2026-11-17 against `v0.9.0`. Re-evaluate
-# when they close:
-#   - No Smart zoom action, and no keystroke can stand in for it, so page-up
-#     has no equivalent. `SmartZoom` is only an HID++ task ID (0x9F) in
-#     `crates/openlogi-hidpp/src/feature/reprog_controls/task_ids.rs`, with no
-#     entry in `binding/action.rs`. Two open PRs add it as a button action.
-#     This one waits for a maintainer decision, and two testers report that it
-#     works on macOS 27:
-#     https://github.com/AprilNEA/OpenLogi/pull/2089
-#     This older one has had no activity since 2026-09-25:
-#     https://github.com/AprilNEA/OpenLogi/pull/1119
-#     Thumb-wheel zoom PRs do not close this gap: their zoom in and zoom out
-#     actions cannot toggle Smart zoom, and the MX Ergo has no thumb wheel.
-#   - Device not detected, this exact model on Unifying. A user reports that
-#     it works on Linux. `LogiMgrDaemon` holds the HID++ channel, so the gap
-#     stays unverifiable on macOS until Logi Options goes:
-#     https://github.com/AprilNEA/OpenLogi/issues/367
-#
-# The other five assignments map today: wheel click to MissionControl, wheel
-# tilt left/right to PreviousDesktop/NextDesktop, and the two keystroke buttons
-# to CustomShortcut entries.
-#
-# Two domains are in play. `ffff` is app-global: mouse feel, update and
-# telemetry behaviour, and no button assignments at all. The button map lives
-# in a per-*model* domain named after the product ID.
-#
-# That model-level scoping is why the two physical trackballs behave the same
-# without any per-device work: both units report the same pair of product IDs
-# (`0006b01d` over Bluetooth, `406f` over the Unifying receiver) and Logi
-# Options normalises on the Bluetooth one, so one button map covers both
-# whatever the transport. Only pairing and Flow state is per-unit, kept under
-# `unitIdSettings` keyed by unit ID and not reproducible from a script.
-LOGI_DEVICE="com.logitech.manager.setting.0006b01d"
-
-# The daemon holds these keys in memory and writes them back when it exits or
-# when the device reconnects, so writing underneath a live daemon gets silently
-# reverted. Stop it, write, then let launchd start it again.
-launchctl bootout "gui/${UID}/com.logitech.manager.daemon" || true
-
-defaults write com.logitech.manager.daemon com.logitech.trackpad.EnableHotKeys -bool true
-
-defaults write com.logitech.manager.setting.ffff SSOOnboardingHasRun -bool true
-defaults write com.logitech.manager.setting.ffff SSOAutobackups -bool false
-defaults write com.logitech.manager.setting.ffff automaticCheckUpdates -bool true
-defaults write com.logitech.manager.setting.ffff logCollectionEnabled -bool false
-defaults write com.logitech.manager.setting.ffff lowBatteryOsd -bool true
-defaults write com.logitech.manager.setting.ffff mouseDoubleClickSpeed -int 80
-defaults write com.logitech.manager.setting.ffff mouseScrolling -bool true
-defaults write com.logitech.manager.setting.ffff mouseScrollingInertia -int 1
-
-# Pointer and scroll feel, per device rather than app-global.
-defaults write "${LOGI_DEVICE}" deviceName -string "MX Ergo"
-defaults write "${LOGI_DEVICE}" trackingSpeed -int 50
-defaults write "${LOGI_DEVICE}" scrollingSpeed -int 61
-# Natural scrolling, like the trackpad and the touch screen, which keep the
-# macOS default.
-defaults write "${LOGI_DEVICE}" scrollDirectionNatural -bool true
-defaults write "${LOGI_DEVICE}" smoothScrolling -bool true
-defaults write "${LOGI_DEVICE}" secondaryClick -bool true
-defaults write "${LOGI_DEVICE}" secondaryClickValue -int 5
-defaults write "${LOGI_DEVICE}" specialKeyGestures -bool true
-defaults write "${LOGI_DEVICE}" DPISwitchPrecisionMode -bool false
-
-# Button assignments, mirroring the screenshots in `assets/logitech-mx-ergo-*`.
-#
-# These MUST be written as XML plist literals. `defaults` parses an old-style
-# literal (`{ currentAssignment = 150; }`) into a *string*, which the daemon
-# ignores. `defaults read` prints that string exactly like the integer, so the
-# breakage is invisible unless inspected with `plutil -p`.
-#
-# Keys are HID++ control IDs. `currentAssignment` is a task ID, except 73
-# (`0x49`) which means "send a keystroke" and reads its key and modifiers from
-# `assignmentData`. Both are HID usage codes: 224 Ctrl, 225 Shift, 226 Opt,
-# 13 `j`, 44 Space.
-
-# Wheel click: Mission Control.
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0x52" '<dict>
-    <key>name</key><string>MiddleButton</string>
-    <key>assignmentList</key><string>6b01d_MiddleButtonAssignmentList</string>
-    <key>currentAssignment</key><integer>150</integer>
-</dict>'
-
-# Page-down: Shift + Opt + Ctrl + J, the Amethyst window command.
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0x53" '<dict>
-    <key>name</key><string>BackAsButton4</string>
-    <key>assignmentList</key><string>6b01d_BackButtonAssignmentList</string>
-    <key>currentAssignment</key><integer>73</integer>
-    <key>assignmentData</key><dict>
-        <key>0x49</key><dict>
-            <key>name</key><string>keystroke</string>
-            <key>keystroke</key><integer>13</integer>
-            <key>modifiers</key><array>
-                <integer>225</integer>
-                <integer>226</integer>
-                <integer>224</integer>
-            </array>
-        </dict>
-    </dict>
-</dict>'
-
-# Page-up: Smart zoom.
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0x56" '<dict>
-    <key>name</key><string>ForwardAsButton5</string>
-    <key>assignmentList</key><string>6b01d_ForwardButtonAssignmentList</string>
-    <key>currentAssignment</key><integer>159</integer>
-</dict>'
-
-# Wheel tilt left: Desktop (left).
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0x5b" '<dict>
-    <key>name</key><string>LeftScrollAsAcPan</string>
-    <key>assignmentList</key><string>6b01d_LeftScrollAssignmentList</string>
-    <key>currentAssignment</key><integer>602</integer>
-</dict>'
-
-# Wheel tilt right: Desktop (right).
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0x5d" '<dict>
-    <key>name</key><string>RightScrollAsAcPan</string>
-    <key>assignmentList</key><string>6b01d_RightScrollAssignmentList</string>
-    <key>currentAssignment</key><integer>603</integer>
-</dict>'
-
-# Side thumb button: Shift + Opt + Space. Logi Options still calls this control
-# `DPIChange` after its factory precision-mode role.
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0xed" '<dict>
-    <key>name</key><string>DPIChange</string>
-    <key>assignmentList</key><string>DPIChangeButtonAssignmentList</string>
-    <key>currentAssignment</key><integer>73</integer>
-    <key>assignmentData</key><dict>
-        <key>0x49</key><dict>
-            <key>name</key><string>keystroke</string>
-            <key>keystroke</key><integer>44</integer>
-            <key>modifiers</key><array>
-                <integer>225</integer>
-                <integer>226</integer>
-            </array>
-        </dict>
-    </dict>
-</dict>'
-
-# Virtual gesture button. Not exposed in the screenshots, pinned to whatever
-# the live config carries so a re-run does not silently drop it.
-defaults write "${LOGI_DEVICE}" controlIDPreferences -dict-add "0xd7" '<dict>
-    <key>name</key><string>VirtualGestureButton</string>
-    <key>currentAssignment</key><integer>156</integer>
-</dict>'
-
-launchctl bootstrap "gui/${UID}" \
-    /Library/LaunchAgents/com.logitech.manager.daemon.plist || true
-
-
-###############################################################################
 # Energy saving                                                               #
 ###############################################################################
 
@@ -774,29 +549,6 @@ if [[ -x "${PINENTRY_TOUCHID}" && -x "${PINENTRY_MAC}" ]] && (( ${+commands[gpgc
     if [[ -n "${PINENTRY_LINK}" ]]; then
         ln -sfn "${PINENTRY_MAC}" "${PINENTRY_LINK}"
     fi
-fi
-
-
-###############################################################################
-# MonitorControl.app                                                          #
-###############################################################################
-
-
-# MonitorControl caps the brightness range it detects over DDC at 100, so a
-# display that takes higher values stops at a fraction of its range. The private
-# file ~/.config/monitorcontrol/ddc-max lists each such display, one per line, as
-# the name MonitorControl files it under and its real maximum, like `MODEL 400`:
-# this public script names no display. The app adds a number to the name, which
-# can change, so each line covers every copy of the display it has seen. It
-# reads the value when it starts.
-ddc_max_file="${HOME}/.config/monitorcontrol/ddc-max"
-if [[ -r "${ddc_max_file}" ]]; then
-    while read -r display_name ddc_max; do
-        [[ -n "${display_name}" && "${display_name}" != \#* ]] || continue
-        for monitor_key in $(defaults read app.monitorcontrol.MonitorControl 2>/dev/null | grep -o "value16(${display_name}[0-9]*@[0-9]*)" || true); do
-            defaults write app.monitorcontrol.MonitorControl "maxDDCOverride16${monitor_key#value16}" -int "${ddc_max}"
-        done
-    done < "${ddc_max_file}"
 fi
 
 
@@ -1043,20 +795,6 @@ sudo mdutil -E /System/Volumes/Data > /dev/null
 # Set Zsh as default shell
 sudo chsh -s /bin/zsh $USERNAME
 
-
-###############################################################################
-# Time Machine                                                                #
-###############################################################################
-
-# Source: https://krypted.com/mac-os-x/ins-outs-using-tmutil-backup-restore-review-time-machine-backups/
-
-
-# Keep the big video cache of the Aerial screen saver out of the backups. A
-# fixed-path exclusion also covers the folder before Aerial creates it.
-sudo tmutil addexclusion -p /Users/Shared/Aerial/Cache
-
-# Activate Time Machine backups (including local snapshots).
-sudo tmutil enable
 
 ###############################################################################
 # Contacts                                                                    #
