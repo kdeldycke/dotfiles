@@ -90,6 +90,9 @@ SCHEDULE_STEP = 5
 TIMESTAMP_RE = re.compile(r"^(\d\d-\d\d@\d\d:\d\d)\s+(.+)$")
 # Claude Code wraps each paste in these tags, and the closing tag repeats the id.
 PASTE_TAG_RE = re.compile(r"</?pasted_content\b[^>]*>")
+# Tags of a slash-command record, around the command name and its arguments.
+COMMAND_NAME_RE = re.compile(r"<command-name>(.*?)</command-name>", re.DOTALL)
+COMMAND_ARGS_RE = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
 # Opening line of a message from a teammate session, which no record field marks.
 PEER_MESSAGE_PREFIX = "Another Claude session sent a message:"
 MAX_TITLE_LEN = 80
@@ -178,19 +181,26 @@ def prompt_text(record: dict) -> str:
     """The words a person typed or pasted in a ``user`` record, or ``""``.
 
     Claude Code also writes its own text as ``user`` records: skill bodies,
-    image captions, task notifications, slash-command tags and messages from
-    other sessions. When they count as prompts, Haiku titles text that is not
-    the session's, and the turn count jumps over scheduled refreshes. These
-    marks exclude them:
+    image captions, task notifications, compaction summaries, slash-command
+    tags and messages from other sessions. When they count as prompts, Haiku
+    titles text that is not the session's, and the turn count jumps over
+    scheduled refreshes. These marks exclude them:
 
     - ``isMeta``.
+    - ``isCompactSummary``.
     - An ``origin.kind`` other than ``human``. Older records carry no
       ``origin``, so a missing one excludes nothing.
     - A leading ``<``, checked after the ``<pasted_content>`` tags around a
       paste are removed, so a prompt that opens with a paste still counts.
     - The opening line of a teammate message, which carries no other mark.
+
+    A slash command that a person typed, like a skill, also opens on a tag,
+    but its record has an ``origin.kind`` of ``human``. It counts as its name
+    and arguments, so a session that opens with one gets its first title. A
+    built-in command like ``/model`` has no ``origin`` and starts no turn, so
+    it does not count.
     """
-    if record.get("isMeta"):
+    if record.get("isMeta") or record.get("isCompactSummary"):
         return ""
     origin = record.get("origin")
     if isinstance(origin, dict) and origin.get("kind") != "human":
@@ -212,9 +222,21 @@ def prompt_text(record: dict) -> str:
     else:
         return ""
     text = PASTE_TAG_RE.sub("", text).strip()
-    if text.startswith(("<", PEER_MESSAGE_PREFIX)):
+    if text.startswith(PEER_MESSAGE_PREFIX):
         return ""
+    if text.startswith("<"):
+        # The origin check above lets only a human origin through.
+        return command_text(text) if isinstance(origin, dict) else ""
     return text
+
+
+def command_text(text: str) -> str:
+    """The name and arguments of the slash command in ``text``, or ``""``."""
+    name = COMMAND_NAME_RE.search(text)
+    if not name:
+        return ""
+    args = COMMAND_ARGS_RE.search(text)
+    return f"{name.group(1)} {args.group(1) if args else ''}".strip()
 
 
 def extract_prefix(title: str | None) -> str:
