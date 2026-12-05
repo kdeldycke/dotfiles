@@ -33,7 +33,7 @@ The content of a blob cannot change after you write it, so an edit made later ca
 
 When one hunk holds edits of both sessions, build the blob from content you choose:
 
-1. Build the content you mean outside the tree. Reconstruct "HEAD plus mine": invert its edits where they are mechanically identifiable.
+1. Build the content you mean outside the tree. Reconstruct "HEAD plus mine": invert its edits where they are mechanically identifiable. A Claude Code session's transcript, `~/.claude/projects/{project}/{session}.jsonl`, holds its exact edits, in its `Edit` inputs and its scripts. An md5 you recorded after your own last write proves the rebuild.
 2. Prove the result: diff it against `HEAD` for text you never touched.
 3. Write it with `git hash-object -w -- <file>`, and use that blob at step 4 of "Commit through a temporary index". The file the other session is still writing stays as it is.
 
