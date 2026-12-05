@@ -1,7 +1,6 @@
 {
   "cleanupPeriodDays": 3650,
   "syncClaudeAiPlugins": false,
-  "forceLoginMethod": "claudeai",
   "env": {
     "CLAUDE_CODE_DISABLE_FAST_MODE": "1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
@@ -174,6 +173,7 @@
       }
     }
   },
+  "forceLoginMethod": "claudeai",
   "outputStyle": "Terse",
   "sandbox": {
     "enabled": true,
