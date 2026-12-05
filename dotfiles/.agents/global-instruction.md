@@ -310,7 +310,7 @@ Omit annotations on locals, loop variables, and assignments when ty can infer fr
 
 ### Minimum Python version
 
-The minimum supported Python is the oldest release that upstream still maintains, listed on https://devguide.python.org/versions/. It is 3.11 until its end of life in October 2027, then 3.12. Not available on 3.11: multi-line f-string expressions (3.12+; split into concatenated strings), the `type` statement and type parameter lists (3.12+; use `TypeAlias` and `TypeVar`), and `@override` (3.12+; use `from typing_extensions import override`).
+The minimum supported Python is the oldest release that upstream still maintains, listed on https://devguide.python.org/versions/. It is 3.11 until its end of life in October 2027, then 3.12. Not available on 3.11: an f-string expression that spans lines, reuses the enclosing quote or holds a backslash (3.12+; split it into concatenated strings, or assign the value to a variable first), the `type` statement and type parameter lists (3.12+; use `TypeAlias` and `TypeVar`), and `@override` (3.12+; use `from typing_extensions import override`).
 
 ### YAML workflows
 
