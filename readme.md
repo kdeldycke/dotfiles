@@ -205,7 +205,7 @@ The Claude Platform cookie is a full login to the Console, and CodexBar keeps it
 
 - The Dock shows `Relaunch` for Finder only while you hold `Option`. `killall Finder` relaunches it without the menu.
 - No command keeps a VS Code extension disabled: `code --disable-extension` lasts for one window.
-- After a Secretive update, each switch to the Secretive app restarts SecretAgent until the app quits. Each restart fails the signatures that wait.
+- After a Secretive update, each switch to the Secretive app restarts SecretAgent until the app quits ([maxgoedjen/secretive#893](https://github.com/maxgoedjen/secretive/issues/893)). Each restart fails the signatures that wait.
 
 ### SSH
 
