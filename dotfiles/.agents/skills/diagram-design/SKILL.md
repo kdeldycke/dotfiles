@@ -131,4 +131,10 @@ Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It
 
 Open the page in an installed browser (`open -a Safari {page.html}`). Never publish it to a hosted service when the user keeps its canonical copy elsewhere.
 
-To export a page as a PDF, print it with headless Chromium at the width it was drawn for: `--print-to-pdf` with `--no-pdf-header-footer`, or the header prints the file's path, and an `@page` sized to that width with `print-color-adjust: exact`. In print, replace a CSS `mask-image` with plain gradients: Chromium exports a mask as a nested form that PDF viewers draw in tiles, with holes. Render the result with `qlmanage -t` to see it as Preview does.
+To export a page as a PDF, print it with headless Chromium at the width it was drawn for: `--print-to-pdf` with `--no-pdf-header-footer`, or the header prints the file's path, and an `@page` sized to that width with `print-color-adjust: exact`. Make the page tall enough for the diagram, and measure again when the diagram grows. Keep soft masks out of what prints, since PDF viewers draw them unevenly:
+
+- Replace a CSS `mask-image` with plain gradients: Chromium exports a mask as a nested form that PDF viewers draw in tiles, with holes.
+- Draw a line that passes under a shape in pieces, with a gap at the shape, never under an SVG `mask`: Quick Look's preview (macOS `27.2.1`) drops a masked line whole.
+- Draw a fade on a line as stacked strokes of one opacity each, never as an SVG gradient with `stop-opacity`, which the same preview draws wrong. Stroke `k`, from 0 to `n - 1`, starts `k/n` of the way along with opacity `1/(n - k)`, so the stack ramps evenly.
+
+`qlmanage -t` and a Core Graphics render drew both of those lines correctly, so neither proves a PDF. Search the PDF's bytes for `/SMask` to count the soft masks left, and ask the user to check the PDF in Quick Look.
