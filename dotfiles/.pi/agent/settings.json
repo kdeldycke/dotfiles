@@ -18,7 +18,7 @@
   "extensions": [
     "-builtin:llama.cpp"
   ],
-  "_extensionsRationale": "The built-in llama.cpp extension is off because no llama.cpp router runs here: the local models come from the nativ provider in models.json.",
+  "_extensionsRationale": "The built-in llama.cpp extension is off because no llama.cpp router runs here: the local models come from the omlx provider in models.json, which an oMLX server on 127.0.0.1:8000 serves.",
   "skills": [
     "!**/synced/*/built-in-browser/**",
     "!**/synced/*/chrome-browser/**",

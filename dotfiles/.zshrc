@@ -184,13 +184,11 @@ claude() {
     command claude --name "$(date +%m-%d@%H:%M) ${PWD/#$HOME/~}" "$@"
 }
 
-# Attach Pi to the local Nativ server, replicating what Nativ's "open in Pi"
-# GUI integration shells out to (see its open-pi.command). Nativ registers
-# itself as an OpenAI-compatible provider on http://127.0.0.1:8080/v1 in
-# ~/.pi/agent/models.json, so --provider is required: the model IDs there are
-# not unique enough to resolve on their own.
+# Attach Pi to the local oMLX server, the omlx provider of
+# ~/.pi/agent/models.json on http://127.0.0.1:8000/v1. --provider keeps the
+# model name from resolving to another provider that lists the same model.
 #
-# Like the GUI, this always runs from the dotfiles repo, so the agent's working
+# This always runs from the dotfiles repo, so the agent's working
 # tree is the machine's config itself and it can read and edit anything
 # permanent in place. That is about file access, not context loading: the
 # global ~/.pi/agent/AGENTS.md is already a symlink into this repo and loads
@@ -198,10 +196,10 @@ claude() {
 #
 # A function rather than an alias: the cd needs a subshell to keep it out of
 # the calling shell, and alias text is substituted ahead of the arguments, so
-# "pi-nativ --foo" would strand --foo after the subshell's closing paren.
-pi-nativ() {
+# "pi-local --foo" would strand --foo after the subshell's closing paren.
+pi-local() {
     (cd ~/code/dotfiles && \
-        command pi --provider nativ --model mlx-community/Qwen3.8-27B-4bit "$@")
+        command pi --provider omlx --model qwen3.6-35b-a3b-8bit "$@")
 }
 
 # Date-prefix and retitle documents (PDFs, images, screenshots) in the directory

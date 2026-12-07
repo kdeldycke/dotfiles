@@ -1,15 +1,15 @@
 {
   "providers" : {
-    "nativ" : {
+    "omlx" : {
       "api" : "openai-completions",
-      "apiKey" : "nativ",
-      "baseUrl" : "http://127.0.0.1:8080/v1",
+      "apiKey" : "!security find-generic-password -ws omlx",
+      "baseUrl" : "http://127.0.0.1:8000/v1",
       "compat" : {
+        "maxTokensField" : "max_tokens",
         "supportsDeveloperRole" : false,
-        "supportsFinishReason" : false,
         "supportsReasoningEffort" : false,
         "supportsUsageInStreaming" : true,
-        "thinkingFormat" : "qwen"
+        "thinkingFormat" : "qwen-chat-template"
       },
       "models" : [
         {
@@ -20,12 +20,13 @@
             "input" : 0,
             "output" : 0
           },
-          "id" : "mlx-community/Qwen3.8-27B-4bit",
+          "id" : "qwen3.6-35b-a3b-8bit",
           "input" : [
             "text",
             "image"
           ],
-          "name" : "Qwen3.8-27B-4bit",
+          "maxTokens" : 32768,
+          "name" : "Qwen3.6-35B-A3B-8bit",
           "reasoning" : true
         },
         {
@@ -36,12 +37,50 @@
             "input" : 0,
             "output" : 0
           },
-          "id" : "mlx-community/Qwen3.8-27B-OptiQ-4bit",
+          "id" : "qwen3.8-27b-8bit",
           "input" : [
             "text",
             "image"
           ],
-          "name" : "Qwen3.8-27B-OptiQ-4bit",
+          "maxTokens" : 32768,
+          "name" : "Qwen3.8-27B-8bit",
+          "reasoning" : true
+        },
+        {
+          "compat" : {
+            "supportsReasoningEffort" : true,
+            "thinkingFormat" : "openai"
+          },
+          "contextWindow" : 131072,
+          "cost" : {
+            "cacheRead" : 0,
+            "cacheWrite" : 0,
+            "input" : 0,
+            "output" : 0
+          },
+          "id" : "gpt-oss-120b",
+          "input" : [
+            "text"
+          ],
+          "maxTokens" : 32768,
+          "name" : "gpt-oss-120b",
+          "reasoning" : true
+        },
+        {
+          "contextWindow" : 65536,
+          "cost" : {
+            "cacheRead" : 0,
+            "cacheWrite" : 0,
+            "input" : 0,
+            "output" : 0
+          },
+          "id" : "qwen3.8-flash-next-4bit",
+          "input" : [
+            "text",
+            "image"
+          ],
+          "maxTokens" : 16384,
+          "name" : "Qwen3.8-Flash-Next-4bit",
           "reasoning" : true
         }
       ]
