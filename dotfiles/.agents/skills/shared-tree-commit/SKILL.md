@@ -29,6 +29,8 @@ The content of a blob cannot change after you write it, so an edit made later ca
 6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the user's rules for a signed commit.
 7. Move the branch as "Commit authorized, push not authorized" says. `git update-ref` refuses the move when the branch is no longer at `<old>`.
 
+`scripts/build_tree.py` runs steps 2, 4 and 5, and prints each blob for step 3, then the tree: `uv run --script <skill>/scripts/build_tree.py --repo <repo> --base <old> -- <paths>`. Add `--executable <path>` for a new script that you could not `chmod`, then run `git checkout-index --force -- <path>` after the commit.
+
 ## Interleaved edits in one file
 
 When one hunk holds edits of both sessions, build the blob from content you choose:
