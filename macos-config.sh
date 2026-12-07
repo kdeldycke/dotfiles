@@ -990,6 +990,18 @@ fi
 
 
 ###############################################################################
+# Stats                                                                       #
+###############################################################################
+
+# The network module pings 1.1.1.1 each second to test connectivity, and asks
+# ip.mac-stats.com for the public address. Behind a VPN, both measure the VPN's
+# path rather than this Mac's link, and the lookups tell a third party the exit
+# address. An empty host turns the check off. Stats reads these keys at launch.
+defaults write eu.exelban.Stats Network_ICMPHost -string ""
+defaults write eu.exelban.Stats Network_publicIP -bool false
+
+
+###############################################################################
 # Kill affected applications                                                  #
 ###############################################################################
 
