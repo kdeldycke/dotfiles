@@ -44,6 +44,8 @@ Do not read a skipped check as a passing one. The setup-guide issue carries the 
 
 The sync grafts rather than overwrites. A key the template does not define survives verbatim, a table present in both is merged so local sub-keys are kept, and an array gains its local-only items after the template's. Only a scalar the template also defines is overwritten, which is the point of an ongoing sync. Comments on a grafted node carry over; a comment beside a key the template owns does not, so record why a local entry exists somewhere the merge cannot reach.
 
+repomatic builds Sphinx docs only for a Python project: a repository without one declares a `[project]` table and `[tool.uv] package = false`, which keeps it unpackaged. Before such a change, diff `repomatic show-metadata` on a scratch clone with and without it, to see every gate it flips.
+
 ## Cooldown on every install
 
 **Every command that resolves a package from a live registry carries a cooldown, except where this section names otherwise.** A cooldown refuses any version published more recently than a fixed window, so a compromised release has to survive that window before it can enter a build. Most malicious releases (stolen publishing credentials, dependency confusion, account takeover) are [caught and pulled within days of publication](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns), which is what makes a window of days worth the delay it costs.
