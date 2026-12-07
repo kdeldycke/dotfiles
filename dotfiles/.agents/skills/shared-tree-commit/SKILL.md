@@ -117,4 +117,4 @@ A session can also commit work it did not write. An uncommitted strand in this c
 
 - To undo your own edits, reverse your hunks. `git checkout -- {path}` also drops the other session's edits to that file.
 - A pi session's edits survive as `edit` calls in its `~/.pi/agent/sessions/` transcript, to replay.
-- Never `git stash` to compare an older commit. The push removes your paths from the tree the other session reads. A `git status` after the pop can show its commit instead of your pop, which reads as lost work. Add a throwaway `git worktree` at the SHA, and run the tool with `uv run --project <worktree>`: your tree never changes.
+- Never `git stash` to compare an older commit. The push removes your paths from the tree the other session reads. A `git status` after the pop can show its commit instead of your pop, which reads as lost work. Add a throwaway `git worktree` at the SHA, and run the tool with `uv run --frozen --all-extras --all-groups --project <worktree>`: your tree never changes. Without the group flags, a tool from a dependency group, like `pytest`, is missing there.
