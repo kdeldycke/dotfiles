@@ -67,6 +67,8 @@ This invocation is the user's go-ahead to commit locally. Before the closing rep
 
 ## 5. Closing report
 
+Before you write the report, read the commit and push state of each repository from § 2 again. The user often commits or pushes the session's work by hand just before this call. Take every `Commit:` and `Push:` item from the output of `git -C {repo} status --short --branch` alone. A `Push:` item names the commits that `git -C {repo} log --oneline '@{upstream}..HEAD'` prints. A push from another clone leaves the `ahead` count stale: when the output shows `ahead` or no upstream, compare the SHA of `HEAD` with the one that `git -C {repo} ls-remote {remote} refs/heads/{branch}` prints. When they match, the branch is pushed.
+
 End with two short lists, a few words per item: **Done** first, then **Left to do**. Write "none" where a list is empty.
 
 Start each item with an ID, so the user can answer "yes to `T1`" or "drop `T3`". Number **Done** items `D1`, `D2`, … and **Left to do** items `T1`, `T2`, …, like `- T1 Decide + Commit: …`. The IDs restart at `1` on each invocation. Keep the whole report under about 15 lines.
