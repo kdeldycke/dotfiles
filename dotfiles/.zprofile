@@ -6,8 +6,8 @@
 # a non-interactive login shell: SwiftBar spawns each plugin as `$SHELL -l -c`,
 # which reads this file and skips .zshrc.
 
-# Do not let homebrew send stats to Google Analytics.
-# See: https://github.com/Homebrew/brew/blob/master/share/doc/homebrew/Analytics.md#opting-out
+# Do not let Homebrew send analytics.
+# See: https://docs.brew.sh/Analytics#opting-out
 export HOMEBREW_NO_ANALYTICS=1
 
 # Homebrew's PATH, prefix variables and completions. First, because the

@@ -366,13 +366,8 @@ stage_packages() {
         eval "$(/opt/homebrew/bin/brew shellenv)"
     fi
 
-    # Activate brew analytics in GitHub actions, to prevent overzealous maintainers for
-    # removing perfectly working packages on the pretense nobody uses them.
-    if (( ! ${+GITHUB_WORKFLOW} )); then
-        brew analytics on
-    else
-        brew analytics off
-    fi
+    # No Homebrew analytics, on any machine.
+    brew analytics off
 
     # Refresh our local copy of package index.
     brew update
