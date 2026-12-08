@@ -33,10 +33,11 @@ The loop commits and pushes on every iteration. Get the user's explicit go-ahead
 
 When an assertion fails and more than one theory explains it, do not fix the theory: add a measurement step and push again. Print the state the theories disagree about (`ls -la` the directory, run the raw command as each user, `cat` the config), read the numbers, then write the fix. Guessing costs a full runner round-trip per guess; measuring costs one round-trip total. Record each lesson as a comment beside the step that hit it, so retirement can route every one to its lasting home.
 
-Two shell traps recur in measurement steps:
+Three shell traps recur in measurement steps:
 
 - GitHub's default shell is `bash -e`: a step written to *capture* a failure dies at the failing command instead. Set `shell: bash {0}` on diagnostic steps, or suffix `|| true` on every command whose non-zero exit is the datum.
 - Steps run as root in container jobs. Behavior gated on privilege (escalation, ownership, per-user config) needs a created unprivileged user, with scripts handed over via `su <user> -s /bin/sh /path/script.sh` and `HOME` set explicitly inside the script.
+- On macOS, `log show` run from a script logs its own arguments, so a `--predicate` naming a text matches that entry too: drop the lines of the `log` process before a gate greps for the text.
 
 ## Runner facts that cost a round-trip each
 
