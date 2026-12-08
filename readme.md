@@ -68,6 +68,11 @@ The install procedure is decomposed into stages, executed in this order on a ful
 | `snapshot` | Record the versions of installed packages into `packages.toml`.                                    |
 | `config`   | Apply the whole `macos-config.sh`. Quits `Terminal.app` at the end, unless the run is in it.       |
 
+The `config` stage is going away: no machine is set up by `macos-config.sh`
+anymore. Each of its settings is moving to a record of
+[kdeldycke/inframac](https://github.com/kdeldycke/inframac), which is generic,
+documented and actively maintained.
+
 Each stage can be run on its own, or combined with others in the order given:
 
 ```shell-session

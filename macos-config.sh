@@ -9,6 +9,11 @@ if (( ${SURVEY:-0} )); then
     set +e
 fi
 
+# Going away: no machine is set up by this script anymore. New machines are
+# configured by inframac, which is generic, documented and actively
+# maintained. Record a new setting there, never here:
+# https://github.com/kdeldycke/inframac
+
 # This script calls the BSD tools of macOS with flags that only they know, like
 # `chmod -N`. The shell profile puts the uutils and GNU replacements first on
 # the PATH, which reject such flags or prompt where the BSD tools do not: put

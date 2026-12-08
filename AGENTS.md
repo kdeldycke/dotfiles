@@ -13,6 +13,7 @@ This file holds only the rules specific to this repository. The generic conventi
 ## macOS settings
 
 - **A setting that no script can apply goes in `readme.md`, *Post-installation*.** It records the value to set, so a later automation has its target. A behavior that no script or setting changes goes in *What no script or setting changes*.
+- **`macos-config.sh` is going away: no machine is set up by it.** New settings go to records of [kdeldycke/inframac](https://github.com/kdeldycke/inframac), which is generic, documented and actively maintained. Never extend the script.
 
 ## pi extensions
 
