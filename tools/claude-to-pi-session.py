@@ -10,7 +10,7 @@ Claude Code stores one session as JSONL under
 JSONL under `~/.pi/agent/sessions/--<cwd>--/<timestamp>_<session-id>.jsonl`,
 with a version 3 header and a tree of entries linked by `id`/`parentId`.
 
-The two formats disagree on six points this script resolves:
+The two formats disagree on eight points this script resolves:
 
 1. Claude Code writes one API response as several rows sharing a `message.id`,
    one row per content block, and it interleaves tool results between them. pi
@@ -27,21 +27,37 @@ The two formats disagree on six points this script resolves:
 4. These models' reasoning arrives encrypted: the thinking block carries an
    empty text field and only a signature blob, and Claude Code persists that
    verbatim (older transcripts keep readable thinking text, so the emptiness
-   is the API's, not the writer's). The block maps to pi's redacted-thinking
-   form: the turn shows a `[Reasoning redacted]` marker, and the signature
-   rides along for a same-model replay. That signature was minted for Claude
-   Code's context, so replaying it from pi's converted context may 400; a
-   block holding neither text nor signature is dropped.
+   is the API's, not the writer's). The block keeps that shape, which is the
+   one pi-ai stores for it, so pi replays the block as the API returned it.
+   The signature binds the block to Claude Code's prompt. For a model whose
+   catalogue entry sets `supportsMidConvoEffort`, pi asks the API to drop a
+   block whose prompt prefix differs (`block_binding`), so a resumed session
+   does not fail on it. A block holding neither text nor signature is
+   dropped. A response holding only thinking, which a cut stream leaves, is
+   marked aborted: pi shows it and does not replay it.
 5. Claude Code keeps internal rows (`attachment`, `system`, `cost-state`,
-   `bridge-session`, title and mode markers). They carry no conversation
-   content, so they are dropped and counted in the report. A transcript that
-   holds nothing else, like the one-row stub a Remote Control bridge leaves,
-   has no session to write.
+   `bridge-session`, title and mode markers). Except for the compact
+   boundaries of point 7, they carry no conversation content, so they are
+   dropped and counted in the report. A transcript that holds nothing else,
+   like the one-row stub a Remote Control bridge leaves, has no session to
+   write.
 6. Claude Code can write a row a second time, later in the file, with the same
    uuid and message and only new metadata (`promptId`, `slug`, `parentUuid`).
    The first copy is kept and the repeat is counted in the report. pi walks
    parent links from the leaf to the root, so two entries sharing an id close
    a loop that pi cannot load; every entry id is unique for that reason.
+7. Claude Code compacts a long session in place: a `compact_boundary` system
+   row, then a user row flagged `isCompactSummary` that holds the summary.
+   The boundary's `compactMetadata` lists the messages kept after it. Each
+   boundary becomes a pi `compaction` entry with that summary, and its
+   `firstKeptEntryId` names the first kept message. pi then sends the model
+   the context that Claude Code sent, not the whole history.
+8. Claude Code records a failed request, like a usage limit or a cut stream,
+   as an assistant row flagged `isApiErrorMessage`, under the model
+   `<synthetic>`. It becomes a pi assistant message with the `error` stop
+   reason, which pi shows and does not replay. It names the model of the
+   last real response, because pi restores the model of a session from its
+   last assistant message.
 
 With --all the script converts every transcript in `~/.claude/projects/`,
 except the sessions still in use: one that a running Claude Code process holds,
@@ -111,9 +127,8 @@ STOP_REASON_MAP = {
     "tool_use": "toolUse",
 }
 
-# Text of a thinking block whose reasoning arrived encrypted. Mirrors what
-# pi-ai stores for `redacted_thinking` events, so an imported session renders
-# like a native one.
+# Text that pi-ai stores for a `redacted_thinking` block, so an imported one
+# renders like a native one.
 REDACTED_THINKING_PLACEHOLDER = "[Reasoning redacted]"
 
 # Shapes the pi package takes under an install prefix.
@@ -193,11 +208,16 @@ def model_rates(provider: str, model_id: str) -> tuple[dict | None, bool]:
         payload = json.loads(catalog.read_text(encoding="UTF-8"))
     except (OSError, json.JSONDecodeError):
         return None, False
+    # The catalogue keys a model by `<type>:<id>`, like `chat:claude-opus-5-5`,
+    # so match on the `id` field.
     for api_models in payload.values():
-        model = api_models.get(model_id) if isinstance(api_models, dict) else None
-        cost = model.get("cost") if isinstance(model, dict) else None
-        if isinstance(cost, dict):
-            return cost, True
+        if not isinstance(api_models, dict):
+            continue
+        for model in api_models.values():
+            if isinstance(model, dict) and model.get("id") == model_id:
+                cost = model.get("cost")
+                if isinstance(cost, dict):
+                    return cost, True
     return None, True
 
 
@@ -276,6 +296,41 @@ def content_blocks(value) -> list[dict]:
                 "text": json.dumps(block, ensure_ascii=False),
             })
     return blocks
+
+
+def text_of(value) -> str:
+    """Return the text of Claude message content, one paragraph per block."""
+    if isinstance(value, str):
+        return value
+    return "\n\n".join(
+        str(block["text"])
+        for block in value or []
+        if isinstance(block, dict) and block.get("type") == "text" and block.get("text")
+    )
+
+
+def is_compact_boundary(row: dict) -> bool:
+    """Return whether a row marks the point where Claude Code compacted."""
+    return bool(
+        row.get("type") == "system" and row.get("subtype") == "compact_boundary"
+    )
+
+
+def compaction_summaries(rows: list[dict]) -> dict[str, dict]:
+    """Return the summary row of each compact boundary, keyed by its uuid.
+
+    Claude Code writes the summary as the first user row flagged
+    `isCompactSummary` after the boundary, with attachment rows in between.
+    """
+    summaries: dict[str, dict] = {}
+    boundary: str | None = None
+    for row in rows:
+        if is_compact_boundary(row):
+            boundary = row.get("uuid")
+        elif boundary and row.get("isCompactSummary"):
+            summaries[boundary] = row
+            boundary = None
+    return summaries
 
 
 def session_title(rows: list[dict], session_id: str | None) -> str | None:
@@ -429,9 +484,7 @@ class SessionWriter:
         self.parent_id: str | None = None
         self.used_ids: set[str] = set()
 
-    def _append(
-        self, entry_type: str, field: str, stamp: str, seed: str, value: dict | str
-    ) -> str:
+    def _append(self, entry_type: str, stamp: str, seed: str, fields: dict) -> str:
         """Append one entry after the current leaf and return its id."""
         new_id = entry_id(seed)
         attempt = 1
@@ -444,18 +497,45 @@ class SessionWriter:
             "id": new_id,
             "parentId": self.parent_id,
             "timestamp": stamp,
-            field: value,
+            **fields,
         })
         self.parent_id = new_id
         return new_id
 
     def append_message(self, stamp: str, seed: str, message: dict) -> str:
         """Append one `message` entry and return its id."""
-        return self._append("message", "message", stamp, seed, message)
+        return self._append("message", stamp, seed, {"message": message})
 
     def append_session_info(self, stamp: str, seed: str, name: str) -> str:
         """Append one `session_info` entry and return its id."""
-        return self._append("session_info", "name", stamp, seed, name)
+        return self._append("session_info", stamp, seed, {"name": name})
+
+    def append_compaction(
+        self,
+        stamp: str,
+        seed: str,
+        summary: str,
+        first_kept: str | None,
+        tokens_before: int,
+    ) -> str:
+        """Append one `compaction` entry and return its id.
+
+        A compaction that keeps no message names itself as its first kept
+        entry, as pi records it.
+        """
+        new_id = self._append(
+            "compaction",
+            stamp,
+            seed,
+            {
+                "summary": summary,
+                "firstKeptEntryId": first_kept,
+                "tokensBefore": tokens_before,
+            },
+        )
+        if first_kept is None:
+            self.entries[-1]["firstKeptEntryId"] = new_id
+        return new_id
 
 
 def convert(
@@ -470,6 +550,8 @@ def convert(
         "skipped": {},
         "dropped": 0,
         "duplicates": 0,
+        "compactions": 0,
+        "errors": 0,
         "tools": {},
         "rates_missing": [],
         "catalog_unreachable": False,
@@ -484,27 +566,31 @@ def convert(
 
     for row in rows:
         kind = row.get("type")
-        if kind not in ("user", "assistant"):
+        if kind not in ("user", "assistant") and not is_compact_boundary(row):
             report["skipped"][kind] = report["skipped"].get(kind, 0) + 1
 
-    # Conversation rows only. Claude Code marks injected context with `isMeta`.
+    # Conversation rows and compact boundaries. Claude Code marks injected
+    # context with `isMeta`.
     convo = [
         row
         for row in rows
-        if row.get("type") in ("user", "assistant")
-        and row.get("message")
-        and not row.get("isMeta")
+        if is_compact_boundary(row)
+        or (
+            row.get("type") in ("user", "assistant")
+            and row.get("message")
+            and not row.get("isMeta")
+        )
     ]
     # A row written again under its uuid with the same message is a repeat.
-    first_messages: dict[str, dict] = {}
+    first_messages: dict[str, dict | None] = {}
     unique = []
     for row in convo:
         uuid = row.get("uuid")
-        if uuid in first_messages and first_messages[uuid] == row["message"]:
+        if uuid in first_messages and first_messages[uuid] == row.get("message"):
             report["duplicates"] += 1
             continue
         if uuid and uuid not in first_messages:
-            first_messages[uuid] = row["message"]
+            first_messages[uuid] = row.get("message")
         unique.append(row)
     convo = unique
 
@@ -530,12 +616,30 @@ def convert(
 
     rates_cache: dict[str, dict | None] = {}
     group: dict | None = None
+    summaries = compaction_summaries(convo)
+    consumed = {row.get("uuid") for row in summaries.values()}
+    # The pi entry holding each Claude row, so a compaction can name the first
+    # message it keeps. A tool result maps to the response that called the
+    # tool, as a kept range must not open on a result without its call.
+    row_entries: dict[str, str] = {}
+    last_response: str | None = None
+    # Model of the last real response, which a failed request is filed under.
+    response_model = next(
+        (
+            row["message"]["model"]
+            for row in convo
+            if row["type"] == "assistant"
+            and not row.get("isApiErrorMessage")
+            and isinstance(row["message"].get("model"), str)
+        ),
+        "unknown",
+    )
 
     def emit_result(row: dict, result: dict, position: int) -> None:
         """Write one tool result entry."""
         name = tool_names.get(result.get("tool_use_id") or "", "unknown")
         report["tools"][name] = report["tools"].get(name, 0) + 1
-        writer.append_message(
+        result_id = writer.append_message(
             row["timestamp"],
             f"{row.get('uuid', 'row')}:result{position}",
             {
@@ -547,10 +651,11 @@ def convert(
                 "timestamp": parse_timestamp(row["timestamp"]),
             },
         )
+        row_entries[row.get("uuid") or ""] = last_response or result_id
 
     def flush_group() -> None:
         """Write the merged assistant message, then the results it produced."""
-        nonlocal group
+        nonlocal group, last_response, response_model
         if group is None:
             return
         content: list[dict] = []
@@ -559,28 +664,25 @@ def convert(
                 kind = block.get("type")
                 if kind == "text" and block.get("text"):
                     content.append({"type": "text", "text": block["text"]})
-                elif kind == "thinking":
-                    text = (block.get("thinking") or "").strip()
-                    if text:
-                        thinking: dict = {
-                            "type": "thinking",
-                            "thinking": block["thinking"],
-                        }
-                        if block.get("signature"):
-                            thinking["thinkingSignature"] = block["signature"]
-                        content.append(thinking)
-                    elif block.get("signature"):
-                        # The reasoning arrived encrypted: no text, only the
-                        # signature. Map to the block pi-ai stores for a
-                        # `redacted_thinking` event. The signature was minted
-                        # for Claude Code's context, so a same-model replay
-                        # from pi's converted context may 400.
-                        content.append({
-                            "type": "thinking",
-                            "thinking": REDACTED_THINKING_PLACEHOLDER,
-                            "redacted": True,
-                            "thinkingSignature": block["signature"],
-                        })
+                elif kind == "thinking" and (
+                    (block.get("thinking") or "").strip() or block.get("signature")
+                ):
+                    # Empty text with a signature is reasoning the API returned
+                    # encrypted. pi-ai stores such a block in this same shape.
+                    thinking: dict = {
+                        "type": "thinking",
+                        "thinking": block.get("thinking") or "",
+                    }
+                    if block.get("signature"):
+                        thinking["thinkingSignature"] = block["signature"]
+                    content.append(thinking)
+                elif kind == "redacted_thinking" and block.get("data"):
+                    content.append({
+                        "type": "thinking",
+                        "thinking": REDACTED_THINKING_PLACEHOLDER,
+                        "redacted": True,
+                        "thinkingSignature": block["data"],
+                    })
                 elif kind == "tool_use":
                     name = block.get("name", "unknown")
                     content.append({
@@ -612,6 +714,11 @@ def convert(
             ),
             None,
         )
+        stop = STOP_REASON_MAP.get(stop_reason or "", "stop")
+        if not any(block["type"] in ("text", "toolCall") for block in content):
+            # Only thinking: the stream stopped before the reply, as a cut
+            # connection leaves it. pi does not replay an aborted message.
+            stop = "aborted"
         message = {
             "role": "assistant",
             "content": content,
@@ -622,17 +729,80 @@ def convert(
             "usage": build_usage(
                 last["message"].get("usage") or {}, rates_cache[model_id]
             ),
-            "stopReason": STOP_REASON_MAP.get(stop_reason or "", "stop"),
+            "stopReason": stop,
             "timestamp": parse_timestamp(last["timestamp"]),
         }
         if last.get("effort"):
             message["providerThinkingLevel"] = last["effort"]
-        writer.append_message(last["timestamp"], f"{group['uuid']}:assistant", message)
+        last_response = writer.append_message(
+            last["timestamp"], f"{group['uuid']}:assistant", message
+        )
+        response_model = model_id
+        for member in group["members"]:
+            row_entries[member.get("uuid") or ""] = last_response
         for row, result, position in held:
             emit_result(row, result, position)
         group = None
 
+    def emit_error(row: dict) -> None:
+        """Write a failed request as an assistant message pi does not replay."""
+        row_entries[row.get("uuid") or ""] = writer.append_message(
+            row["timestamp"],
+            f"{row.get('uuid', 'row')}:error",
+            {
+                "role": "assistant",
+                "content": [],
+                "api": "anthropic-messages",
+                "provider": "anthropic",
+                "model": response_model,
+                "usage": build_usage({}, None),
+                "stopReason": "error",
+                "errorMessage": text_of(row["message"].get("content"))
+                or "Request failed",
+                "timestamp": parse_timestamp(row["timestamp"]),
+            },
+        )
+        report["errors"] += 1
+
+    def emit_compaction(row: dict) -> None:
+        """Write a compact boundary as a compaction that keeps what Claude kept."""
+        summary = summaries.get(row.get("uuid") or "")
+        if summary is None:
+            report["skipped"]["compact_boundary"] = (
+                report["skipped"].get("compact_boundary", 0) + 1
+            )
+            return
+        meta = row.get("compactMetadata") or {}
+        preserved = [(meta.get("preservedSegment") or {}).get("headUuid")]
+        preserved += (meta.get("preservedMessages") or {}).get("allUuids") or []
+        first_kept = next(
+            (
+                row_entries[uuid]
+                for uuid in preserved
+                if isinstance(uuid, str) and uuid in row_entries
+            ),
+            None,
+        )
+        writer.append_compaction(
+            row["timestamp"],
+            f"{row.get('uuid')}:compaction",
+            text_of(summary["message"].get("content")),
+            first_kept,
+            meta.get("preTokens") or 0,
+        )
+        report["compactions"] += 1
+
     for row in convo:
+        if is_compact_boundary(row):
+            flush_group()
+            emit_compaction(row)
+            continue
+        if row.get("isApiErrorMessage"):
+            flush_group()
+            emit_error(row)
+            continue
+        if row.get("isCompactSummary") and row.get("uuid") in consumed:
+            continue
         if row["type"] == "assistant":
             message_id = row["message"].get("id")
             if group is not None and group["message_id"] != message_id:
@@ -669,7 +839,7 @@ def convert(
         if not results:
             blocks = content_blocks(row["message"].get("content"))
             if blocks:
-                writer.append_message(
+                row_entries[row.get("uuid") or ""] = writer.append_message(
                     row["timestamp"],
                     f"{row.get('uuid', 'row')}:user",
                     {
@@ -804,6 +974,8 @@ def print_report(entries: list[dict], report: dict) -> None:
     print(f"  tool results: {report['tools']}")
     print(f"  dropped rows: {report['dropped']} (no content pi can render)")
     print(f"  repeated rows: {report['duplicates']} (kept once)")
+    print(f"  compactions: {report['compactions']} (the model sees the last one)")
+    print(f"  failed requests: {report['errors']} (shown, not replayed)")
     print(f"  skipped row types: {report['skipped']}")
     if report["catalog_unreachable"]:
         print("  cost: not computed (pi-ai catalogue unreachable)")
