@@ -75,7 +75,7 @@ ${env_var.CC_FLAGS}\
 $claude_context\
 ${env_var.PI_CTXWINDOW}\
 $claude_cost\
-${env_var.PI_FREE}\
+${env_var.PI_LOCAL}\
 ${env_var.PI_SUB}"""
 
 [palettes.gruvbox_dark]
@@ -281,15 +281,16 @@ format = '[$env_value ](bold red bg:color_bg1)'
 variable = "PI_CTXWINDOW"
 format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg3)'
 
-# The pi extension `.pi/agent/extensions/starship-row.ts` sets this when the model's four per-million-token
-# prices are all zero: the local `omlx` models, and the `:free` OpenRouter tiers. Such a session can only ever
-# render `$0.00`, so the extension drops the `cost` key from the payload, which hides starship's
-# `claude_cost` block, and puts this marker in that slot. `claude_cost` carries the leading pad, so both
-# states want the same left edge: none here, since `claude_context` and `PI_CTXWINDOW` each end on a trailing
-# pad. The glyph is `md-cash_remove` (󱉢), whose ink spans 0 to 814 units on the 600-unit advance of the
-# Terminal profile's non-Mono face, and the pad after the word takes that overflow.
-[env_var.PI_FREE]
-variable = "PI_FREE"
+# The pi extension `.pi/agent/extensions/starship-row.ts` sets this when the model's `baseUrl` names this
+# machine, the `omlx` server answering on `127.0.0.1:8000` today. Such a model bills nothing, so the
+# extension also drops the `cost` key from the payload, which hides starship's `claude_cost` block, and
+# puts this marker in that slot: the turn costs the GPU here, and the fan is the price. `claude_cost`
+# carries the leading pad, so both states want the same left edge: none here, since `claude_context` and
+# `PI_CTXWINDOW` each end on a trailing pad. The `🔥` is the only pictograph in the row that is not a
+# Nerd Font glyph in the text colour: emoji carry their own colour, and take two cells in the Terminal
+# profile's face, which the row's width clamp counts as any other grapheme.
+[env_var.PI_LOCAL]
+variable = "PI_LOCAL"
 format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg3)'
 
 # Marks a cost as covered by a subscription rather than billed per token. It pads on the

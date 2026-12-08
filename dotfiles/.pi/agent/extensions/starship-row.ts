@@ -31,8 +31,9 @@
  * `claude_context` cannot say: its gauge reads empty there, which reads as zero rather than as
  * unknown. The cumulative token counts and the cache hit rate pi's footer printed are gone from
  * the row: the cost already prices the session, and the counts only restated that price in
- * tokens. A model that cannot bill, the local `omlx` models among them, loses the price segment too and
- * shows the no-cost marker in its slot: see `modelCostsNothing`.
+ * tokens. A model that cannot bill, the local `omlx` models among them, loses the price segment too:
+ * see `modelCostsNothing`. A model served from this machine takes the vacated slot and names the heat it
+ * costs instead: see `modelRunsLocally`.
  *
  * ## What it cannot keep
  *
@@ -318,11 +319,36 @@ function nextFit(ctx: ExtensionContext, fit: Fit, overflow: number): Fit | undef
 	return { ...fit, sessionWidth: width >= SESSION_MIN_WIDTH ? width : 0 };
 }
 
-/** The no-cost marker that takes the price slot: `md-cash_remove`, a banknote with a minus. */
-const FREE_MODEL = "󱉢 free";
+/** The marker for a model served from this machine: `🔥` warns that inference spins the GPU here. */
+const LOCAL_MODEL = "🔥 local";
+
+/** Host names that mean the inference server shares this machine. */
+const LOOPBACK_HOSTS = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"]);
 
 /**
- * Whether the model can bill the session nothing: all four per-million-token prices are zero.
+ * Whether inference runs on this machine, read from the host of the model's `baseUrl`.
+ *
+ * The `omlx` provider answers on `http://127.0.0.1:8000/v1`, so the token price says nothing about what
+ * the turn costs: the work lands on this Mac's GPU, and the fan is the price. Tested on the host rather
+ * than on `modelCostsNothing`, because a `:free` OpenRouter tier costs the machine nothing to run.
+ */
+function modelRunsLocally(ctx: ExtensionContext): boolean {
+	const base = ctx.model?.baseUrl;
+	if (!base) return false;
+	let host: string;
+	try {
+		host = new URL(base).hostname.toLowerCase();
+	} catch {
+		// A `baseUrl` that will not parse, like a socket path: the host is unknown, so claim nothing.
+		return false;
+	}
+	if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+	return LOOPBACK_HOSTS.has(host) || host.startsWith("127.") || host === "::1" || host === "::";
+}
+
+/**
+ * Whether the model can bill the session nothing: every per-million-token price it carries is zero, image
+ * output included.
  *
  * The local `omlx` models answer this way, and so do the `:free` tiers OpenRouter lists. A model that
  * cannot bill holds the price at `$0.00` for the whole session, so the row drops the segment rather than
@@ -330,11 +356,15 @@ const FREE_MODEL = "󱉢 free";
  * which starship's `claude_cost` module hides itself. Starship keeps a true zero, since a billed model
  * also costs nothing before its first response, and pi's own footer skips its price the same way when
  * the running cost is nil and no subscription covers it.
+ *
+ * `imageOutput` joins the test because 47 models in pi's catalog price token work at nothing and image
+ * output at a nonzero rate. `cost.tiers` needs no term: no catalog model carries tiers on four zero base
+ * prices, so the base prices already decide that case.
  */
 function modelCostsNothing(ctx: ExtensionContext): boolean {
 	const cost = ctx.model?.cost;
 	if (!cost) return false;
-	return cost.input + cost.output + cost.cacheRead + cost.cacheWrite === 0;
+	return cost.input + cost.output + cost.cacheRead + cost.cacheWrite + (cost.imageOutput ?? 0) === 0;
 }
 
 /**
@@ -372,7 +402,7 @@ function buildPayload(ctx: ExtensionContext, fit: Fit): Record<string, unknown> 
 		},
 		// No `cost` object for a model that cannot bill: the `pi` profile renders the module by direct
 		// interpolation, and starship keeps a cost it reads as zero but drops the module when the key
-		// is absent. `FREE_MODEL` marks the model in the vacated slot.
+		// is absent. A local model marks its slot with `LOCAL_MODEL` instead.
 		...(modelCostsNothing(ctx) ? {} : {
 			cost: {
 				total_cost_usd: totals.cost.total,
@@ -398,8 +428,9 @@ function buildEnvironment(ctx: ExtensionContext): Record<string, string> {
 		environment.PI_CTXWINDOW = "?";
 	}
 
-	// The price slot stands empty for a model that cannot bill, so say what the model is instead.
-	if (modelCostsNothing(ctx)) environment.PI_FREE = FREE_MODEL;
+	// The price slot stands empty because the model cannot bill, so name what it costs instead: the GPU
+	// in this machine, at the far right, in both states.
+	if (modelRunsLocally(ctx)) environment.PI_LOCAL = LOCAL_MODEL;
 
 	if (ctx.model?.provider === "kimi-coding") environment.PI_SUB = "(sub)";
 
