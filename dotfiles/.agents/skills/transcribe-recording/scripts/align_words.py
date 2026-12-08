@@ -1,9 +1,14 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mlx-audio==0.6.9"]
+# ///
 """Give a time to each word of a run that has none, with the Qwen3 forced aligner.
 
-Run this file with the Python that Nativ bundles, outside the Bash sandbox. Canary,
-Cohere, Granite and Qwen3-ASR give times per block only: once aligned, such a run can
-be the pivot of `wordvote.py`. The script adds `words` to the run JSON, in place unless
-`--out` names another file. Give it the WAV that the run was made from.
+Run it with `uv run --script`, outside the Bash sandbox. Canary, Cohere, Granite and
+Qwen3-ASR give times per block only: once aligned, such a run can be the pivot of
+`wordvote.py`. The script adds `words` to the run JSON, in place unless `--out` names
+another file. Give it the WAV that the run was made from.
 
 The aligner takes at most 5 minutes of audio per call, so each segment of the run is
 aligned on its own stretch of audio. It drops punctuation and hyphens and keeps one

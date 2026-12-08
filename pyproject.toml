@@ -223,14 +223,13 @@ default.extend-ignore-identifiers-re = [
   #     ╰╴                                     ━━━
   # The prefix of "mis-parses". typos checks each side of a hyphen alone.
   "^mis$",
-  # error: `nativ` should be `native`
-  #   ╭▸ ./dotfiles/.pi/agent/models.json:3:6
+  # error: `Nativ` should be `Native`
+  #   ╭▸ ./dotfiles/.agents/skills/transcribe-recording/references/benchmark.md:3:65
   #   │
-  # 3 │     "nativ" : {
-  #   ╰╴     ━━━━━
-  # Nativ is the name of the local model server. It is also the provider key
-  # in the pi config and part of the `pi-nativ` function in `.zshrc`, where a
-  # correction breaks the lookup.
+  # 3 │ Measured on an M1 Pro with 32 GiB, with the speech runtime that Nativ `0.4.0` bundles…
+  #   ╰╴                                                                ━━━━━
+  # Nativ is the name of a local model app. The benchmark of the
+  # transcribe-recording skill names it as the runtime of its measurements.
   "^[Nn]ativ$",
   # error: `Pn` should be `On`
   #     ╭▸ ./dotfiles/.zshrc:260:31
@@ -289,8 +288,7 @@ type.svg.check-file = false
 
 [tool.ty]
 # The scripts of the transcribe-recording skill and of tools/ import packages
-# that their PEP 723 block or the Python of Nativ provides, and that CI does not
-# install.
+# that their PEP 723 block provides, and that CI does not install.
 analysis.allowed-unresolved-imports = [
     "extract_msg",
     "Foundation",

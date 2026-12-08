@@ -1,9 +1,14 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mlx-audio==0.6.9"]
+# ///
 """Find speaker turns with NVIDIA's Nemotron 3 diarizer, the fallback for MOSS.
 
-Run this file with the Python that Nativ bundles, outside the Bash sandbox. Nemotron
-runs at about 380 times real time but has 8 speaker slots: over a long recording with
-more voices it mixes people. Use it on one window of about 10 minutes, where MOSS gave
-no speaker labels, and give the window's start as `--offset`.
+Run it with `uv run --script`, outside the Bash sandbox. Nemotron runs at about 380
+times real time but has 8 speaker slots: over a long recording with more voices it
+mixes people. Use it on one window of about 10 minutes, where MOSS gave no speaker
+labels, and give the window's start as `--offset`.
 """
 
 from __future__ import annotations

@@ -1,10 +1,13 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mlx-audio==0.6.9"]
+# ///
 """Transcribe a whole recording with one speech model and save its timed segments.
 
-Run this file with the Python that Nativ bundles, outside the Bash sandbox: only that
-interpreter holds mlx-audio and the model loaders, and MLX needs the GPU.
+Run it with `uv run --script`, outside the Bash sandbox: MLX needs the GPU.
 
-    MLX_PYTHON=/Applications/Nativ.app/Contents/Frameworks/NativServerKit.framework/Versions/A/Resources/mlx-vlm-server/python/bin/python3.12
-    HF_HUB_OFFLINE=1 "$MLX_PYTHON" run_model.py --family whisper \\
+    HF_HUB_OFFLINE=1 uv run --script run_model.py --family whisper \\
         --model mlx-community/whisper-large-v3-asr-fp16 --audio audio.wav \\
         --dictionary dictionary.tsv --name whisper_large_v3 --out runs
 

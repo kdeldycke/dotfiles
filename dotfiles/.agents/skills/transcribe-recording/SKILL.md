@@ -1,7 +1,7 @@
 ---
 name: transcribe-recording
 description: Transcribe a recording of speech, like a meeting, a call, a podcast or an interview, on this Mac with local open-weight models, in French or English. A word-by-word vote of five models gives the text, pyannote gives the speaker turns, and a table lists the doubtful words. The video of a Teams call can also give the names. Use it for a recording that must stay on this machine.
-compatibility: 'Designed for Claude Code on an Apple Silicon Mac with Nativ, whose bundled Python holds the mlx-audio runtime, and with ffmpeg and uv. Recommended model: Opus.'
+compatibility: 'Designed for Claude Code on an Apple Silicon Mac with ffmpeg and uv. Recommended model: Opus.'
 argument-hint: '[recording file] [folder of related documents]'
 ---
 
@@ -44,14 +44,13 @@ To add a language, add its entry to `scripts/languages.py` and its page to `refe
 
 ## Set up
 
-| Placeholder      | Value                                                                                                                            |
-| :--------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `{nativ python}` | `/Applications/Nativ.app/Contents/Frameworks/NativServerKit.framework/Versions/A/Resources/mlx-vlm-server/python/bin/python3.12` |
-| `{skill}`        | The base directory of this skill.                                                                                                |
-| `{work}`         | A folder in the session scratchpad, like `{scratchpad}/transcription`.                                                           |
+| Placeholder | Value                                                                  |
+| :---------- | :--------------------------------------------------------------------- |
+| `{skill}`   | The base directory of this skill.                                      |
+| `{work}`    | A folder in the session scratchpad, like `{scratchpad}/transcription`. |
 
-- A script with a `uv` shebang runs with `uv run --script`. A script without one imports mlx-audio and runs with `{nativ python}`.
-- Run each `{nativ python}` command with the Bash sandbox off: MLX fails inside it with `No Metal device available`, and the Hugging Face cache (`~/.cache/huggingface/hub`) is not writable there.
+- Every script runs with `uv run --script`. The ones that import mlx-audio pin it at `0.6.9`.
+- Run each script that imports mlx-audio with the Bash sandbox off: MLX fails inside it with `No Metal device available`, and the Hugging Face cache (`~/.cache/huggingface/hub`) is not writable there.
 - `ffmpeg` and `ffprobe` must be on the path.
 
 The models:
@@ -66,15 +65,15 @@ The models:
 
 Three helpers: `mlx-community/Qwen3-ForcedAligner-0.6B-bf16` for `align_words.py`, `mlx-community/Nemotron-3-Diarization` for `diarize.py`, and `mlx-community/silero-vad` for `run_model.py --vad`. `run_model.py` also keeps the `granite_nar` and `qwen3` families, which scored lower, for a new test.
 
-The speaker turns come from `pyannote/speaker-diarization-community-1`, through `diarize_pyannote.py` and its own PyTorch environment. The model is gated: accept its conditions on its Hugging Face page, then run `hf auth login` once. The token that Nativ keeps in the Keychain does not reach it.
+The speaker turns come from `pyannote/speaker-diarization-community-1`, through `diarize_pyannote.py` and its own PyTorch environment. The model is gated: accept its conditions on its Hugging Face page, then run `uvx --from huggingface_hub hf auth login` once.
 
 Download what the cache lacks:
 
 ```shell-session
-$ {nativ python} {skill}/scripts/download_models.py {repository} {repository}
+$ uv run --script {skill}/scripts/download_models.py {repository} {repository}
 ```
 
-Cohere Transcribe is gated: accept its licence on Hugging Face first. The token is in Nativ (in the Keychain), not in the shell, so the script then asks Nativ's server to download the weights: Nativ must be open. Quit Nativ before the long runs, because its server can keep a model in memory.
+Cohere Transcribe is gated: accept its licence on Hugging Face, and log in as for pyannote, before the download.
 
 ## 1. Check the recording
 
@@ -106,7 +105,7 @@ Without related documents, write the dictionary from what is known: the names of
 Run one model at a time: two large models at once push a 32 GiB Mac into swap. Keep the run names of the table, because the later steps use them.
 
 ```shell-session
-$ HF_HUB_OFFLINE=1 {nativ python} {skill}/scripts/run_model.py --family whisper --model mlx-community/whisper-large-v3-asr-fp16 --name whisper_large_v3 --audio {work}/audio.wav --language {code} --dictionary {work}/dictionary/dictionary.tsv --context '{one sentence about the recording}' --out {work}/runs
+$ HF_HUB_OFFLINE=1 uv run --script {skill}/scripts/run_model.py --family whisper --model mlx-community/whisper-large-v3-asr-fp16 --name whisper_large_v3 --audio {work}/audio.wav --language {code} --dictionary {work}/dictionary/dictionary.tsv --context '{one sentence about the recording}' --out {work}/runs
 ```
 
 For the other models, change `--family`, `--model` and `--name`. Give `--dictionary` to MOSS too: the other families take no hints. The times on an M1 Pro, for one hour of speech: Whisper 14 minutes, MOSS 9, Canary 5, Cohere 2, Parakeet 2.
@@ -128,13 +127,13 @@ Without a Hugging Face token, fall back to the turns of MOSS. Their tags restart
 
 ```shell-session
 $ ffmpeg -ss {start} -to {end} -i {work}/audio.wav {work}/turns/{window}.wav
-$ HF_HUB_OFFLINE=1 {nativ python} {skill}/scripts/run_model.py --family moss --model OpenMOSS-Team/MOSS-Transcribe-Diarize --name moss_{window} --audio {work}/turns/{window}.wav --language {code} --no-hints --offset {start} --tag {window} --out {work}/turns
+$ HF_HUB_OFFLINE=1 uv run --script {skill}/scripts/run_model.py --family moss --model OpenMOSS-Team/MOSS-Transcribe-Diarize --name moss_{window} --audio {work}/turns/{window}.wav --language {code} --no-hints --offset {start} --tag {window} --out {work}/turns
 ```
 
 When the rerun has no labels either, find the turns with Nemotron. It has 8 speaker slots and mixes people over a long stretch, so use it on one window only:
 
 ```shell-session
-$ {nativ python} {skill}/scripts/diarize.py --audio {work}/turns/{window}.wav --offset {start} --tag {window} --out {work}/turns/{window}_nemotron.json
+$ uv run --script {skill}/scripts/diarize.py --audio {work}/turns/{window}.wav --offset {start} --tag {window} --out {work}/turns/{window}_nemotron.json
 ```
 
 ## 5. Check the agreement
@@ -162,7 +161,7 @@ The pivot gives the time line and the written form. Where most models agree with
 
 - `replacements.json` maps a frequent misspelling, in lowercase, to its written form, like `{"curry": "Curie"}`. Find such words in the doubtful words of a first build, then vote again.
 - `--voters ''` keeps the pivot alone, with no doubtful words.
-- A pivot needs word times. Whisper and Parakeet have them. For another model, add them first with `{nativ python} {skill}/scripts/align_words.py --run {run JSON} --audio {work}/audio.wav --language {code}`.
+- A pivot needs word times. Whisper and Parakeet have them. For another model, add them first with `uv run --script {skill}/scripts/align_words.py --run {run JSON} --audio {work}/audio.wav --language {code}`.
 - Before the vote, the script normalizes the words of each model as the page of the language says: it spells numbers out, splits words at apostrophes and leaves out hesitations.
 
 ## 7. Read the cues of the source
@@ -235,7 +234,7 @@ A restart of the Mac empties the scratchpad, with the corrected drafts in it. As
 To test a new model without a run on the whole recording, run it on the WAV clips, with one run folder per clip. Run the current models on the clips too, to compare like with like. Without runs on the whole recording, `prepare` cuts the clips only, and `draft` writes the drafts from the clip runs:
 
 ```shell-session
-$ HF_HUB_OFFLINE=1 {nativ python} {skill}/scripts/run_model.py --family {family} --model {repository} --name {run name} --audio {work}/review/{clip}.wav --language {code} --out {work}/review/clip_runs/{clip}
+$ HF_HUB_OFFLINE=1 uv run --script {skill}/scripts/run_model.py --family {family} --model {repository} --name {run name} --audio {work}/review/{clip}.wav --language {code} --out {work}/review/clip_runs/{clip}
 $ uv run --script {skill}/scripts/review.py draft --runs {work}/review/clip_runs --language {code} --samples-dir {work}/review --pivot parakeet_v3 --voters canary_1b_v2,cohere_transcribe,moss
 $ uv run --script {skill}/scripts/review.py clips --runs {work}/review/clip_runs --language {code} --samples-dir {work}/review --group canary_1b_v2,cohere_transcribe,parakeet_v3,moss
 ```
@@ -244,14 +243,13 @@ Each model hears the same 2 minutes without the audio around them, so the rates 
 
 ## Traps
 
-Runs with Nativ `0.4.0` (mlx-audio `0.5.8`) found these traps. A reading of the source of Nativ `0.4.5` (mlx-audio `0.6.4`) confirms the traps of the `strict=False` loader, the snapshot path, MOSS, the Qwen3-ASR token budget, Cohere's `vad=True`, Voxtral and pyannote. The other traps need a run, and still date from `0.4.0`: the early stop of 20-minute Qwen3-ASR chunks, the Silero buffer limit, VibeVoice-ASR, the Whisper apostrophe and the Nativ blobs. Check them again after a Nativ update.
+Runs with mlx-audio `0.5.8` found these traps. A reading of the source of mlx-audio `0.6.4` confirms the traps of the `strict=False` loader, the snapshot path, MOSS, the Qwen3-ASR token budget, Cohere's `vad=True`, Voxtral and pyannote. The other traps need a run, and still date from `0.5.8`: the early stop of 20-minute Qwen3-ASR chunks, the Silero buffer limit, VibeVoice-ASR and the Whisper apostrophe. Check them again after an mlx-audio update.
 
 - A model whose tensor names do not match the loader loads without an error and writes garbage, because the loader loads with `strict=False` by default. `run_model.py` tries `strict=True` first. Read the first lines of output. The `mlx-community` conversion of Cohere Transcribe is for another library: use the `CohereLabs` weights.
 - Load a model by its repository name, never by a snapshot path: the loader can read the snapshot hash as the model type.
 - MOSS: the `hotwords` argument drops the speaker labels, so `run_model.py` appends the hints to the default prompt. The bundled parser also writes `[S01]` into the text, which the script removes.
 - Qwen3-ASR: `max_tokens` bounds the whole file, and chunks of 20 minutes stop early. `run_model.py` uses 5-minute chunks and about 500 tokens per minute.
 - Silero exceeds a Metal buffer limit on a whole recording, so `run_model.py --vad` runs it on 5-minute pieces. Cohere's own `vad=True` path fails on an `mx.array`.
-- Voxtral Mini 3B needs PyTorch, which the bundle lacks; Voxtral Realtime runs in it. VibeVoice-ASR 9B returned no text for a 10-minute window, but works on 2-minute clips.
+- Voxtral Mini 3B needs PyTorch, which mlx-audio does not install; Voxtral Realtime runs without it. VibeVoice-ASR 9B returned no text for a 10-minute window, but works on 2-minute clips.
 - Whisper can split a word at its apostrophe into two pieces, the second without a leading space: `wordvote.py` joins such a piece to the word before it.
-- pyannote runs in PyTorch, which Nativ's Python lacks: `diarize_pyannote.py` brings its own environment through `uv`.
-- A model deleted in Nativ can leave its weights in `~/.cache/huggingface/hub/blobs/`. A file there whose `.refs` sidecar lists no existing path is an orphan: move it and its sidecar to the Trash.
+- pyannote runs in PyTorch, so `diarize_pyannote.py` has an environment of its own, apart from the mlx-audio scripts.
