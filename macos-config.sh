@@ -217,19 +217,32 @@ EOF
 # replayed here.
 
 
-# mpm.app in the menu bar: inframac places the other icons. macOS 27 keeps their
-# order in the group container of its menu bar agent, one number per icon: the
-# distance from the right edge of the screen. The app's one item is named by its
-# bundle identifier, so the key holds no version. The folder is absent before
-# macOS 27, as on the CI runners. An entry outlives the app that wrote it, and
-# removing one needs a full rewrite: `defaults` has no nested-key delete, so
-# `-dict-delete {key}` answers `Error: Unexpected argument {key}; leaving
-# defaults unchanged.` Write the dictionary back with `-dict`, or `defaults
-# export` the domain, edit the plist, and `defaults import` it again.
+# mpm.app in the menu bar: the other icons are system modules and apps. macOS 27
+# keeps their order in the group container of its menu bar agent, one number per
+# icon: the distance from the right edge of the screen. The app's one item is
+# named by its bundle identifier, so the key holds no version, and a
+# Command-drag of the icon rewrites that key. Reordering any icon in the bar
+# shifts every other number, so read the value back from the live plist rather
+# than trusting the literal below: `tools/audit_defaults.py --menubar` covers
+# `com.apple.controlcenter` and the menu extras, not this container, so it
+# reports no conflict here either way. The folder is absent before macOS 27, as
+# on the CI runners. An entry outlives the app that wrote it, and `defaults` has
+# no nested-key delete: `-dict-delete {key}` answers `Error: Unexpected argument
+# {key}; leaving defaults unchanged.`
+#
+# Rewrite the domain only through `-dict-add {key} -float {value}`, as below.
+# `defaults write {key} -dict` writes every value back as a *string*, which
+# strands each icon, and `defaults export` of this domain can return a short
+# view of the dictionary while the file holds more entries, so importing that
+# view back drops the missing icons. Edit the plist file with `plistlib` and
+# `defaults import` it, and keep the values floats.
 menu_bar_prefs="${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar"
 if [[ -d "${menu_bar_prefs:h}" ]] && [[ -d /Applications/mpm.app ]]; then
-    defaults write "${menu_bar_prefs}" TrailingItemPreferredPositions \
-        -dict-add "status:com.deldycke.mpm::Item-0" -float 457
+    # The domain is a literal path here, not ${menu_bar_prefs}: tools read the
+    # target of the `defaults write` to find the plist, and a variable hides it.
+    defaults write "${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar" \
+        TrailingItemPreferredPositions \
+        -dict-add "status:com.deldycke.mpm::Item-0" -float 379
 fi
 
 # Autohide dock and menubar.
