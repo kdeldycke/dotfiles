@@ -748,3 +748,5 @@ In plain GFM, where MyST's `(my-anchor)=` is unavailable, the explicit anchor fo
 GitHub renders an alert (`> [!NOTE]`, `> [!WARNING]`) only at the top level: nested in `<details>`, a list item or a blockquote, it shows its marker as plain text. There, write an emoji-labelled quote instead, like `> ⚠️ **Warning**: …`.
 
 Give each step of a plan, a roadmap or a to-do list a checkbox: `- [ ]` open, `- [x]` done, and `1. [ ]` for steps that run in order. A parent step stays open until each of its sub-steps is ticked. While a session works through such a file, update it after each exchange that finishes, splits or changes a step: tick the box, add a box for a step found on the way, and rewrite a step done another way to say what was done. Put no date next to a tick: git records when.
+
+A plan kept for a later session goes into a Markdown file at the repository root, with every detail that session needs. Write it there as soon as I ask, even in plan mode, and call no further ExitPlanMode: its dialog asks to start the work (Claude Code `2.1.331`).
