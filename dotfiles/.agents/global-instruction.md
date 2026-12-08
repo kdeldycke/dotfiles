@@ -750,4 +750,6 @@ GitHub renders an alert (`> [!NOTE]`, `> [!WARNING]`) only at the top level: nes
 
 Give each step of a plan, a roadmap or a to-do list a checkbox: `- [ ]` open, `- [x]` done, and `1. [ ]` for steps that run in order. A parent step stays open until each of its sub-steps is ticked. While a session works through such a file, update it after each exchange that finishes, splits or changes a step: tick the box, add a box for a step found on the way, and rewrite a step done another way to say what was done. Put no date next to a tick: git records when.
 
+A to-do list in an answer keeps these checkboxes and takes the format of the `wrapup-session` closing report. List finished items under *Done* as `- [x] D1 …`, then open items under *Left to do* as `- [ ] T1 Decide + Commit: …`, in the order they run. Open each item with its ID and one action label: `Decide + Commit:`, `Implement + Commit:`, `Commit:`, `Push:` or `Report:`.
+
 A plan kept for a later session goes into a Markdown file at the repository root, with every detail that session needs. Write it there as soon as I ask, even in plan mode, and call no further ExitPlanMode: its dialog asks to start the work (Claude Code `2.1.331`).

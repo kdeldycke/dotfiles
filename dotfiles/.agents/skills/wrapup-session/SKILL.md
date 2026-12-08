@@ -10,7 +10,7 @@ This is the last turn of the session: the harness may quit as soon as it settles
 
 ## 1. Repeat invocation
 
-Check the conversation for a closing report from an earlier invocation of this skill: the numbered, labelled to-do list (`T1 Decide + Commit:` …, `T2 Push:` …) is its signature. The user may refer to its items by ID. If one is there, this is a repeat call, and the session must end clean this time instead of deferring again.
+Check the conversation for an earlier invocation of this skill and the closing report that ended it. Other answers can hold a to-do list in the same format (`- [ ] T1 Decide + Commit:` …), so only a report that closed an earlier invocation counts. The user may refer to its items by ID. If one is there, this is a repeat call, and the session must end clean this time instead of deferring again.
 
 On a repeat call, do not re-list the leftovers. Finish them:
 
@@ -71,7 +71,7 @@ Before you write the report, read the commit and push state of each repository f
 
 End with two short lists, a few words per item: **Done** first, then **Left to do**. Write "none" where a list is empty.
 
-Start each item with an ID, so the user can answer "yes to `T1`" or "drop `T3`". Number **Done** items `D1`, `D2`, … and **Left to do** items `T1`, `T2`, …, like `- T1 Decide + Commit: …`. The IDs restart at `1` on each invocation. Keep the whole report under about 15 lines.
+Start each item with a checkbox and an ID, so the user can answer "yes to `T1`" or "drop `T3`". Number **Done** items `D1`, `D2`, … after a ticked box, and **Left to do** items `T1`, `T2`, … after an open one. The items read `- [x] D1 …` and `- [ ] T1 Decide + Commit: …`. The IDs restart at `1` on each invocation. Keep the whole report under about 15 lines.
 
 **Done** holds what this session finished: lessons persisted and where (with the global file's size before and after, when the pass touched it), plus any tree work completed this turn and each commit made, with its SHA and repository. A lesson deliberately capped at a suggestion is not done: it moves to **Left to do** as a `Decide + Commit:` item instead, so every decision the user owes lives in one list. A lesson examined and skipped because the code, history, or docs already record it appears here as one line: `Skipped: …`, naming where it already lives. The report is exactly these two lists and nothing else.
 
