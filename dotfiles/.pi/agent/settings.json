@@ -9,7 +9,8 @@
   "_displayRationale": "These three keep the transcript to the answers and the tool rows. hideThinkingBlock folds each thinking run to one dim `Thinking...` line, and Ctrl+T shows the runs again. quietStartup `header` keeps the version and key hints but drops the model scope line and the loaded-resource listing: `/scoped-models` still shows the scope, `pi --verbose` shows both, and startup warnings still print in the chat. collapseChangelog shortens the What's New notice after an update, and `/changelog` prints the full text. Tool output stays collapsed by default, and Ctrl+O expands it (pi 1.7.0).",
   "defaultProvider": "openrouter",
   "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "max",
+  "_defaultThinkingLevelRationale": "`max` asks each model for its highest thinking level. pi clamps it to the top level that the model offers, at startup and at each model switch: `xhigh` or `high` for a model with no `max`. A resumed session keeps the level it recorded. Shift+Tab changes the level until the next model switch. `/thinking` with Ctrl+S saves its choice here, and a `modelThinkingLevels` entry overrides this default for one model (pi 1.8.0).",
   "enableAnalytics": false,
   "defaultTools": [
     "+codemode"
