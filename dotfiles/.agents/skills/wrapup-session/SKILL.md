@@ -67,7 +67,7 @@ This invocation is the user's go-ahead to commit locally. Before the closing rep
 
 ## 5. Closing report
 
-Before you write the report, read the commit and push state of each repository from § 2 again. The user often commits or pushes the session's work by hand just before this call. Take every `Commit:` and `Push:` item from the output of `git -C {repo} status --short --branch` alone. A `Push:` item names the commits that `git -C {repo} log --oneline '@{upstream}..HEAD'` prints. A push from another clone leaves the `ahead` count stale: when the output shows `ahead` or no upstream, compare the SHA of `HEAD` with the one that `git -C {repo} ls-remote {remote} refs/heads/{branch}` prints. When they match, the branch is pushed.
+Before you write the report, read the commit and push state of each repository from § 2 again. The user often commits or pushes the session's work by hand just before this call. Take every `Commit:` and `Push:` item from the output of `git -C {repo} status --short --branch`, never from memory. Keep only the paths this session wrote: a file that only another session changed is not an item, and the report does not name it. A `Push:` item names the commits that `git -C {repo} log --oneline '@{upstream}..HEAD'` prints. A push from another clone leaves the `ahead` count stale: when the output shows `ahead` or no upstream, compare the SHA of `HEAD` with the one that `git -C {repo} ls-remote {remote} refs/heads/{branch}` prints. When they match, the branch is pushed.
 
 End with two short lists, a few words per item: **Done** first, then **Left to do**. Write "none" where a list is empty.
 
