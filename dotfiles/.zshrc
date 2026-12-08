@@ -175,13 +175,24 @@ export CLAUDE_CODE_EFFORT_LEVEL=max
 # given directory. Timestamp first, folder last: Terminal.app truncates from the
 # left, so the folder path survives in narrow tabs, keeping them visually grouped
 # by project. The timestamp differentiates sessions in the --resume picker.
+# Claude Code renames a session whose name a live session already holds, with a
+# random suffix. Two launches in one folder within one minute collide, so the
+# name then gets seconds. ~/.claude/sessions/{pid}.json lists the live names.
 # XXX: Ideally the session would be auto-renamed with a conversation summary on
 # exit. No hook or CLI mechanism exists yet to automate /rename. Track upstream:
 #   https://github.com/anthropics/claude-code/issues/44786
 #   https://github.com/anthropics/claude-code/issues/34243
 #   https://github.com/anthropics/claude-code/issues/15762
 claude() {
-    command claude --name "$(date +%m-%d@%H:%M) ${PWD/#$HOME/~}" "$@"
+    local stamp="$(date +%m-%d@%H:%M:%S)" f
+    local name="${stamp%:*} ${PWD/#$HOME/~}"
+    for f in ~/.claude/sessions/<->.json(N); do
+        if command grep -qF "\"name\":\"$name\"" "$f" && kill -0 "${f:t:r}" 2>/dev/null; then
+            name="$stamp ${PWD/#$HOME/~}"
+            break
+        fi
+    done
+    command claude --name "$name" "$@"
 }
 
 # Attach Pi to the local oMLX server, the omlx provider of

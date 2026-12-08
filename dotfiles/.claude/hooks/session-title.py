@@ -22,7 +22,8 @@ How titling works (verified against Claude Code 2.1.224, 2026-08):
   title set here.
 - The ``MM-DD@HH:MM <cwd>`` default title is seeded by this repo's own zsh
   wrapper in ``.zshrc`` (``claude () { command claude --name "$(date
-  +%m-%d@%H:%M) ..." "$@" }``), not by Claude Code. ``TIMESTAMP_RE``
+  +%m-%d@%H:%M) ..." "$@" }``), not by Claude Code. The wrapper adds
+  ``:SS`` when a live session already holds that name. ``TIMESTAMP_RE``
   recognizes that prefix, which both the wrapper default and our titles
   carry, and the hook payload's ``session_title`` tells us the current one.
 - ``Stop`` hooks have no ``sessionTitle`` in their output schema: the
@@ -98,7 +99,7 @@ SIDECAR_DIR = Path.home() / ".claude" / "session-titles"
 SCHEDULE_FIXED = {1, 3, 6}
 SCHEDULE_OFFSET = 10
 SCHEDULE_STEP = 5
-TIMESTAMP_RE = re.compile(r"^(\d\d-\d\d@\d\d:\d\d)\s+(.+)$")
+TIMESTAMP_RE = re.compile(r"^(\d\d-\d\d@\d\d:\d\d(?::\d\d)?)\s+(.+)$")
 # Claude Code wraps each paste in these tags, and the closing tag repeats the id.
 PASTE_TAG_RE = re.compile(r"</?pasted_content\b[^>]*>")
 # Tags of a slash-command record, around the command name and its arguments.
