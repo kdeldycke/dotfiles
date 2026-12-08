@@ -109,6 +109,8 @@ interface RenderTarget {
 
 const PROFILE = "pi";
 const WIDGET_KEY = "starship-row";
+/** Set by `bg-status.ts` while its widget shows the background tasks. */
+const BG_STATUS_ACTIVE = Symbol.for("dotfiles.bg-status.active");
 
 const STALE_MS = 2000;
 /**
@@ -514,7 +516,10 @@ class ExtensionStatusFooter {
 	}
 
 	render(width: number): string[] {
-		const statuses = this.footerData.getExtensionStatuses();
+		const statuses = new Map(this.footerData.getExtensionStatuses());
+		// `bg-status.ts` lists the running tasks below the editor, so pi-bg-bash's `bg: N` count would
+		// print twice.
+		if ((globalThis as Record<symbol, unknown>)[BG_STATUS_ACTIVE]) statuses.delete("bg");
 		if (statuses.size === 0) return [];
 		// Joined without a bound, so the clamp is what keeps the sum of every extension's status
 		// inside the width pi handed the footer. Same contract as the row above.
