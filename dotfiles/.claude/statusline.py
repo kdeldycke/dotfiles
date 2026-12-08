@@ -24,11 +24,10 @@ usage credits take over, the figure that matters never reaches the session JSON:
 reads it from the usage answer Claude Code caches in its own state file instead, and
 replaces the spent-window segment with the credit spend.
 
-Native rate limit modules are proposed upstream in
-[starship/starship#7442](https://github.com/starship/starship/pull/7442) and
-[starship/starship#7684](https://github.com/starship/starship/pull/7684). Drop the
-`CC_RATE_*` variables here, and their `env_var` blocks in `starship.toml`, once one of
-them lands.
+A native rate limit module is proposed upstream in
+[starship/starship#7442](https://github.com/starship/starship/pull/7442), which answers the
+request [starship/starship#7441](https://github.com/starship/starship/issues/7441). Drop the
+`CC_RATE_*` variables here, and their `env_var` blocks in `starship.toml`, once it lands.
 """
 
 from __future__ import annotations

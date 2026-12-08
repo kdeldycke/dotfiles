@@ -277,7 +277,7 @@ eval "$(starship init zsh)"
 # Redraw the prompt when Enter is pressed, so the starship clock on each prompt
 # line in the scrollback shows when its command started, not when the prompt
 # appeared. This costs one more starship run per command line, about 25 ms.
-# starship 1.27.0 has no option for this in zsh.
+# starship 1.28.0 has no option for this in zsh.
 __prompt_time_line_finish() {
     if [[ $CONTEXT == start ]]; then
         zle .reset-prompt

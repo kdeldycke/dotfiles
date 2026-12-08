@@ -132,7 +132,7 @@ format = '[[ $symbol( $version)( $virtualenv)](fg:color_fg0 bg:color_bg3)]($styl
 generic_venv_names = ['.venv', 'venv']
 
 # Its own block on `bg1`, so the version reads apart from the Python block. The name beside
-# the Python version is the virtualenv's, not the package's: starship 1.27.0 gives this module
+# the Python version is the virtualenv's, not the package's: starship 1.28.0 gives this module
 # no variable for the package name.
 [package]
 format = '[ $symbol$version](fg:color_fg0 bg:color_bg1)'
