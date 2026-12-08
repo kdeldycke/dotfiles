@@ -23,7 +23,8 @@
  *    runs once pi settles after a prompt, in the background, so the starship
  *    row and the terminal tab show the title while the session is live. It
  *    reuses the session's model and auth, with no subprocess and no sidecar
- *    file.
+ *    file. Each call is recorded as a usage entry, so the session cost
+ *    includes it.
  *
  * 3. On real exit ("quit" only, never /new, /resume, /fork, or /reload), one
  *    last refresh covers the prompts sent since the last scheduled one, for
@@ -134,7 +135,12 @@ function userTurns(ctx: ExtensionContext): string[] {
  * Ask the session model for a title over `turns`, or return "" when it cannot or will not give
  * one. Every failure is logged and swallowed: a title is never worth an error in the session.
  */
-async function summarize(ctx: ExtensionContext, turns: string[], signal: AbortSignal): Promise<string> {
+async function summarize(
+	pi: ExtensionAPI,
+	ctx: ExtensionContext,
+	turns: string[],
+	signal: AbortSignal,
+): Promise<string> {
 	const model = ctx.model;
 	if (!model) {
 		debugLog("skip: no model");
@@ -178,6 +184,20 @@ async function summarize(ctx: ExtensionContext, turns: string[], signal: AbortSi
 				reasoningEffort: "low",
 			},
 		);
+		// No session message carries this call, so pi's footer, `/session` and the starship row
+		// count its cost only through a usage entry. A failed record must not drop the title.
+		if (response.usage?.totalTokens) {
+			try {
+				pi.appendUsage({
+					kind: "session-title",
+					provider: response.provider,
+					model: response.model,
+					usage: response.usage,
+				});
+			} catch (error) {
+				debugLog(`usage not recorded: ${error}`);
+			}
+		}
 		const summary = sanitizeTitle(
 			response.content
 				.filter((c): c is { type: "text"; text: string } => c.type === "text")
@@ -218,7 +238,7 @@ export default function (pi: ExtensionAPI) {
 			debugLog(`${when} skip: name not ours (${currentName})`);
 			return;
 		}
-		const summary = await summarize(ctx, turns, signal);
+		const summary = await summarize(pi, ctx, turns, signal);
 		if (!summary) {
 			debugLog(`${when} skip: summary came back empty`);
 			return;
