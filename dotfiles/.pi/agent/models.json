@@ -50,7 +50,7 @@
           "reasoning" : true
         },
         {
-          "contextWindow" : 131072,
+          "contextWindow" : 262144,
           "cost" : {
             "cacheRead" : 0,
             "cacheWrite" : 0,
