@@ -31,7 +31,8 @@
  * `claude_context` cannot say: its gauge reads empty there, which reads as zero rather than as
  * unknown. The cumulative token counts and the cache hit rate pi's footer printed are gone from
  * the row: the cost already prices the session, and the counts only restated that price in
- * tokens.
+ * tokens. A model that cannot bill, the local `omlx` models among them, loses the price segment too and
+ * shows the no-cost marker in its slot: see `modelCostsNothing`.
  *
  * ## What it cannot keep
  *
@@ -317,6 +318,25 @@ function nextFit(ctx: ExtensionContext, fit: Fit, overflow: number): Fit | undef
 	return { ...fit, sessionWidth: width >= SESSION_MIN_WIDTH ? width : 0 };
 }
 
+/** The no-cost marker that takes the price slot: `md-cash_remove`, a banknote with a minus. */
+const FREE_MODEL = "󱉢 free";
+
+/**
+ * Whether the model can bill the session nothing: all four per-million-token prices are zero.
+ *
+ * The local `omlx` models answer this way, and so do the `:free` tiers OpenRouter lists. A model that
+ * cannot bill holds the price at `$0.00` for the whole session, so the row drops the segment rather than
+ * pricing the session at nothing: `buildPayload` leaves the `cost` key out, which is the one input on
+ * which starship's `claude_cost` module hides itself. Starship keeps a true zero, since a billed model
+ * also costs nothing before its first response, and pi's own footer skips its price the same way when
+ * the running cost is nil and no subscription covers it.
+ */
+function modelCostsNothing(ctx: ExtensionContext): boolean {
+	const cost = ctx.model?.cost;
+	if (!cost) return false;
+	return cost.input + cost.output + cost.cacheRead + cost.cacheWrite === 0;
+}
+
 /**
  * Build the payload in the shape Claude Code sends, so `statusline.py` needs no pi-specific code.
  *
@@ -350,13 +370,18 @@ function buildPayload(ctx: ExtensionContext, fit: Fit): Record<string, unknown> 
 				cache_read_input_tokens: latest?.cacheRead ?? 0,
 			},
 		},
-		cost: {
-			total_cost_usd: totals.cost.total,
-			total_duration_ms: 0,
-			total_api_duration_ms: 0,
-			total_lines_added: 0,
-			total_lines_removed: 0,
-		},
+		// No `cost` object for a model that cannot bill: the `pi` profile renders the module by direct
+		// interpolation, and starship keeps a cost it reads as zero but drops the module when the key
+		// is absent. `FREE_MODEL` marks the model in the vacated slot.
+		...(modelCostsNothing(ctx) ? {} : {
+			cost: {
+				total_cost_usd: totals.cost.total,
+				total_duration_ms: 0,
+				total_api_duration_ms: 0,
+				total_lines_added: 0,
+				total_lines_removed: 0,
+			},
+		}),
 	};
 }
 
@@ -372,6 +397,9 @@ function buildEnvironment(ctx: ExtensionContext): Record<string, string> {
 		// percentage already state the fill.
 		environment.PI_CTXWINDOW = "?";
 	}
+
+	// The price slot stands empty for a model that cannot bill, so say what the model is instead.
+	if (modelCostsNothing(ctx)) environment.PI_FREE = FREE_MODEL;
 
 	if (ctx.model?.provider === "kimi-coding") environment.PI_SUB = "(sub)";
 
