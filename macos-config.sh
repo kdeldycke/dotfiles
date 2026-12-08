@@ -221,7 +221,11 @@ EOF
 # order in the group container of its menu bar agent, one number per icon: the
 # distance from the right edge of the screen. The app's one item is named by its
 # bundle identifier, so the key holds no version. The folder is absent before
-# macOS 27, as on the CI runners.
+# macOS 27, as on the CI runners. An entry outlives the app that wrote it, and
+# removing one needs a full rewrite: `defaults` has no nested-key delete, so
+# `-dict-delete {key}` answers `Error: Unexpected argument {key}; leaving
+# defaults unchanged.` Write the dictionary back with `-dict`, or `defaults
+# export` the domain, edit the plist, and `defaults import` it again.
 menu_bar_prefs="${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar"
 if [[ -d "${menu_bar_prefs:h}" ]] && [[ -d /Applications/mpm.app ]]; then
     defaults write "${menu_bar_prefs}" TrailingItemPreferredPositions \
