@@ -25,9 +25,10 @@ reads it from the usage answer Claude Code caches in its own state file instead,
 replaces the spent-window segment with the credit spend.
 
 A native rate limit module is proposed upstream in
-[starship/starship#7442](https://github.com/starship/starship/pull/7442), which answers the
-request [starship/starship#7441](https://github.com/starship/starship/issues/7441). Drop the
-`CC_RATE_*` variables here, and their `env_var` blocks in `starship.toml`, once it lands.
+[starship/starship#7442](https://github.com/starship/starship/pull/7442), which answers
+the request [starship/starship#7441](https://github.com/starship/starship/issues/7441).
+Drop the `CC_RATE_*` variables here, and their `env_var` blocks in `starship.toml`, once
+it lands.
 """
 
 from __future__ import annotations
@@ -69,7 +70,7 @@ Below it the window is not the constraint, and the countdown is noise.
 """
 
 RATE_LIMIT_EXHAUSTED = 100.0
-"""Usage percentage at which the subscription windows are spent and credits take over."""
+"""Usage percentage at which subscription windows are spent and credits take over."""
 
 USAGE_STATE_PATH = Path("~/.claude.json").expanduser()
 """Claude Code's persisted state, which caches the usage endpoint's answer.
@@ -82,7 +83,10 @@ Claude Code made: the `/usage` panel, or the read it makes at the subscription w
 """
 
 USAGE_CACHE_MAX_AGE = 3600.0
-"""Seconds to trust the cached usage answer, the same freshness rule Claude Code applies."""
+"""Seconds to trust the cached usage answer.
+
+Claude Code applies the same freshness rule.
+"""
 
 CURRENCY_SYMBOLS = {"EUR": "€", "GBP": "£", "USD": "$"}
 """Currencies the usage endpoint reports, as the symbols the row renders.
@@ -222,7 +226,7 @@ def format_usage_credits() -> str | None:
 
 
 def format_rate_limits(session: dict) -> tuple[str, str] | None:
-    """Return the `CC_RATE_*` or `CC_CREDITS` variable and value for the session's limits.
+    """Return the `CC_RATE_*` or `CC_CREDITS` variable and value of the session limits.
 
     Only the busier of the two windows is reported, and neither is named: the glyph
     says a time quota, the countdown says when it clears, and a label like `7d` cost

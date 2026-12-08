@@ -67,7 +67,13 @@ def credit_cache(
                 "currency": currency,
                 "decimal_places": 2,
             },
-            "spend": {"used": {"amount_minor": used_minor, "currency": currency, "exponent": 2}},
+            "spend": {
+                "used": {
+                    "amount_minor": used_minor,
+                    "currency": currency,
+                    "exponent": 2,
+                }
+            },
         },
     }
 
@@ -112,7 +118,10 @@ CASES = [
     ),
     (
         "Five-hour window spent, weekly window fine: either window hands over.",
-        {"five_hour": window(100, 2 * HOURS + 6 * 60), "seven_day": window(40, 3 * DAYS)},
+        {
+            "five_hour": window(100, 2 * HOURS + 6 * 60),
+            "seven_day": window(40, 3 * DAYS),
+        },
         credit_cache(1234),
     ),
     (
@@ -150,7 +159,9 @@ def render(limits: dict | None, usage: dict | None, home: Path) -> str:
         "cost": {"total_cost_usd": 0.42},
         "context_window": {"used_percentage": 35},
     }
-    environment = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
+    environment = {
+        name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"
+    }
     environment.update(
         COLUMNS=str(TERMINAL_WIDTH),
         HOME=str(home),
