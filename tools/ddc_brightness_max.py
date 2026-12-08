@@ -7,7 +7,7 @@
 
 MonitorControl caps the brightness range it detects at 100. A display that
 reports a higher maximum needs a record of the Mac's file in the private
-inframatic inventory, which raises it.
+inframac inventory, which raises it.
 
 The values come over DDC/CI, through the private `IOAVService` API of Apple
 Silicon Macs. Each `DCPAVServiceProxy` takes the name of the framebuffer listed

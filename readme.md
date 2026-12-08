@@ -121,7 +121,7 @@ This is a list of manual post-installation steps required to fully configure the
 
 08. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
 
-09. In `General` → `AutoFill & Passwords`, turn off `AutoFill Passwords and Passkeys`: Proton Pass fills logins through its Safari extension. The inframatic records write the matching Safari keys, but they did not hold on a new Mac.
+09. In `General` → `AutoFill & Passwords`, turn off `AutoFill Passwords and Passkeys`: Proton Pass fills logins through its Safari extension. The inframac records write the matching Safari keys, but they did not hold on a new Mac.
 
 10. In `Displays` → `Night Shift`, set `Schedule` to `Sunset to Sunrise`.
 
@@ -173,11 +173,11 @@ The widget service keeps them in its database too. Control-click the desktop and
 
 ### MonitorControl
 
-MonitorControl caps the DDC brightness range of a display at 100. A `defaults` record of the Mac's file in the private inframatic inventory raises it, under the key `maxDDCOverride16(NAME@PORT)`, where `NAME` is the name MonitorControl files the display under. For a new display, run `uv run --script tools/ddc_brightness_max.py`, which prints the brightness maximum of each external display. Only a maximum above 100 needs a record.
+MonitorControl caps the DDC brightness range of a display at 100. A `defaults` record of the Mac's file in the private inframac inventory raises it, under the key `maxDDCOverride16(NAME@PORT)`, where `NAME` is the name MonitorControl files the display under. For a new display, run `uv run --script tools/ddc_brightness_max.py`, which prints the brightness maximum of each external display. Only a maximum above 100 needs a record.
 
 ### NetNewsWire
 
-The inframatic records set the view, and turn off the `On My Mac` account, which holds NetNewsWire's default feeds. In `NetNewsWire` → `Settings` → `Accounts`, add `iCloud`, which brings my feeds back. Then choose `View` → `Hide Read Feeds`: the app keeps it in an archived window state that no `defaults` key reaches.
+The inframac records set the view, and turn off the `On My Mac` account, which holds NetNewsWire's default feeds. In `NetNewsWire` → `Settings` → `Accounts`, add `iCloud`, which brings my feeds back. Then choose `View` → `Hide Read Feeds`: the app keeps it in an archived window state that no `defaults` key reaches.
 
 ### CodexBar
 
@@ -232,7 +232,7 @@ Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them 
 
 ### Proton VPN
 
-Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `inframatic apply` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the comments of inframatic's ProtonVPN records say why. From a previous Mac, copy them instead: quit the app, then `defaults write` these keys of the old preferences into the new ones:
+Sign in, approve the VPN configuration and the system extensions, and connect once. Then run `inframac apply` again: the app keeps its preferences in a container that appears at its first start. Make the profiles by hand: the comments of inframac's ProtonVPN records say why. From a previous Mac, copy them instead: quit the app, then `defaults write` these keys of the old preferences into the new ones:
 
 - `profiles_{user ID}`, the data key that holds the profiles, named after the account's user ID, which `protoncore.featureflag.userId` holds. Older versions of the app wrote `profiles_{account}` instead.
 - `AutoConnect_{account}` and `QuickConnect_{account}`, the IDs of the profiles they use.
@@ -253,7 +253,7 @@ In `Preferences...` → `Extensions`, activate:
 
 For each one, tick `Allow in Private Browsing` and click `Always Allow on Every Website...`. With `Share across devices` on, Safari turns on by itself the web extensions that another of my devices has on.
 
-The inframatic records lay out the toolbar, with Safari quit.
+The inframac records lay out the toolbar, with Safari quit.
 
 [`ublock-origin-lite-settings.json`](ublock-origin-lite-settings.json) holds the setup of uBlock Origin Lite, in Safari on the Mac and on the iPhone: the filter lists, kept under Safari's 150,000 rules, and the YouTube rules of [`i5heu/ublock-hide-yt-shorts@5381e07`](https://github.com/i5heu/ublock-hide-yt-shorts/commit/5381e0724b50326e17fd4384ec10ee52d134f9ff) (MIT), which do not update by themselves, plus a copy of [`youtube-related-videos.txt`](youtube-related-videos.txt). Without Lockdown Mode, restore it from the dashboard: click the toolbar button, then `Open the dashboard`, and in `Settings` → `Backup` click `Restore...`.
 

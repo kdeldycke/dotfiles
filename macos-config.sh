@@ -217,7 +217,7 @@ EOF
 # replayed here.
 
 
-# The SwiftBar plugin of meta-package-manager in the menu bar: inframatic places
+# The SwiftBar plugin of meta-package-manager in the menu bar: inframac places
 # the other icons. macOS 27 keeps their order in the group container of its menu
 # bar agent, one number per icon: the distance from the right edge of the
 # screen. SwiftBar names the plugin by its full path, which holds the versions of
@@ -671,7 +671,7 @@ fi
 
 # Finder sidebar: a fixed list of favorites, no internal disk, home folder,
 # Proton Drive or tags. It adds the iCloud and Proton Drive links that
-# inframatic makes, so it runs after inframatic.
+# inframac makes, so it runs after inframac.
 # `ShowRecentTags` hides the recently used tags, and the script the others.
 uv run --script ./tools/finder_sidebar.py
 
@@ -974,7 +974,7 @@ fi
 # machine.
 #
 # Scanning is recurring work, not configuration: the com.kdeldycke.clamdscan
-# LaunchAgent, which inframatic writes, runs `clamscan` once a week, on AC
+# LaunchAgent, which inframac writes, runs `clamscan` once a week, on AC
 # power, and pauses it while the Mac is in use. No clamd daemon stays in
 # memory, as `clamscan` loads the signatures in a few seconds. Stop a clamd
 # service left from an older setup, whether it runs as root or as this user.

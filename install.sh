@@ -180,7 +180,7 @@ $($FIND_CLI dotfiles/.config -depth 1 -not -name '\.DS_Store' -not -name 'osc')"
     # as the others: ~/Library/LaunchAgents is a real directory holding agents
     # this repository does not own (Google Updater, anything
     # `brew services` installs). Linking the folder would move all of them
-    # aside into a backup and silently stop them. inframatic writes the agents
+    # aside into a backup and silently stop them. inframac writes the agents
     # of this setup.
     DOT_FILES+="
 $($FIND_CLI dotfiles/Library -depth 1 -not -name '\.DS_Store' -not -name 'Application Support' -not -name 'Preferences' -not -name 'LaunchAgents')"
