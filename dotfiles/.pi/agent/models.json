@@ -20,23 +20,6 @@
             "input" : 0,
             "output" : 0
           },
-          "id" : "qwen3.6-35b-a3b-8bit",
-          "input" : [
-            "text",
-            "image"
-          ],
-          "maxTokens" : 32768,
-          "name" : "Qwen3.6-35B-A3B-8bit",
-          "reasoning" : true
-        },
-        {
-          "contextWindow" : 262144,
-          "cost" : {
-            "cacheRead" : 0,
-            "cacheWrite" : 0,
-            "input" : 0,
-            "output" : 0
-          },
           "id" : "qwen3.8-27b-8bit",
           "input" : [
             "text",
@@ -67,7 +50,7 @@
           "reasoning" : true
         },
         {
-          "contextWindow" : 65536,
+          "contextWindow" : 131072,
           "cost" : {
             "cacheRead" : 0,
             "cacheWrite" : 0,
@@ -79,7 +62,7 @@
             "text",
             "image"
           ],
-          "maxTokens" : 16384,
+          "maxTokens" : 32768,
           "name" : "Qwen3.8-Flash-Next-4bit",
           "reasoning" : true
         }
