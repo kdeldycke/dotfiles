@@ -31,9 +31,9 @@
  * `claude_context` cannot say: its gauge reads empty there, which reads as zero rather than as
  * unknown. The cumulative token counts and the cache hit rate pi's footer printed are gone from
  * the row: the cost already prices the session, and the counts only restated that price in
- * tokens. A model that cannot bill, the local `omlx` models among them, loses the price segment too:
- * see `modelCostsNothing`. A model served from this machine takes the vacated slot and names the heat it
- * costs instead: see `modelRunsLocally`.
+ * tokens. A model that cannot bill, the local `omlx` models among them, loses the price segment too: see
+ * `modelCostsNothing`. Its two markers take the vacated slot, the heat a local model costs (`LOCAL_MODEL`,
+ * see `modelRunsLocally`) and the nil price of a free model running elsewhere (`FREE_MODEL`).
  *
  * ## What it cannot keep
  *
@@ -322,6 +322,9 @@ function nextFit(ctx: ExtensionContext, fit: Fit, overflow: number): Fit | undef
 /** The marker for a model served from this machine: `🔥` warns that inference spins the GPU here. */
 const LOCAL_MODEL = "🔥 local";
 
+/** The marker for a model that bills nothing but runs off this machine: `md-cash_remove`, a banknote with a minus. */
+const FREE_MODEL = "󱉢 free";
+
 /** Host names that mean the inference server shares this machine. */
 const LOOPBACK_HOSTS = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"]);
 
@@ -428,9 +431,10 @@ function buildEnvironment(ctx: ExtensionContext): Record<string, string> {
 		environment.PI_CTXWINDOW = "?";
 	}
 
-	// The price slot stands empty because the model cannot bill, so name what it costs instead: the GPU
-	// in this machine, at the far right, in both states.
+	// The price slot stands empty because the model cannot bill, so name what the session does cost. A
+	// model running here costs this machine's heat, which outranks the nil price it also has.
 	if (modelRunsLocally(ctx)) environment.PI_LOCAL = LOCAL_MODEL;
+	else if (modelCostsNothing(ctx)) environment.PI_FREE = FREE_MODEL;
 
 	if (ctx.model?.provider === "kimi-coding") environment.PI_SUB = "(sub)";
 

@@ -76,6 +76,7 @@ $claude_context\
 ${env_var.PI_CTXWINDOW}\
 $claude_cost\
 ${env_var.PI_LOCAL}\
+${env_var.PI_FREE}\
 ${env_var.PI_SUB}"""
 
 [palettes.gruvbox_dark]
@@ -291,6 +292,17 @@ format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg3)'
 # profile's face, which the row's width clamp counts as any other grapheme.
 [env_var.PI_LOCAL]
 variable = "PI_LOCAL"
+format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg3)'
+
+# The pi extension sets this when the model bills nothing and runs off this machine: the `:free` tiers
+# OpenRouter lists. A local model takes `PI_LOCAL` instead, since its heat outranks the nil price. Such a
+# session can only ever render `$0.00`, so the extension drops the `cost` key from the payload, which hides
+# starship's `claude_cost` block, and puts this marker in that slot. `claude_cost` carries the leading pad,
+# so both states want the same left edge: none here, since `claude_context` and `PI_CTXWINDOW` each end on a
+# trailing pad. The glyph is `md-cash_remove` (󱉢), whose ink spans 0 to 814 units on the
+# 600-unit advance of the Terminal profile's non-Mono face, and the pad after the word takes that overflow.
+[env_var.PI_FREE]
+variable = "PI_FREE"
 format = '[$env_value ](dimmed fg:color_fg0 bg:color_bg3)'
 
 # Marks a cost as covered by a subscription rather than billed per token. It pads on the
