@@ -212,7 +212,7 @@ Its build is ad-hoc signed and not notarized, so Gatekeeper blocks the first lau
 
 - The Dock shows `Relaunch` for Finder only while you hold `Option`. `killall Finder` relaunches it without the menu.
 - No command keeps a VS Code extension disabled: `code --disable-extension` lasts for one window.
-- After a Secretive update, each switch to the Secretive app restarts SecretAgent until the app quits ([maxgoedjen/secretive#893](https://github.com/maxgoedjen/secretive/issues/893)). Each restart fails the signatures that wait.
+- After a Secretive update, the old SecretAgent keeps running and answers no request: `ssh-add -L`, each signature and each SSH login wait until it restarts (seen from `4.0.1` to `4.1.0`). Restart it with `launchctl kickstart -k gui/$(id -u)/com.maxgoedjen.Secretive.SecretAgent`. Each switch to the Secretive app also restarts it, until the app quits ([maxgoedjen/secretive#893](https://github.com/maxgoedjen/secretive/issues/893)). Each restart fails the signatures that wait.
 
 ### SSH
 
