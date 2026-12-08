@@ -217,17 +217,15 @@ EOF
 # replayed here.
 
 
-# The SwiftBar plugin of meta-package-manager in the menu bar: inframac places
-# the other icons. macOS 27 keeps their order in the group container of its menu
-# bar agent, one number per icon: the distance from the right edge of the
-# screen. SwiftBar names the plugin by its full path, which holds the versions of
-# mpm and Python: take the newest one installed. The folder is absent before
+# mpm.app in the menu bar: inframac places the other icons. macOS 27 keeps their
+# order in the group container of its menu bar agent, one number per icon: the
+# distance from the right edge of the screen. The app's one item is named by its
+# bundle identifier, so the key holds no version. The folder is absent before
 # macOS 27, as on the CI runners.
 menu_bar_prefs="${HOME}/Library/Group Containers/com.apple.MenuBar/Library/Preferences/com.apple.MenuBar"
-mpm_plugin=(/opt/homebrew/Cellar/meta-package-manager/*/libexec/lib/python*/site-packages/meta_package_manager/bar_plugin.py(Nn[-1]))
-if (( ${#mpm_plugin} )) && [[ -d "${menu_bar_prefs:h}" ]]; then
+if [[ -d "${menu_bar_prefs:h}" ]] && [[ -d /Applications/mpm.app ]]; then
     defaults write "${menu_bar_prefs}" TrailingItemPreferredPositions \
-        -dict-add "status:com.ameba.SwiftBar::${mpm_plugin[1]}" -float 281.5
+        -dict-add "status:com.deldycke.mpm::Item-0" -float 457
 fi
 
 # Autohide dock and menubar.

@@ -2,9 +2,10 @@
 # Login shell environment
 ###############################################################################
 # Sourced by every login shell, interactive or not, before .zshrc. The PATH is
-# built here rather than in .zshrc because GUI hosts run their helpers through
-# a non-interactive login shell: SwiftBar spawns each plugin as `$SHELL -l -c`,
-# which reads this file and skips .zshrc.
+# built here rather than in .zshrc because GUI hosts run their helpers through a
+# non-interactive login shell: mpm.app captures the PATH as `$SHELL -l -c`, on a
+# five-second timer, which reads this file and skips .zshrc. The cache below is
+# what keeps that call inside the timer.
 
 # Do not let Homebrew send analytics.
 # See: https://docs.brew.sh/Analytics#opting-out

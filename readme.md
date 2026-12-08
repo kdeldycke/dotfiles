@@ -63,7 +63,7 @@ The install procedure is decomposed into stages, executed in this order on a ful
 | `links`    | Symlink the dotfiles into the home folder.                                                         |
 | `packages` | macOS updates, Homebrew bootstrap, and full package restore from `packages.toml` via `mpm`.        |
 | `shell`    | Zsh plugins (zinit) and shell completions.                                                         |
-| `apps`     | Mac App Store packages and per-application setup (QuickLook, SwiftBar, Tor Browser, IINA, Neovim). |
+| `apps`     | Mac App Store packages and per-application setup (QuickLook, Tor Browser, IINA, Neovim).           |
 | `cleanup`  | Package caches and orphans, Trash, DNS cache.                                                      |
 | `snapshot` | Record the versions of installed packages into `packages.toml`.                                    |
 | `config`   | Apply the whole `macos-config.sh`. Quits `Terminal.app` at the end, unless the run is in it.       |
@@ -96,7 +96,6 @@ This is a list of manual post-installation steps required to fully configure the
     - `Amethyst.app`
     - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
     - `MonitorControl.app`
-    - `SwiftBar.app`, so that a menu action can open a new Terminal tab
 
     Restart Amethyst after you grant it access: a copy started before does not tile.
 
@@ -193,6 +192,14 @@ The inframac records set the view, and turn off the `On My Mac` account, which h
    5. Paste the row into the script and press Enter.
 
 The Claude Platform cookie is a full login to the Console, and CodexBar keeps it in `~/.config/codexbar/config.json`. When CodexBar reports that the Console session expired, run the script again.
+
+### mpm.app
+
+The `packages` stage installs [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), the outdated-package reporter of the menu bar. The app lives in its own tap and cask, which `install.sh` adds and trusts before `mpm restore` installs the pinned version of `packages.toml`.
+
+The app bundles its own `mpm` binary, and reads the configuration of this repository through the `~/Library/Application Support/mpm` link: `cpan = false` and the seven-day `[mpm.cooldown]` apply to it too. It resolves `PATH` through a login shell, so the cached list of `.zprofile` decides which managers it can see. `./install.sh config` places its menu bar icon.
+
+Its build is ad-hoc signed and not notarized, so Gatekeeper blocks the first launch. Open the app, then click `Open Anyway` in `System Settings.app` → `Privacy & Security`, as [the upstream install guide](https://github.com/kdeldycke/mpm-app/blob/main/docs/install.md) describes. The app then opens a review of the macOS permissions it asked for.
 
 ### openSUSE Build Service
 

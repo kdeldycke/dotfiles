@@ -377,6 +377,9 @@ stage_packages() {
 
     # Add taps.
     brew tap jorgelbg/tap
+    # mpm.app ships its cask from the app's own repository, whose name does not
+    # start with `homebrew-`, so the tap command needs the repository address.
+    brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
 
     # Trust the specific third-party formulae I install from untrusted taps.
     # pinentry-touchid is not in homebrew-core: it clears the notability bar on
@@ -384,6 +387,9 @@ stage_packages() {
     # being v0.0.3 in 2022. It is what releases the GPG passphrase behind Touch
     # ID, so signing falls back to typing it by hand without this.
     brew trust --formula jorgelbg/tap/pinentry-touchid
+    # mpm.app is the only cask of that tap, and `packages.toml` lists it, so the
+    # restore below installs it once Homebrew trusts the tap.
+    brew trust --cask kdeldycke/mpm-app/mpm
 
     brew install "python@3.14"
 
@@ -473,36 +479,13 @@ ProtonVPN
     qlmanage -r
     qlmanage -r cache
 
-    # Configure SwiftBar. The plugin folder is kept out of ~/Library/Application
-    # Support/SwiftBar, which is SwiftBar's own data directory: it writes its
-    # diagnostics reports there and gives every plugin a state folder under
-    # Plugins/. Scanning that tree makes SwiftBar load its own output as
-    # plugins, which is how a system report ended up in the menu bar.
-    # ~/.swiftbar is the alternative SwiftBar itself looks for, and it keeps the
-    # app's state out of this repository.
-    BAR_PLUGINS_FOLDER="${HOME}/.swiftbar"
-    mkdir -p "${BAR_PLUGINS_FOLDER}"
-    ln -sf "$(mpm --bar-plugin-path)" "${BAR_PLUGINS_FOLDER}/meta_package_manager.7h.py"
-    chmod +x "${BAR_PLUGINS_FOLDER}/"*.(sh|py|rb)
-    # One flat list with every outdated package in view, in place of one folded
-    # section per manager. SwiftBar passes this file to the plugin as variables.
-    print -r -- '{"VAR_GROUP_BY_MANAGER":"false"}' >"${BAR_PLUGINS_FOLDER}/meta_package_manager.7h.vars.json"
-    # A running app rewrites its preferences from memory when it quits, so the
-    # write below has to land while SwiftBar is stopped. The `open -a` further
-    # down brings it back. `|| true` covers a SwiftBar that was never started,
-    # which is the case on a fresh machine and on a GitHub runner.
-    killall SwiftBar || true
-    defaults write com.ameba.SwiftBar PluginDirectory -string "${BAR_PLUGINS_FOLDER}"
     # The rest of this stage seeds an app's profile by launching it, so it needs
     # a real login session and is skipped on GitHub runners. Without a session
     # the apps never come up and every step below takes the script down with it
-    # under `set -e`: `killall` exits non-zero when its target never started,
-    # and the `find` for the Tor profile exits non-zero when the directory that
-    # launch was supposed to create is missing, which also leaves TB_CONFIG_DIR
-    # empty and points the writes below at the filesystem root.
+    # under `set -e`: the `find` for the Tor profile exits non-zero when the
+    # directory that launch was supposed to create is missing, which also leaves
+    # TB_CONFIG_DIR empty and points the writes below at the filesystem root.
     if (( ! ${+GITHUB_WORKFLOW} )); then
-        open -a SwiftBar
-
         # Open Tor Browser once in the background to create its default profile,
         # then close it. A first launch can wait on the Gatekeeper dialog for an
         # app downloaded from the Internet, so wait up to 2 minutes for the
