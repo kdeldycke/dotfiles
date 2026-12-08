@@ -441,6 +441,9 @@ alias -s {ape,avi,flv,m4a,mkv,mov,mp3,mp4,mpeg,mpg,ogg,ogm,wav,webm}=iina
 
 # Paste a repository URL in terminal, and have it cloned.
 alias -s git="git clone"
+# Added by mpm 8.3.1 on 2026-12-06: driving `cpan` with no CPAN.pm configuration
+# started its first-run setup, which bootstrapped local::lib into ~/perl5 and
+# appended these exports.
 PATH="/Users/kde/perl5/bin${PATH:+:${PATH}}"; export PATH;
 PERL5LIB="/Users/kde/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"; export PERL5LIB;
 PERL_LOCAL_LIB_ROOT="/Users/kde/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"; export PERL_LOCAL_LIB_ROOT;
