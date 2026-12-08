@@ -195,7 +195,7 @@ The Claude Platform cookie is a full login to the Console, and CodexBar keeps it
 
 ### mpm.app
 
-The `packages` stage installs [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), the outdated-package reporter of the menu bar. The app lives in its own tap and cask, which `install.sh` adds and trusts before `mpm restore` installs the pinned version of `packages.toml`.
+The `packages` stage installs [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), the outdated-package reporter of the menu bar. The app lives in its own tap and cask, which `install.sh` adds and trusts before the `mpm restore` that installs it. A cask takes its version from the tap, so `packages.toml` records what is installed and does not hold it back.
 
 The app bundles its own `mpm` binary, and reads the configuration of this repository through the `~/Library/Application Support/mpm` link: `cpan = false` and the seven-day `[mpm.cooldown]` apply to it too. It resolves `PATH` through a login shell, so the cached list of `.zprofile` decides which managers it can see. `./install.sh config` places its menu bar icon.
 
