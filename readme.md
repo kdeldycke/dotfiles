@@ -218,7 +218,7 @@ Its build is ad-hoc signed and not notarized, so Gatekeeper blocks the first lau
 
 Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them to another Mac. On each new Mac:
 
-1. In Secretive, create the key for GitHub, at the protection level that asks for Touch ID. Copy its public key from `~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys/` to `~/.ssh/github_secretive.pub`: `.gitconfig` signs commits with it. The key's comment carries the Mac's host name: after a rename, Secretive's own copy shows the new name and yours keeps the old one, so copy it again.
+1. In Secretive, create the key for GitHub: an ECDSA P-384 key (*Advanced* > *Key Type*: `ecdsa-384`), at the protection level that asks for Touch ID. Copy its public key from `~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys/` to `~/.ssh/github_secretive_p384.pub`: `.gitconfig` signs commits with it. The key's comment carries the Mac's host name: after a rename, Secretive's own copy shows the new name and yours keeps the old one, so copy it again.
 
 2. In Secretive's Settings > Agent, set *Minimum Pending Requests Before Pending Screen* to 100, and leave *Show Pending Requests Screen* on: each request then gets its own Touch ID prompt, in turn. With the screen off, Secretive `4.0.1` stops prompting when two or more requests wait ([maxgoedjen/secretive#892](https://github.com/maxgoedjen/secretive/issues/892)). No script can set these values: Secretive keeps them in its own keychain items.
 
@@ -226,12 +226,12 @@ Secretive keeps its keys in the Secure Enclave, so no backup or copy moves them 
 
    ```shell-session
    $ gh auth login --git-protocol ssh --skip-ssh-key --web --scopes admin:public_key,admin:ssh_signing_key
-   $ gh ssh-key add ~/.ssh/github_secretive.pub --type signing --title "MacBook Pro Secure Enclave (Secretive)"
+   $ gh ssh-key add ~/.ssh/github_secretive_p384.pub --type signing --title "MacBook Pro Secure Enclave P-384 (Secretive)"
    ```
 
    Add it as an authentication key in [GitHub's form](https://github.com/settings/ssh/new), with the same title. An authentication key that `gh` adds belongs to GitHub CLI's authorization, so revoking GitHub CLI, as a Mac's retirement does, deletes it. The signing key stays.
 
-4. Add it to [`dotfiles/.ssh/allowed_signers`](dotfiles/.ssh/allowed_signers). Keep the lines of the older Macs, so their commits still verify.
+4. Add it to [`dotfiles/.ssh/allowed_signers`](dotfiles/.ssh/allowed_signers). Keep the lines of older keys, so their commits still verify, and give each a `valid-before` option set to the time it stopped signing.
 
 5. Copy `~/.ssh/config.d/` and `~/.ssh/known_hosts` from the old Mac. `config.d/` holds the private host blocks that the shared `config` includes.
 

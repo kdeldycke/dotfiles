@@ -18,7 +18,7 @@
     # container. `ssh-keygen` finds the private half through the agent.
     # https://github.com/maxgoedjen/secretive/issues/262
     # https://github.com/maxgoedjen/secretive/issues/403
-    signingkey = ~/.ssh/github_secretive.pub
+    signingkey = ~/.ssh/github_secretive_p384.pub
 [gpg]
     format = ssh
 [gpg "ssh"]
