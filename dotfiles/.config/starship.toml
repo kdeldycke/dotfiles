@@ -48,7 +48,7 @@ $directory\
 ([](fg:prev_bg bg:color_aqua)$git_branch$git_status$git_state)\
 [](fg:prev_bg)\
 $fill\
-([](fg:color_bg1)${env_var.CC_RATE_OK}${env_var.CC_RATE_WARN}${env_var.CC_RATE_CRIT})\
+([](fg:color_bg1)${env_var.CC_RATE_OK}${env_var.CC_RATE_WARN}${env_var.CC_RATE_CRIT}${env_var.CC_CREDITS})\
 [](fg:color_bg3 bg:prev_bg)\
 ${env_var.CC_WORKTREE}\
 ${env_var.CC_PR}\
@@ -254,6 +254,15 @@ format = '[ $env_value ](bold yellow bg:color_bg1)'
 [env_var.CC_RATE_CRIT]
 variable = "CC_RATE_CRIT"
 format = '[ $env_value ](bold red bg:color_bg1)'
+
+# The credit spend that replaces the rate segment once the subscription windows
+# read as spent, from the usage answer Claude Code caches in `~/.claude.json`.
+# `statusline.py` sets it in place of `CC_RATE_CRIT`. No glyph of its own: the
+# value already opens with a currency symbol or code. Red, like the spent
+# windows it replaces.
+[env_var.CC_CREDITS]
+variable = "CC_CREDITS"
+format = '[$env_value ](bold red bg:color_bg1)'
 
 ###############################################################################
 # pi footer only

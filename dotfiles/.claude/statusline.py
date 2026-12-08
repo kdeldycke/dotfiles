@@ -19,6 +19,11 @@ module in `~/.config/starship.toml` renders with the same styling as any native 
 An absent field leaves its variable unset, and `env_var` prints nothing for an unset
 variable, so every one of these segments hides itself.
 
+The rate limit windows describe the subscription alone. Once they read as spent and
+usage credits take over, the figure that matters never reaches the session JSON: this
+reads it from the usage answer Claude Code caches in its own state file instead, and
+replaces the spent-window segment with the credit spend.
+
 Native rate limit modules are proposed upstream in
 [starship/starship#7442](https://github.com/starship/starship/pull/7442) and
 [starship/starship#7684](https://github.com/starship/starship/pull/7684). Drop the
@@ -33,6 +38,7 @@ import os
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 STARSHIP_COMMAND = ["starship", "statusline", "claude-code"]
 
@@ -63,6 +69,29 @@ RATE_LIMIT_RESET_TIER = 50.0
 Below it the window is not the constraint, and the countdown is noise.
 """
 
+RATE_LIMIT_EXHAUSTED = 100.0
+"""Usage percentage at which the subscription windows are spent and credits take over."""
+
+USAGE_STATE_PATH = Path("~/.claude.json").expanduser()
+"""Claude Code's persisted state, which caches the usage endpoint's answer.
+
+The session JSON stops at the subscription windows: the credit figures the endpoint
+also returns never reach it, and no other surface the wrapper can read names them.
+Claude Code persists the whole answer here under `cachedUsageUtilization`, written by
+its own usage fetches. The credits figure is therefore as fresh as the last fetch
+Claude Code made: the `/usage` panel, or the read it makes at the subscription wall.
+"""
+
+USAGE_CACHE_MAX_AGE = 3600.0
+"""Seconds to trust the cached usage answer, the same freshness rule Claude Code applies."""
+
+CURRENCY_SYMBOLS = {"EUR": "€", "GBP": "£", "USD": "$"}
+"""Currencies the usage endpoint reports, as the symbols the row renders.
+
+An unlisted currency falls back to its ISO code and a space, so the figure stays
+readable even when no symbol exists for it.
+"""
+
 WIDTH_MARGIN = 5
 """Columns held back from `COLUMNS` before handing the width to `$fill`.
 
@@ -89,6 +118,14 @@ that floor Claude Code wraps the row rather than truncating it, which costs a wh
 terminal line to show the same information worse. Shedding the segments that keep
 longest is the cheaper trade: an open pull request and a worktree name change on the
 order of days, while the context gauge and the cost move every turn.
+"""
+
+DUMP_VARIABLE = "CC_DUMP_PAYLOAD"
+"""Environment variable naming a file every received payload is appended to.
+
+A debugging seam: what the callers send is documented nowhere, so a session can record
+it as one JSON line per render. Point it at a file to record, reproduce the state in
+question, then unset it, because nothing else cleans the file up.
 """
 
 
@@ -144,31 +181,80 @@ def format_countdown(epoch: float) -> str | None:
     return f"{hours}h{minutes:02d}m" if hours else f"{minutes}m"
 
 
-def format_rate_limits(session: dict) -> tuple[str, str] | None:
-    """Return the `CC_RATE_*` variable and value for the session's rate limit usage.
+def format_usage_credits() -> str | None:
+    """Return the credit spend, as `$4.32` or `$4.32/$10.00` when a monthly cap is set.
 
-    Only the busier of the two windows is reported. Both would cost about ten columns on
-    a row that already competes for them, and the busier one is the one that stops the
-    work first. The variable name carries its severity, which is what colours the
-    segment.
+    Read from the cached usage answer in `USAGE_STATE_PATH`, and only while Claude Code
+    would trust that cache too. `used_credits` counts minor units of `currency`, scaled
+    by `decimal_places`, and the same figure is mirrored under `spend.used` when
+    `extra_usage` is absent. A zero spend renders only with credits enabled, so an
+    account without them keeps the spent-window segment rather than a null `$0.00`.
+    """
+    try:
+        state = json.loads(USAGE_STATE_PATH.read_text(encoding="UTF-8"))
+    except (OSError, ValueError):
+        return None
+    cached = state.get("cachedUsageUtilization") or {}
+    fetched_at = cached.get("fetchedAtMs")
+    if not isinstance(fetched_at, (int, float)):
+        return None
+    if fetched_at / 1000 < time.time() - USAGE_CACHE_MAX_AGE:
+        return None
+    utilization = cached.get("utilization") or {}
+    extra = utilization.get("extra_usage") or {}
+    spend = (utilization.get("spend") or {}).get("used") or {}
+    used = extra.get("used_credits")
+    places = extra.get("decimal_places")
+    if not isinstance(used, (int, float)):
+        used = spend.get("amount_minor")
+        places = spend.get("exponent")
+    if not isinstance(used, (int, float)) or used < 0:
+        return None
+    if not used and extra.get("is_enabled") is not True:
+        return None
+    divisor = 10 ** int(places) if isinstance(places, (int, float)) else 100
+    currency = str(extra.get("currency") or spend.get("currency") or "USD").upper()
+    symbol = CURRENCY_SYMBOLS.get(currency, f"{currency} ")
+    value = f"{symbol}{used / divisor:.2f}"
+    limit = extra.get("monthly_limit")
+    if isinstance(limit, (int, float)):
+        value += f"/{symbol}{limit / divisor:.2f}"
+    return value
+
+
+def format_rate_limits(session: dict) -> tuple[str, str] | None:
+    """Return the `CC_RATE_*` or `CC_CREDITS` variable and value for the session's limits.
+
+    Only the busier of the two windows is reported, and neither is named: the glyph
+    says a time quota, the countdown says when it clears, and a label like `7d` cost
+    three columns to say which window was about to stop the work rather than how
+    close it was. The variable name carries its severity, which is what colours the
+    segment. A window that reads as spent hands the segment over to the credit spend,
+    which is what limits the work from that point on.
     """
     limits = session.get("rate_limits") or {}
     windows = []
-    for key, label in (("five_hour", "5h"), ("seven_day", "7d")):
+    for key in ("five_hour", "seven_day"):
         window = limits.get(key) or {}
         used = window.get("used_percentage")
         if isinstance(used, (int, float)):
-            windows.append((used, label, window.get("resets_at")))
+            windows.append((used, window.get("resets_at")))
     if not windows:
         return None
 
-    # Keyed on the percentage alone. Comparing the tuples would fall through to the
-    # label and then to `resets_at`, where a present timestamp against a missing one
-    # raises TypeError. `max` returns the first of equal values, so a tie reports the
-    # five-hour window: at the same percentage it fills from the same usage over a
-    # shorter span, and so runs out first.
-    used, label, resets_at = max(windows, key=lambda window: window[0])
-    value = f"{label} {used:.0f}%"
+    # Keyed on the percentage alone. Comparing the tuples would fall through to
+    # `resets_at`, where a present timestamp against a missing one raises TypeError.
+    # `max` returns the first of equal values, so a tie reports the five-hour window:
+    # at the same percentage it fills from the same usage over a shorter span, and so
+    # runs out first.
+    used, resets_at = max(windows, key=lambda window: window[0])
+    if used >= RATE_LIMIT_EXHAUSTED:
+        # The windows are spent, so their countdown no longer names what stops the
+        # work. The credit spend does, when it is known.
+        credits = format_usage_credits()
+        if credits:
+            return "CC_CREDITS", credits
+    value = f"{used:.0f}%"
     if used >= RATE_LIMIT_RESET_TIER and isinstance(resets_at, (int, float)):
         countdown = format_countdown(resets_at)
         if countdown:
@@ -244,6 +330,11 @@ def build_environment(session: dict, width: int | None) -> dict[str, str]:
 
 def main() -> int:
     payload = sys.stdin.buffer.read()
+    dump_path = os.environ.get(DUMP_VARIABLE)
+    if dump_path:
+        # One JSON line per render, to capture what the caller actually sends.
+        with open(dump_path, "ab") as dump:
+            dump.write(payload + b"\n")
     # Own arguments pass straight through to starship, which is how a second agent
     # selects its own profile: `statusline.py --profile pi`. Everything else here is
     # agent-agnostic, so the pi extension reuses this mapping rather than reimplementing
