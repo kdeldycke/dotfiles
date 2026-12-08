@@ -160,11 +160,12 @@ interface Totals {
 }
 
 /**
- * Pull usage off a session entry, covering the same four entry shapes pi's footer counted.
+ * Pull usage off a session entry, covering the same five entry shapes pi's footer counts.
  *
  * Assistant messages and tool results carry their own usage; a branch summary or a compaction
- * carries the usage of the call that produced it. Missing any of them would understate the
- * totals against what pi printed.
+ * carries the usage of the call that produced it. A usage entry carries a call that no message
+ * holds: a cache-warming refresh, or a `pi.appendUsage()` record like the title calls of
+ * session-title.ts. Missing any of them would understate the totals against what pi prints.
  */
 function entryUsage(entry: SessionEntry): { usage: Usage; assistant: boolean } | undefined {
 	const record = entry as unknown as {
@@ -179,7 +180,7 @@ function entryUsage(entry: SessionEntry): { usage: Usage; assistant: boolean } |
 		}
 		return undefined;
 	}
-	if ((record.type === "branch_summary" || record.type === "compaction") && record.usage) {
+	if ((record.type === "branch_summary" || record.type === "compaction" || record.type === "usage") && record.usage) {
 		return { usage: record.usage, assistant: false };
 	}
 	return undefined;
