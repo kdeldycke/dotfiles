@@ -26,7 +26,7 @@ The content of a blob cannot change after you write it, so an edit made later ca
 3. Prove each blob: `git diff <old>:<path> <blob>` shows only your hunks, and `git show <blob>` reads a new path. When the diff shows a hunk of the other session, build that blob as "Interleaved edits in one file" says.
 4. Run `GIT_INDEX_FILE=<scratch> git read-tree <old>`. With the same `GIT_INDEX_FILE`, run `git update-index --cacheinfo <mode>,<blob>,<path>` for each path, with the mode that `git ls-tree <old> -- <path>` prints. A new path needs `--add` and the mode `100644`, or `100755` for a script. A deleted path takes `--force-remove -- <path>` instead. Then run `git write-tree`.
 5. Check that `git diff-tree --name-only -r <old> <tree>` lists only your paths.
-6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the user's rules for a signed commit.
+6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the user's rules for a signed commit. A signature costs a prompt, so spend it last: re-read `git rev-parse refs/heads/<branch>` here, not only at step 1. On a moved tip, keep the blobs of step 2, whose content cannot change, redo steps 4 and 5, and sign once.
 7. Move the branch as "Commit authorized, push not authorized" says. `git update-ref` refuses the move when the branch is no longer at `<old>`.
 
 `scripts/build_tree.py` runs steps 2, 4 and 5, and prints each blob for step 3, then the tree: `uv run --script <skill>/scripts/build_tree.py --repo <repo> --base <old> -- <paths>`. Add `--executable <path>` for a new script that you could not `chmod`, then run `git checkout-index --force -- <path>` after the commit. In a folder the sandbox keeps read-only, like a skills folder, that command fails with `unable to unlink old`: hand it to the user.
@@ -114,6 +114,8 @@ The user or another session can check out that branch while you build its commit
 ## Work that another session committed
 
 A session can also commit work it did not write. An uncommitted strand in this checkout is a strand offered to whoever commits next. Commit promptly, or rebuild yours as a blob once the absorption shows.
+
+The absorption can be your own work. The other session made the same edits, or rebuilt the same bytes, and its commit then holds a tree identical to yours. Check that before you rebuild on a moved tip: an empty `git diff <your signed commit> <new tip>` says your content landed, and the branch needs no further commit. Your own commit is then unreachable, no ref contains it, and git prunes it. It costs one wasted signature and nothing else.
 
 ## Undo and compare
 
