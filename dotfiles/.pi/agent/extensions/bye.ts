@@ -36,14 +36,15 @@
  * ## The nudge
  *
  * A plain `/quit` or Ctrl+D on a session with real user turns prints a dim
- * hint line, then the one-liner `pi --session <id> "/bye"` on a line of its
+ * hint line, then a one-liner like `pi --session <id> "/bye"` on a line of its
  * own, next to pi's own resume hint: a terminal triple-click then copies the
- * command without the hint text. An initial CLI message goes through
+ * command without the hint text. `resumeCommand` builds it from the same
+ * arguments as that hint. An initial CLI message goes through
  * `session.prompt()`, whose `expandPromptTemplates` defaults to true, so the
  * `/bye` argument dispatches as an extension command (pi 1.7.0) and the
  * one-liner resumes, wraps up, and quits in one move. TUI
- * mode only, so `pi -p` output stays clean, and only for persisted sessions:
- * an unsaved session has nothing to resume.
+ * mode only, so `pi -p` output stays clean, and only for a session with a
+ * file: an unsaved session has nothing to resume.
  *
  * ```{todo}
  * Ask upstream for a cancellable pre-quit event (or extension-visible
@@ -51,6 +52,9 @@
  * needing its own command.
  * ```
  */
+
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -113,6 +117,38 @@ function lastAssistantStopReason(ctx: ExtensionContext): string | undefined {
 
 function notify(ctx: ExtensionContext, text: string, level: "info" | "warning"): void {
 	if (ctx.hasUI) ctx.ui.notify(text, level);
+}
+
+/** Shell-quote a value as pi quotes its resume hint: bare when no character needs quoting. */
+function quoteIfNeeded(value: string): string {
+	if (value.length > 0 && !/[^a-zA-Z0-9_\-./~:@]/.test(value)) return value;
+	return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * The command that resumes this session and runs the wrap-up, or undefined when the session has
+ * no file. It takes the arguments of pi's own resume hint (`getResumeArgs()` in
+ * `interactive-mode.js`, pi 1.8.0), which pi does not export. A custom session directory travels
+ * as `--session-dir`. A file outside the session directory resumes by its path, because pi finds
+ * an ID only inside that directory. The `--agent-dir` that pi adds for a non-default agent
+ * directory is left out.
+ */
+function resumeCommand(ctx: ExtensionContext): string | undefined {
+	// The runtime object behind ReadonlySessionManager is the full SessionManager. The two
+	// methods beyond its Pick type stay optional, so a slimmer object only loses the hint.
+	const manager = ctx.sessionManager as ExtensionContext["sessionManager"] & {
+		isPersisted?(): boolean;
+		getCustomSessionDir?(): string | undefined;
+	};
+	if (manager.isPersisted && !manager.isPersisted()) return undefined;
+	const sessionFile = manager.getSessionFile();
+	if (!sessionFile || !existsSync(sessionFile)) return undefined;
+	const args = ["pi"];
+	const customSessionDir = manager.getCustomSessionDir?.();
+	if (customSessionDir) args.push("--session-dir", customSessionDir);
+	const inSessionDir = resolve(dirname(sessionFile)) === resolve(manager.getSessionDir());
+	args.push("--session", inSessionDir ? manager.getSessionId() : sessionFile);
+	return `${args.map(quoteIfNeeded).join(" ")} "/bye"`;
 }
 
 export default function (pi: ExtensionAPI) {
@@ -183,19 +219,10 @@ export default function (pi: ExtensionAPI) {
 		if (event.reason !== "quit" || ctx.mode !== "tui") return;
 		if (armed) return;
 		if (!hasRealUserTurns(ctx)) return;
-		// The runtime object behind ReadonlySessionManager is the full SessionManager;
-		// the probes beyond the Pick type are optional so a slimmer object degrades to -c.
-		const manager = ctx.sessionManager as unknown as {
-			getSessionId?(): string;
-			isPersisted?(): boolean;
-			usesDefaultSessionDir?(): boolean;
-		};
-		if (manager.isPersisted && !manager.isPersisted()) return; // Nothing resumable to wrap up.
-		// A non-default session dir would need a --session-dir flag the id alone cannot carry.
-		const sessionId = manager.usesDefaultSessionDir?.() === false ? undefined : manager.getSessionId?.();
-		const command = sessionId ? `pi --session ${sessionId} "/bye"` : `pi -c "/bye"`;
+		const command = resumeCommand(ctx);
+		if (!command) return; // Nothing resumable to wrap up.
 		// The command sits alone on its line so a triple-click selects it whole,
-		// without the hint text in the selection, as pi's own hint now does too.
+		// without the hint text in the selection, as pi's own hint does.
 		try {
 			process.stdout.write(`\x1b[2mWrap-up skipped. Close it properly with:\x1b[0m\n${command}\n`);
 		} catch {
