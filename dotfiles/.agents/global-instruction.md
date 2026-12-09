@@ -200,6 +200,18 @@ Identify each model, tool and runtime in a benchmark or a measured claim by its 
 
 Compare a speedup against the old code in one interleaved run, median of 10 or more samples: a baseline taken earlier in the session carries other load.
 
+## Plan files are deleted, not kept
+
+A plan a session implements from (like a `*-plan.md` at the repository root) is scaffolding for one piece of work, not a document the repository keeps. Tick its boxes as steps complete. Delete the file in the commit that ticks the last one.
+
+A plan is also finished when its remaining boxes are operational runbooks rather than code: a runbook belongs in `docs/`, where the build and the lint reach it. Before deleting, spread what the plan still holds and nothing else records:
+
+- Settled facts and design decisions go to `docs/` pages, docstrings and code comments, per [§ Documentation requirements](#documentation-requirements).
+- Work that waits on a trigger goes in a `{todo}` admonition in the docstring that owns the concern, per [§ Pending work goes in a `todo` admonition](#pending-work-goes-in-a-todo-admonition).
+- Account-specific and machine-specific detail has no project home: hostnames, credential housekeeping and another session's checklist die with the plan.
+
+A plan that survives is a second instructions file: it goes stale, every future session re-reads it, and no build or test ever reconciles it with the code it described.
+
 ## File naming conventions
 
 ### Extensions: prefer long form
