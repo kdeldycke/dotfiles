@@ -202,7 +202,7 @@ Compare a speedup against the old code in one interleaved run, median of 10 or m
 
 ## Plan files are deleted, not kept
 
-A plan a session implements from (like a `*-plan.md` at the repository root) is scaffolding for one piece of work, not a document the repository keeps. Tick its boxes as steps complete. Delete the file in the commit that ticks the last one.
+A plan a session implements from (like a `*-plan.md` at the repository root) is scaffolding for one piece of work, not a document the repository keeps. Tick its boxes as steps complete. Keep it untracked: the next session reads it from the checkout, and a commit would publish it. Delete it once the last box is ticked.
 
 A plan is also finished when its remaining boxes are operational runbooks rather than code: a runbook belongs in `docs/`, where the build and the lint reach it. Before deleting, spread what the plan still holds and nothing else records:
 
