@@ -33,23 +33,6 @@
           "reasoning" : true
         },
         {
-          "contextWindow" : 262144,
-          "cost" : {
-            "cacheRead" : 0,
-            "cacheWrite" : 0,
-            "input" : 0,
-            "output" : 0
-          },
-          "id" : "qwen3.8-flash-next-4bit",
-          "input" : [
-            "text",
-            "image"
-          ],
-          "maxTokens" : 32768,
-          "name" : "Qwen3.8-Flash-Next-4bit",
-          "reasoning" : true
-        },
-        {
           "contextWindow" : 32768,
           "cost" : {
             "cacheRead" : 0,
