@@ -13,26 +13,6 @@
       },
       "models" : [
         {
-          "compat" : {
-            "supportsReasoningEffort" : true,
-            "thinkingFormat" : "openai"
-          },
-          "contextWindow" : 131072,
-          "cost" : {
-            "cacheRead" : 0,
-            "cacheWrite" : 0,
-            "input" : 0,
-            "output" : 0
-          },
-          "id" : "gpt-oss-120b",
-          "input" : [
-            "text"
-          ],
-          "maxTokens" : 32768,
-          "name" : "gpt-oss-120b",
-          "reasoning" : true
-        },
-        {
           "contextWindow" : 32768,
           "cost" : {
             "cacheRead" : 0,
