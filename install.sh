@@ -299,7 +299,8 @@ dotfiles/.ssh/utm-host.py"
     if [[ ! -L "${LINK}" || "${LINK:A}" != "${SKILLS:A}" ]]; then
         if [[ -d "${LINK}" && ! -L "${LINK}" ]]; then
             OWN_ENTRIES=("${LINK}"/*(DN:t))
-            # Filter before counting: shfmt rejects the one-step `${#name:#pattern}`.
+            # Filter before counting: shfmt rejects the one-step `${#name:#pattern}`
+            # until https://github.com/mvdan/sh/issues/1495 is fixed.
             OWN_ENTRIES=(${OWN_ENTRIES:#synced})
             if (( ${#OWN_ENTRIES} )); then
                 echo "${LINK} holds more than synced skills: move them into ${SKILLS}, then re-run." >&2
