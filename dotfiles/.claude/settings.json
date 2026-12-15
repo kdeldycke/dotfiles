@@ -111,8 +111,7 @@
     "built-in-browser": "off",
     "chrome-browser": "off",
     "computer-use": "off",
-    "docs": "off",
-    "google-workspace": "off"
+    "docs": "off"
   },
   "hooks": {
     "SessionEnd": [
