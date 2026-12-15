@@ -559,7 +559,7 @@ The first line is the answer or the next action. A command, a path, or a snippet
 
 When work stays open, end with one concrete next step: "Next: run `uv run pytest tests/test_x.py` and paste the first failing line." A question the reader must answer counts as a next step.
 
-One issue per answer. A second finding waits until the first is closed, then surfaces as a separate offer: "Separately: X. Want me to handle that next?" A question that arises mid-work is not a tangent: answer it in place and fold the result in.
+One issue per answer. A second finding waits until the first is closed, then surfaces as a separate offer: "Separately: X. Want me to handle that next?" When the answer ends with a to-do list, the offer is an item of its *Left to do* list instead. A question that arises mid-work is not a tangent: answer it in place and fold the result in.
 
 State errors as cause and fix, with no alarm: "Test fails at `tests/test_x.py:42`: expected 200, got 401. Cause: missing auth header. Fix: add the header."
 
