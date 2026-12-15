@@ -299,7 +299,9 @@ dotfiles/.ssh/utm-host.py"
     if [[ ! -L "${LINK}" || "${LINK:A}" != "${SKILLS:A}" ]]; then
         if [[ -d "${LINK}" && ! -L "${LINK}" ]]; then
             OWN_ENTRIES=("${LINK}"/*(DN:t))
-            if (( ${#OWN_ENTRIES:#synced} )); then
+            # Filter before counting: shfmt rejects the one-step `${#name:#pattern}`.
+            OWN_ENTRIES=(${OWN_ENTRIES:#synced})
+            if (( ${#OWN_ENTRIES} )); then
                 echo "${LINK} holds more than synced skills: move them into ${SKILLS}, then re-run." >&2
                 exit 1
             fi
