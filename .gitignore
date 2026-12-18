@@ -860,6 +860,9 @@ $RECYCLE.BIN/
 # The glob also covers the `.old` backup `ssh-keygen -R` leaves behind.
 **/.ssh/known_hosts_utm*
 
+# OpenLogi keeps the lock of its configuration beside the target of the link.
+**/.config/openlogi/config.toml.lock
+
 # The virtualenv template ignores every folder named `scripts`, and each skill
 # keeps its helper scripts in one. Through ~/.gitignore_global, this rule also
 # reaches the skills of every other repository.

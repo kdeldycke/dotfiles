@@ -99,8 +99,8 @@ This is a list of manual post-installation steps required to fully configure the
 03. In `System Settings.app` → `Privacy & Security` → `Device Control and Data Access` (the `Accessibility` permission), activate:
 
     - `Amethyst.app`
-    - `LogiMgrDaemon`, found at `Logi Options.app/Contents/Support/LogiMgrDaemon.app`
     - `MonitorControl.app`
+    - `OpenLogi Agent.app`
 
     Restart Amethyst after you grant it access: a copy started before does not tile.
 
@@ -332,37 +332,13 @@ pi has no permission layer, so the [`shell-deny.ts` extension](dotfiles/.pi/agen
 
 `/bye` (from the [`bye.ts` extension](dotfiles/.pi/agent/extensions/bye.ts)) runs the shared [`wrapup-session` skill](dotfiles/.agents/skills/wrapup-session/SKILL.md) as a final turn, then quits once it settles. A plain `/quit` or Ctrl+D prints a one-line reminder instead.
 
-### Logi Options
+### OpenLogi
 
-For productivity, setup custom trackball shortcuts with macOS desktop management tools and Amethyst windows commands.
+[OpenLogi](https://github.com/AprilNEA/OpenLogi) drives the two MX Ergo trackballs. In addition to `Accessibility` (step 03), grant `OpenLogi Agent.app` the `Input Monitoring` permission when macOS asks.
 
-Page-up button assignment → `Smart zoom`:
+[`dotfiles/.config/openlogi/config.toml`](dotfiles/.config/openlogi/config.toml) binds their buttons to macOS desktop management and to Amethyst window commands. OpenLogi keys each binding to one physical device, not to the model: when it writes a new device key, copy the bindings under it.
 
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-page-up.png)
-
-Page-down button assignment → `Shift` + `Opt` + `Ctrl` + `J`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-page-down.png)
-
-Wheel click button assignment → `Mission Control`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-wheel-click.png)
-
-Wheel left click assignment → `Desktop (left)`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-wheel-left.png)
-
-Wheel right click assignment → `Desktop (right)`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-wheel-right.png)
-
-Side button assignment → `Shift` + `Opt` + `Space`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-side-button.png)
-
-Side button assignment → `Shift` + `Opt` + `Space`:
-
-![](https://raw.githubusercontent.com/kdeldycke/dotfiles/main/assets/logitech-mx-ergo-side-button.png)
+OpenLogi `0.9.0` has no Smart zoom action, so the `Forward` button keeps its native function until [AprilNEA/OpenLogi#2089](https://github.com/AprilNEA/OpenLogi/pull/2089) ships.
 
 ### VS Code
 

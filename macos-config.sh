@@ -122,15 +122,7 @@ if (( ${SIP_DISABLED:-0} )); then
     done
 
     # Grant Accessibility permission.
-    #
-    # The Logitech entry is the daemon nested at
-    # `Logi Options.app/Contents/Support/LogiMgrDaemon.app`, not the GUI. The
-    # daemon is what launchd runs, and it is what posts the synthetic keystrokes
-    # and triggers the system actions the trackball buttons are bound to in the
-    # Logi Options section below, so without this the button map is inert.
-    # Referenced by bundle ID because the path is nested inside another bundle.
     for app (
-        "com.logitech.manager.daemon"
         "/Applications/Amethyst.app"
         "/Applications/MonitorControl.app"
     ); do
