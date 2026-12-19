@@ -1,0 +1,145 @@
+schema_version = 11
+selected_device = "receiver:26f29204:slot:1"
+
+[app_settings]
+launch_at_login = true
+# Only reports a new release: Homebrew installs it, after the cooldown of `mpm`.
+check_for_updates = true
+auto_install_updates = false
+update_prompt_seen = true
+show_in_menu_bar = true
+capture_mouse_events = true
+smooth_scroll = false
+vertical_scroll_sensitivity = 14
+app_icon = "openlogi"
+auto_download_assets = true
+asset_source = "automatic"
+thumbwheel_sensitivity = 14
+appearance = "system"
+ui_scale = "normal"
+device_view_mode = "grid"
+mouse_profile_target = "pointer"
+low_battery_notifications = true
+lock_key_notifications = true
+animate_desktop_switch = true
+update_channel = "stable"
+
+[app_settings.momentum_scrolling]
+enabled = false
+pixels_per_notch = 28
+glide_shape = "smooth"
+max_glide_speed = 8000
+glide_ms = 400
+repeat_boost = 135
+
+# Both MX Ergo trackballs get the same speed and buttons. A `pointer_speed` of
+# 256 is 1×. Without a saved speed, a trackball keeps the slowest one after
+# precision mode ends. `Back` sends the `swap-ccw` command of Amethyst, and
+# `DpiToggle`, the precision button, its `cycle-layout` command. `Forward`
+# keeps its native function: OpenLogi has no Smart zoom action yet.
+#
+# The second trackball is keyed by its receiver slot. When OpenLogi first sees
+# it online, it moves that entry under the unit key of the trackball.
+[devices]
+
+[devices."receiver:26f29204:slot:1"]
+pointer_speed = 256
+
+[devices."receiver:26f29204:slot:1".bindings]
+MiddleClick = "MissionControl"
+WheelTiltLeft = "PreviousDesktop"
+WheelTiltRight = "NextDesktop"
+
+[devices."receiver:26f29204:slot:1".bindings.Back ]
+CustomShortcut = "Ctrl+Alt+Shift+J"
+
+[devices."receiver:26f29204:slot:1".bindings.DpiToggle ]
+CustomShortcut = "Alt+Shift+Space"
+
+[devices."unit:98a6642c"]
+pointer_speed = 256
+
+[devices."unit:98a6642c".bindings]
+MiddleClick = "MissionControl"
+WheelTiltLeft = "PreviousDesktop"
+WheelTiltRight = "NextDesktop"
+
+[devices."unit:98a6642c".identity]
+display_name = "MX Ergo"
+codename = "MX Ergo Multi-Device Trackball "
+kind = "trackball"
+
+[devices."unit:98a6642c".identity.model_info]
+entity_count = 3
+unit_id = [
+    0,
+    0,
+    0,
+    0,
+]
+model_ids = [
+    45085,
+    16495,
+    0,
+]
+extended_model_id = 0
+
+[devices."unit:98a6642c".identity.model_info.transports]
+usb = false
+equad = true
+btle = true
+bluetooth = false
+
+[devices."unit:98a6642c".identity.capabilities]
+buttons = true
+pointer = false
+lighting = false
+scroll_inversion = false
+hires_wheel = false
+thumbwheel = false
+haptic_feedback = false
+haptic_panel = false
+dpi_gestures = true
+fn_lock = false
+os_layout = false
+report_rate = false
+backlight = false
+easy_switch = true
+virtual_thumbwheel = false
+pointer_scaling = true
+force_sensing = false
+disable_keys = false
+onboard_profiles = false
+button_spy = false
+sidetone = false
+
+[devices."unit:98a6642c".links."receiver:26f29204:slot:2".capabilities]
+buttons = true
+pointer = false
+lighting = false
+scroll_inversion = false
+hires_wheel = false
+thumbwheel = false
+haptic_feedback = false
+haptic_panel = false
+dpi_gestures = true
+fn_lock = false
+os_layout = false
+report_rate = false
+backlight = false
+easy_switch = true
+virtual_thumbwheel = false
+pointer_scaling = true
+force_sensing = false
+disable_keys = false
+onboard_profiles = false
+button_spy = false
+sidetone = false
+
+[keyboard]
+
+[devices."unit:98a6642c".bindings.Back ]
+CustomShortcut = "Ctrl+Alt+Shift+J"
+
+[devices."unit:98a6642c".bindings.DpiToggle ]
+CustomShortcut = "Alt+Shift+Space"
