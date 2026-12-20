@@ -681,7 +681,7 @@ Never `cd` in Bash calls: pass absolute paths to the tool instead. Claude Code's
 
 `git grep -E` here reads `\b` as a literal `b`, so a word-boundary pattern misses matches and reports no error. Search with `git grep -P` or `rg`, which honor `\b`.
 
-pi's bash tool runs `/bin/bash` 3.2 (pi `1.7.0`), where the zsh rules below do not apply and a pipeline's status is `${PIPESTATUS[0]}`. The Claude Code tool shell is zsh with `nomatch` on: quote every glob meant for the program (`--include='*.swift'`), every argument that starts with `=`, and every `gh api` path that holds a `?`. Otherwise zsh aborts the command before it runs: an unmatched glob dies with `no matches found`, and `echo ======` dies with `===== not found`, because zsh expands `=name` to the path of a command.
+pi's bash tool runs `/bin/bash` 3.2 (pi `1.7.0`), where the zsh rules below do not apply and a pipeline's status is `${PIPESTATUS[0]}`. The Claude Code tool shell is zsh with `nomatch` on: quote every glob meant for the program (`--include='*.swift'`), every argument that starts with `=`, and every argument that holds a `?`, like a `gh api` path or `--format=%G?`. Otherwise zsh aborts the command before it runs: an unmatched glob dies with `no matches found`, and `echo ======` dies with `===== not found`, because zsh expands `=name` to the path of a command.
 
 zsh also reads a colon and a letter after a variable as a modifier of the expansion, when the letter names one, like `c`, `h` or `t`: `git show $sha:content/x.md` loses its `:c` and asks git for `{sha}ontent/x.md`. Write `${sha}:content/x.md`.
 
