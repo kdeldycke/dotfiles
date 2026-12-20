@@ -21,7 +21,12 @@ device_view_mode = "grid"
 mouse_profile_target = "pointer"
 low_battery_notifications = true
 lock_key_notifications = true
-animate_desktop_switch = true
+# With the slide on, OpenLogi ignores a desktop switch action that comes before
+# the previous switch ends.
+# XXX: turn the slide back on once one of these pull requests ships:
+# https://github.com/AprilNEA/OpenLogi/pull/2270
+# https://github.com/AprilNEA/OpenLogi/pull/2549
+animate_desktop_switch = false
 update_channel = "stable"
 theme_light = "OpenLogi Light"
 theme_dark = "Catppuccin Frappe"
