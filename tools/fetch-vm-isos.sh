@@ -215,7 +215,8 @@ resolve_omarchy() {
 # oma and apt. oma, the AOSC OS package manager, runs on APT, and every AOSC OS
 # install carries both. A virtual machine can boot one AOSC OS image only: the
 # offline installer, about 8 GB for arm64. The release manifest lists every
-# build of it, for every architecture, by date.
+# build of it, for every architecture, by date. Its stock kernel panics under
+# Apple's hypervisor: kernel_dcc_patch.py says why, and patches it.
 resolve_aosc() {
 	local base=https://releases.aosc.io
 	local path
