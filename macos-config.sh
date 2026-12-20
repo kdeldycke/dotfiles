@@ -234,7 +234,9 @@ sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
 
 # Do not automatically allow built-in and downloaded signed software to
-# receive incoming connections.
+# receive incoming connections. On macOS 27.3, the firewall then asks about
+# Apple's remotepairingd.xpc at its first inbound connection, and about a
+# third-party app when mDNSResponder handles an inbound flow on its behalf.
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned off
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp off
 
