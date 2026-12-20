@@ -10,6 +10,9 @@ in `hvc_dcc_check()` at `console_init` time. Apple's hypervisor answers the
 `msr dbgdtrtx_el0` of that probe with an undefined instruction exception, so the
 kernel panics before any console registers, and the guest resets with no
 output. Every arm64 AOSC OS kernel a virtual machine can run sets that option.
+That is reported upstream as
+[AOSC-Dev/aosc-os-abbs#18897](https://github.com/AOSC-Dev/aosc-os-abbs/issues/18897):
+once AOSC turns the option off, delete this script and the guest hook below.
 
 This finds the inlined `__dcc_putchar('\\n')` of the probe (`mov x0, #0xa; msr
 dbgdtrtx_el0, x0; isb`), turns its `msr` into a `nop`, and turns the next `mrs
