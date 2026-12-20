@@ -129,7 +129,7 @@ This is a list of manual post-installation steps required to fully configure the
 
 10. In `Displays` → `Night Shift`, set `Schedule` to `Sunset to Sunrise`.
 
-11. In `General` → `Login Items & Extensions` → `Background App Activity`, turn off `AdGuard VPN.app` and `Mullvad VPN.app`. These backup VPNs never start, but their root daemons run while their switches are on. Turn a switch on again before you use that VPN.
+11. In `General` → `Login Items & Extensions` → `Background App Activity`, turn off `Mullvad VPN.app`. This backup VPN never starts, but its root daemon runs while its switch is on. Turn the switch on again before you use the VPN.
 
 `macos-config.sh` stops the firewall from allowing built-in software on its own, so allow `identityservicesd`, which Handoff and Universal Clipboard go through, when the firewall asks.
 

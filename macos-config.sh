@@ -733,7 +733,6 @@ for app (
     "NetNewsWire"
     "Signal"
     "Tor Browser"
-    "Transmission"
     "Visual Studio Code"
 ); do
     if [[ $(dockutil --find "${app}" > /dev/null; echo $?) -ne 0 ]]; then
@@ -1006,7 +1005,6 @@ for app (
     "Photos"
     "Safari"
     "SystemUIServer"
-    "Transmission"
 ); do
     killall "${app}" &> /dev/null || true
 done
