@@ -15,7 +15,9 @@ How titling works (verified against Claude Code 2.1.224, 2026-08):
   cache-only: it sets the in-memory title for the run and writes nothing to
   disk, so on its own it never reaches the ``/resume`` picker. It is still
   used below to display the sidecar title immediately on start/resume,
-  before the first prompt.
+  before the first prompt. Claude Code 2.1.331 keeps it only for the
+  ``startup``, ``resume`` and ``fork`` sources, and ignores it for
+  ``compact`` and ``clear``.
 - The AI auto-titler (first-prompt Haiku summary) writes a separate
   ``{"type":"ai-title",...}`` record into a separate slot, and the display
   always prefers the custom title, so the auto-titler can never clobber a
@@ -47,8 +49,10 @@ Design: the ``Stop`` hook detaches a backgrounded ``generate`` worker at
 every turn until the sidecar holds a title, then on a refresh schedule. The
 worker summarizes the transcript with Haiku and writes the result to the
 sidecar at ``~/.claude/session-titles/<session_id>``. The next
-``UserPromptSubmit`` persists it through the supported path, and every
-``SessionStart`` re-applies it in-memory for instant display.
+``UserPromptSubmit`` persists it through the supported path, and a
+``SessionStart`` on startup, resume or fork re-applies it in-memory for
+instant display. A compaction does not apply it, so a session with one
+prompt keeps the default name until its next prompt.
 
 Subcommands:
 
