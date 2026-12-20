@@ -11,13 +11,12 @@ How titling works (verified against Claude Code 2.1.224, 2026-08):
   updates the session-name metadata, and pushes the title to the
   remote-control bridge and ccr sessions. The ``/resume`` picker shows the
   last such record.
-- A ``SessionStart`` hook can also carry ``sessionTitle``, but that path is
-  cache-only: it sets the in-memory title for the run and writes nothing to
-  disk, so on its own it never reaches the ``/resume`` picker. It is still
-  used below to display the sidecar title immediately on start/resume,
-  before the first prompt. Claude Code 2.1.331 keeps it only for the
-  ``startup``, ``resume`` and ``fork`` sources, and ignores it for
-  ``compact`` and ``clear``.
+- A ``SessionStart`` hook can also carry ``sessionTitle``. Claude Code
+  2.1.331 keeps it only for the ``startup``, ``resume`` and ``fork``
+  sources, and ignores it for ``compact`` and ``clear``. It sets the
+  in-memory title for the run. On ``resume``, it also writes the title to
+  the transcript when it differs from the current one, so it reaches the
+  ``/resume`` picker before the first prompt.
 - The AI auto-titler (first-prompt Haiku summary) writes a separate
   ``{"type":"ai-title",...}`` record into a separate slot, and the display
   always prefers the custom title, so the auto-titler can never clobber a
@@ -50,9 +49,9 @@ every turn until the sidecar holds a title, then on a refresh schedule. The
 worker summarizes the transcript with Haiku and writes the result to the
 sidecar at ``~/.claude/session-titles/<session_id>``. The next
 ``UserPromptSubmit`` persists it through the supported path, and a
-``SessionStart`` on startup, resume or fork re-applies it in-memory for
-instant display. A compaction does not apply it, so a session with one
-prompt keeps the default name until its next prompt.
+``SessionStart`` on resume applies it at once. A compaction does not apply
+it, so a session with one prompt keeps the default name until its next
+prompt or a resume.
 
 Subcommands:
 
@@ -63,9 +62,9 @@ Subcommands:
 - ``generate <session_id> <transcript_path> <prefix>``: backgrounded worker.
   Calls Claude Haiku to summarize the transcript and writes the sidecar.
 - ``sessionstart``: invoked by the ``SessionStart`` hook. Reads the sidecar
-  and emits ``hookSpecificOutput.sessionTitle`` (cache-only; skips if the
-  user set their own non-prefixed name). Fast: no Haiku call, so it adds no
-  startup latency.
+  and emits ``hookSpecificOutput.sessionTitle`` (skips if the user set
+  their own non-prefixed name). Fast: no Haiku call, so it adds no startup
+  latency.
 - ``userpromptsubmit``: invoked by the ``UserPromptSubmit`` hook. Reads the
   sidecar and emits ``hookSpecificOutput.sessionTitle``, which Claude Code
   then persists like a ``/rename`` (skips if the user set their own
