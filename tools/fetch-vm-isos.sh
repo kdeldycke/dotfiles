@@ -212,6 +212,20 @@ resolve_omarchy() {
 		sort -u --version-sort | tail -1
 }
 
+# oma and apt. oma, the AOSC OS package manager, runs on APT, and every AOSC OS
+# install carries both. A virtual machine can boot one AOSC OS image only: the
+# offline installer, about 8 GB for arm64. The release manifest lists every
+# build of it, for every architecture, by date.
+resolve_aosc() {
+	local base=https://releases.aosc.io
+	local path
+	path=$(curl "${curl_meta[@]}" "${base}/manifest/livekit.json" |
+		grep -oE 'os-arm64/installer/aosc-os_installer_[0-9]{8}_arm64\.iso' |
+		sort -u | tail -1)
+	[ -n "${path}" ] || return 1
+	printf '%s/%s\n' "${base}" "${path}"
+}
+
 # Package managers, image, architecture, resolver, the utm-host.py alias of the
 # guest, and an optional file name for an image whose own name does not say
 # what it holds. A guest serving several package managers lists them
@@ -231,6 +245,7 @@ guests=(
 	"upkg|paldo live|x86_64|resolve_paldo|paldo"
 	"pkgman|Haiku|x86_64|resolve_haiku|haiku"
 	"pacman,yay|Omarchy|arm64|resolve_omarchy|omarchy"
+	"oma,apt|AOSC OS installer|arm64|resolve_aosc|aosc"
 )
 
 # Read the size the server reports, so a complete image is never fetched twice.
