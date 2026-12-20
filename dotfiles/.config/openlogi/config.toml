@@ -35,8 +35,9 @@ glide_ms = 400
 repeat_boost = 135
 
 # Both MX Ergo trackballs get the same speed and buttons. A `pointer_speed` of
-# 256 is 1×. Without a saved speed, a trackball keeps the slowest one after
-# precision mode ends. `Back` sends the `swap-ccw` command of Amethyst, and
+# 256 is 1×. OpenLogi writes the saved speed when it connects to a trackball.
+# Without one, a trackball in precision mode keeps the slowest speed after
+# OpenLogi restarts. `Back` sends the `swap-ccw` command of Amethyst, and
 # `DpiToggle`, the precision button, its `cycle-layout` command. `Forward`
 # keeps its native function: OpenLogi has no Smart zoom action yet.
 #
