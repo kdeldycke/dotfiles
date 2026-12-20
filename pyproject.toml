@@ -50,10 +50,11 @@ gitignore.extra-categories = [
     "libreoffice",
     "microsoftoffice",
 ]
-# Everything past the gitignore.io block is regenerated from this string, so an
-# entry added straight to .gitignore is dropped by the next sync. This
-# replaces repomatic's default wholesale rather than extending it: the upstream
-# entries have to be repeated here or they go away too.
+# Everything past the gitignore.io block is regenerated from this string. Add
+# a rule here, not straight to .gitignore: the sync job refuses a rule that is
+# on disk but not in this string, and fails. This replaces repomatic's default
+# wholesale rather than extending it: the upstream entries have to be repeated
+# here or they go away too.
 gitignore.extra-content = '''
 # Claude Code local files.
 .claude/scheduled_tasks.lock
