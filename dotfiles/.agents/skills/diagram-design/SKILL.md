@@ -84,6 +84,7 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
   3. Else stacked: one column, and each channel lists its rules in words.
 - Ship the page in the stacked layout, and let the script switch it: without the script, the reader still gets every rule in words.
 - Draw once, in the same task as the script loads, then again on `resize` and `document.fonts.ready`. A headless browser can skip `requestAnimationFrame`, so never make the first draw wait for it.
+- On a Sphinx page with `mermaid_d3_zoom`, `sphinxcontrib-mermaid` fits every Mermaid SVG into a box 500 pixels high, so a tall layout shrinks its text: lay the diagram out wide and short. When Mermaid's 200-pixel default wraps a label, raise `flowchart.wrappingWidth` in the diagram's frontmatter.
 
 ## Optional phase: a gallery of layouts
 
@@ -128,6 +129,8 @@ uv run --script scripts/render_probe.py {page.html} --boxes '.node' --out {scrat
 ```
 
 Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It renders the page in headless Chromium at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up. A narrow check runs no lower than 500 pixels: headless Chromium widens a smaller window to 500, so read `innerWidth` back before you report the width.
+
+A diagram low on a long page falls below the probe's screenshots, and a headless `--screenshot` ignores scrolling. Capture a copy of the page whose CSS hides the other sections, like `section#page > :not(#the-section) { display: none }`.
 
 Open the page in an installed browser (`open -a Safari {page.html}`). Never publish it to a hosted service when the user keeps its canonical copy elsewhere.
 
