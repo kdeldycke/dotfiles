@@ -27,6 +27,8 @@ Examples:
 
 Period documents that cover a date range (statement exports, period reports) may extend the prefix to `YYYY-MM-DD--YYYY-MM-DD - Title.ext` — preserve that convention where a folder already uses it.
 
+In some folders, each file name starts with a whole month (`YYYY-MM - Statement.pdf`) or a whole year (`YYYY - Report.pdf`). A file there can cover only part of that period, like a statement exported mid-month or a year-to-date report. Give that file the date-range prefix: `2026-03-01--2026-03-17 - Statement.pdf`. A month or year prefix would say that the file covers the whole period. A later export of the whole period would then get the same name. Read the range from the content, like `FROM 01/03/2026 TO 17/03/2026`, never from the export date.
+
 ## Supported file types
 
 - **PDFs**: Read the first few pages (and last page if needed) to find dates and understand content. The Read tool rejects PDFs over 20MB: render their pages to images with `pdftoppm -png -r 30` and view those instead
