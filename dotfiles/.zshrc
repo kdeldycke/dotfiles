@@ -184,6 +184,9 @@ export CLAUDE_CODE_EFFORT_LEVEL=max
 #   https://github.com/anthropics/claude-code/issues/34243
 #   https://github.com/anthropics/claude-code/issues/15762
 claude() {
+    # An agent's tool shell sets `nobareglobqual`, which turns the `(N)` below
+    # into a literal and fails the call on `no matches found`: use zsh defaults.
+    emulate -L zsh
     local stamp="$(date +%m-%d@%H:%M:%S)" f
     local name="${stamp%:*} ${PWD/#$HOME/~}"
     for f in ~/.claude/sessions/<->.json(N); do
@@ -220,10 +223,10 @@ pi-local() {
 # workflow begins immediately. Pass a directory to target it instead of the
 # current one.
 #
-# Pi runs from the dotfiles repo, which buys no extra context: the repo root
-# holds no AGENTS.md, and the global ~/.pi/agent/AGENTS.md is a symlink into
-# this repo that loads from any directory. What the cd does change is the
-# terminal title, hence the explicit --name below.
+# Pi runs from the dotfiles repo, so it also loads the AGENTS.md at the repo
+# root as project context. The global ~/.pi/agent/AGENTS.md is a symlink into
+# this repo that loads from any directory. The cd also changes the terminal
+# title, hence the explicit --name below.
 #
 # --name is set explicitly to the actual target (not the launching shell's
 # cwd) because the subshell cd's into the dotfiles repo before launching Pi:
@@ -237,7 +240,7 @@ rename-with-dates() {
     local session_name="$(date +%m-%d@%H:%M) ${target/#$HOME/~}"
     (cd ~/code/dotfiles && \
         command pi --name "$session_name" \
-                   --skill "$HOME/code/dotfiles/dotfiles/.claude/skills/rename-with-dates" \
+                   --skill "$HOME/code/dotfiles/dotfiles/.agents/skills/rename-with-dates" \
                    "/skill:rename-with-dates $target")
 }
 
