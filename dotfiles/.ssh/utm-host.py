@@ -153,6 +153,27 @@ def arp_table() -> dict[str, list[str]]:
     return table
 
 
+def lease_mac(hardware: str) -> str | None:
+    """Read the MAC address out of the `hw_address` field of a lease.
+
+    The field is the client identifier the guest sent: a type, a comma, then
+    colon-separated octets. Type `1` is an Ethernet MAC address. Type `ff` is
+    an RFC 4361 identifier, which dhcpcd sends: a 4-octet IAID, then a DUID.
+    A DUID-LLT (type 1) and a DUID-LL (type 3) over Ethernet (hardware type 1)
+    end on the MAC address. A DUID of another type holds none.
+    """
+    kind, _, rest = hardware.partition(",")
+    octets = rest.split(":")
+    if kind == "1" and len(octets) == 6:
+        return normalize_mac(rest)
+    if kind == "ff" and len(octets) >= 14:
+        duid = [int(octet, 16) for octet in octets[4:]]
+        duid_type, hardware_type = duid[0] << 8 | duid[1], duid[2] << 8 | duid[3]
+        if duid_type in (1, 3) and hardware_type == 1:
+            return normalize_mac(":".join(octets[-6:]))
+    return None
+
+
 def dhcp_leases() -> dict[str, list[str]]:
     """Map each MAC address to the addresses macOS's DHCP server leased it.
 
@@ -168,10 +189,10 @@ def dhcp_leases() -> dict[str, list[str]]:
     for block in re.findall(r"\{(.*?)\}", text, re.DOTALL):
         fields = dict(re.findall(r"^\s*(\w+)=(.*)$", block, re.MULTILINE))
         address = fields.get("ip_address")
-        hardware = fields.get("hw_address", "")
+        mac = lease_mac(fields.get("hw_address", ""))
         expiry = int(fields.get("lease", "0x0"), 16)
-        if address and "," in hardware and expiry > time.time():
-            leases.append((expiry, normalize_mac(hardware.split(",", 1)[1]), address))
+        if address and mac and expiry > time.time():
+            leases.append((expiry, mac, address))
     table: dict[str, list[str]] = {}
     for _, mac, address in sorted(leases, reverse=True):
         table.setdefault(mac, []).append(address)
