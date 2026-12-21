@@ -106,6 +106,8 @@ The user or another session can check out that branch while you build its commit
 3. Build the whole range once without `-S`. Check that `git diff --name-only <old head> <new head>` lists only your paths, and that each message and author is unchanged. A check that fails after the signed build wastes one signature for each commit.
 4. Build the range again with `-S`, one commit at a time, then move the branch as "Commit authorized, push not authorized" says.
 
+`scripts/rebuild_range.py` runs this section and the next: `uv run --script <skill>/scripts/rebuild_range.py --repo <repo> --onto <base>`, plus `--replace <commit>:<path>=<file>` for each blob you change. Its plan run builds unsigned commits and prints the `--expect-tip` and `--expect-tree` to pass with `--sign`. Add `--push <remote>` and `--apply` when they are authorized: `--apply` also brings the index and the working tree to the new tip.
+
 ## Push rejected as non-fast-forward
 
 `git pull` refuses the dirty tree for the same reason. Rebuild the unpushed range on `origin/<branch>` as "Amend an older unpushed commit" says, with three changes:
@@ -113,6 +115,8 @@ The user or another session can check out that branch while you build its commit
 - Leave out each commit that `git cherry origin/<branch>` marks `-`: the remote already holds its patch.
 - Take each tree from `git merge-tree --write-tree --merge-base=<old parent> <new parent> <commit>`, which stops on a conflict, and compare each pair with `git patch-id --stable`.
 - After the branch moves, point the index entry of each path the remote changed at its new blob with `git update-index --cacheinfo`. Then run `git checkout-index --force -- <path>`, unless the working copy already holds that blob: otherwise the path reads as reverted.
+
+`scripts/rebuild_range.py` does all three, and its `--onto` defaults to the upstream of the branch.
 
 ## Work that another session committed
 
