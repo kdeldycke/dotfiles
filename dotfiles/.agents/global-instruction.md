@@ -607,7 +607,7 @@ Never run `git commit`, `git push`, `gh pr create`, or any other command that cr
 
 **Accepting a to-do item that changes files authorizes its local commit.** Finish the item, run its checks, and commit it in the same turn, one commit per item. Label such items `Decide + Commit:` or `Implement + Commit:`, so the commit shows when I decide.
 
-**A push is always its own decision.** Accepting an item never authorizes a push. List each push as a standalone `Push:` item once its commits exist, so I can review them locally first.
+**A push is always its own decision.** Accepting an item never authorizes a push. List each push as a standalone `Push:` item once its commits exist, so I can review them locally first. Name the commits that `git log --oneline @{upstream}..HEAD` prints after a `git fetch`, not the ones you made: the push sends all of them.
 
 **A bare "commit" covers this session's repository, and each sibling-checkout commit that your last message named.** The harness can still deny a sibling-checkout commit as `[Unrequested Commit in a Connected App]` when my "yes" only answers your question (Claude Code `2.1.284`). After a denial, hand me one `! git -C {repo} commit --message '…' -- {paths}` line per repository.
 
