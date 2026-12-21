@@ -4,8 +4,8 @@ cpan = false
 
 # Mitigate supply chain attacks by requiring packages to have been
 # published for at least 7 days before they can be installed or upgraded.
-# Only npm, pip, pipx, pnpm, uv, uvx and yay can enforce this natively; the
-# others are skipped by the default fail-closed policy. Set
+# Only the managers that `mpm --help` names under `--cooldown` can enforce
+# this natively; the others are skipped by the default fail-closed policy. Set
 # `policy = "best-effort"` to run them anyway, unguarded.
 [mpm.cooldown]
 period = "7 days"
