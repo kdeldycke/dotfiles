@@ -320,7 +320,7 @@ Use `collections.abc` and built-in types instead of `typing` imports; `X | Y` no
 
 ### Minimal inline type annotations
 
-Omit annotations on locals, loop variables, and assignments when ty can infer from the right-hand side. Add one only when ty errors (empty collections needing an element type like `items: list[Package] = []`, ambiguous `None` init, unions ty can't narrow). An annotation does not always remove `Any` under ty: after `x or ""`, a tuple unpacking, or in a local declared `str | None`, convert the value with `str()` or `bool()` instead. Always annotate function parameters and return types.
+Omit annotations on locals, loop variables, and assignments when ty can infer from the right-hand side. Add one only when ty errors (empty collections needing an element type like `items: list[Package] = []`, ambiguous `None` init, unions ty can't narrow). An annotation does not always remove `Any` under ty: after `x or ""`, a tuple unpacking, or in a local declared `str | None`, convert the value with `str()` or `bool()` instead. Annotate the assignment itself: ty keeps the `Any` after a separate declaration or a later plain reassignment. Always annotate function parameters and return types.
 
 ### Minimum Python version
 
