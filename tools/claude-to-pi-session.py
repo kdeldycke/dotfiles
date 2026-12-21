@@ -860,10 +860,10 @@ def convert(
 
 
 def session_bytes(entries: list[dict]) -> bytes:
-    """Return entries in pi's JSONL session format.
+    r"""Return entries in pi's JSONL session format.
 
     A lone surrogate, like half an emoji that a cut left in a message, has no
-    UTF-8 form. An entry holding one is written with JSON's `\\u` escapes, which
+    UTF-8 form. An entry holding one is written with JSON's `\u` escapes, which
     pi reads back as the same string.
     """
     lines = []

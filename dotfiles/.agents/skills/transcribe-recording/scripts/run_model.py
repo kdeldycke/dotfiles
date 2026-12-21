@@ -3,12 +3,12 @@
 # requires-python = ">=3.11"
 # dependencies = ["mlx-audio==0.6.9"]
 # ///
-"""Transcribe a whole recording with one speech model and save its timed segments.
+r"""Transcribe a whole recording with one speech model and save its timed segments.
 
 Run it with `uv run --script`, outside the Bash sandbox: MLX needs the GPU.
 
-    HF_HUB_OFFLINE=1 uv run --script run_model.py --family whisper \\
-        --model mlx-community/whisper-large-v3-asr-fp16 --audio audio.wav \\
+    HF_HUB_OFFLINE=1 uv run --script run_model.py --family whisper \
+        --model mlx-community/whisper-large-v3-asr-fp16 --audio audio.wav \
         --dictionary dictionary.tsv --name whisper_large_v3 --out runs
 
 Each family takes the audio the way it handles best. A family without its own logic

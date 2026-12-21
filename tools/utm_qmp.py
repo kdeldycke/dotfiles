@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Read the screen of a UTM guest, and type and click on it, through QMP.
+r"""Read the screen of a UTM guest, and type and click on it, through QMP.
 
 `utm_new_guest.py` gives each guest a QMP monitor on `127.0.0.1:{port}`. QEMU
 serves several QMP clients at once, so each command opens a connection of its
@@ -11,7 +11,7 @@ own, and none needs the guest's serial console:
 
     utm_qmp.py screenshot 47125 ~/screen.png
     utm_qmp.py keys 47125 esc ctrl-x
-    utm_qmp.py type 47125 'console=ttyS0,115200\\n'
+    utm_qmp.py type 47125 'console=ttyS0,115200\n'
     utm_qmp.py click 47125 512 384
 
 `screenshot` has QEMU write a PPM image into the temporary folder of its own
@@ -21,8 +21,8 @@ given. UTM's QEMU is built without libpng, so it writes no PNG itself.
 `keys` presses each key or chord in turn. A chord joins QEMU key names with
 `-`: `ret`, `esc`, `tab`, `spc`, `f10`, `up`, `ctrl-alt-delete`.
 
-`type` types text as keys of a US keyboard, Python escapes decoded: `\\n` is
-Enter, `\\t` is Tab. The guest's own keymap decides what each key gives: under
+`type` types text as keys of a US keyboard, Python escapes decoded: `\n` is
+Enter, `\t` is Tab. The guest's own keymap decides what each key gives: under
 US-International, `'`, `"`, `~`, `^` and the backtick are dead keys.
 
 `click` moves the absolute pointer to a pixel of the current screen and

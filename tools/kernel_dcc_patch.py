@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Disable the DCC console probe of an arm64 Linux kernel Image, in place.
+r"""Disable the DCC console probe of an arm64 Linux kernel Image, in place.
 
 A kernel built with `CONFIG_HVC_DCC=y` probes the Debug Communications Channel
 in `hvc_dcc_check()` at `console_init` time. Apple's hypervisor answers the
@@ -14,7 +14,7 @@ That is reported upstream as
 [AOSC-Dev/aosc-os-abbs#18897](https://github.com/AOSC-Dev/aosc-os-abbs/issues/18897):
 once AOSC turns the option off, delete this script and the guest hook below.
 
-This finds the inlined `__dcc_putchar('\\n')` of the probe (`mov x0, #0xa; msr
+This finds the inlined `__dcc_putchar('\n')` of the probe (`mov x0, #0xa; msr
 dbgdtrtx_el0, x0; isb`), turns its `msr` into a `nop`, and turns the next `mrs
 Xt, mdccsr_el0` into `movz Xt, #0x2000, lsl #16`. The transmit FIFO then always
 reads full, the probe times out after `HZ / 10`, and the DCC console never

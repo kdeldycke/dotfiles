@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Drive the serial console of a UTM guest from scripts.
+r"""Drive the serial console of a UTM guest from scripts.
 
 A UTM serial device in TCP server mode listens on `127.0.0.1:{port}`, and QEMU
 serves one client at a time. `serve` holds that connection for as long as it
@@ -18,11 +18,11 @@ use the others:
 
     utm_serial.py serve 47124 ~/vm-state/aosc &
     utm_serial.py wait ~/vm-state/aosc 'login: *$' --timeout 300
-    utm_serial.py send ~/vm-state/aosc 'root\\r'
+    utm_serial.py send ~/vm-state/aosc 'root\r'
     utm_serial.py run ~/vm-state/aosc 'lsblk' --timeout 30
 
-`send` decodes Python escapes: `\\r` is Enter, `\\033[A` and `\\033[B` are the
-arrow keys, `\\033` alone is Esc. `--after` waits for a text to appear first:
+`send` decodes Python escapes: `\r` is Enter, `\033[A` and `\033[B` are the
+arrow keys, `\033` alone is Esc. `--after` waits for a text to appear first:
 some boot loaders read a key only within a short window after a message.
 
 `run` types a shell command followed by `echo __END$((N+1))__ $?`. The guest
