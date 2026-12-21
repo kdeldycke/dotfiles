@@ -188,7 +188,7 @@ Enable the extension where it is missing (`sphinx.ext.todo` plus `todo_include_t
 
 ### Example data
 
-Example data everywhere (docs, docstrings, comments, workflows, fixtures) must be domain-neutral: cities, weather, fruits, animals, recipes. Do not reference the project, software engineering concepts, or package metadata. The reader should understand the example without knowing what the project is.
+Example data everywhere (docs, docstrings, comments, workflows, fixtures) must be domain-neutral: cities, weather, fruits, animals, recipes. Do not reference the project, software engineering concepts, or package metadata. The reader should understand the example without knowing what the project is. Never write a literal misspelling in a file that typos checks, even as an example: an ambiguous one fails the `fix-typos` job. Describe it in words, or build the word at runtime in a test.
 
 ### Generated content speaks for itself
 
