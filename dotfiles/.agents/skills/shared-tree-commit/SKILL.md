@@ -78,6 +78,8 @@ To push your work while its commits sit unpushed on the branch:
 
 When your work builds on those commits, ask the user before you push them with it.
 
+When your commit already sits on local `<branch>` above its commits, build the copy from the blobs of your commit, with its message and author as "Amend an older unpushed commit" says. Push the copy and leave local `<branch>` as it is: `git cherry origin/<branch>` then marks your local commit `-`, and the next `git rebase` drops it.
+
 Work not written yet is simpler in a `git worktree add --detach` at `origin/<branch>`: run `uv sync --frozen --all-groups` there, commit, and push `HEAD:refs/heads/<branch>`.
 
 Keep a file meant only for such a commit outside the tree: an untracked copy of a path the remote now tracks blocks the other session's next pull.
@@ -106,8 +108,9 @@ The user or another session can check out that branch while you build its commit
 
 ## Push rejected as non-fast-forward
 
-`git pull` refuses the dirty tree for the same reason. Rebuild the unpushed range on `origin/<branch>` as "Amend an older unpushed commit" says, with two changes:
+`git pull` refuses the dirty tree for the same reason. Rebuild the unpushed range on `origin/<branch>` as "Amend an older unpushed commit" says, with three changes:
 
+- Leave out each commit that `git cherry origin/<branch>` marks `-`: the remote already holds its patch.
 - Take each tree from `git merge-tree --write-tree --merge-base=<old parent> <new parent> <commit>`, which stops on a conflict, and compare each pair with `git patch-id --stable`.
 - After the branch moves, point the index entry of each path the remote changed at its new blob with `git update-index --cacheinfo`. Then run `git checkout-index --force -- <path>`, unless the working copy already holds that blob: otherwise the path reads as reverted.
 
