@@ -958,7 +958,7 @@ fi
 # end of the job, so a ~250 MB database download says nothing about this
 # machine.
 #
-# Scanning is recurring work, not configuration: the com.kdeldycke.clamdscan
+# Scanning is recurring work, not configuration: the inframac.clamdscan
 # LaunchAgent, which inframac writes, runs `clamscan` once a week, on AC
 # power, and pauses it while the Mac is in use. No clamd daemon stays in
 # memory, as `clamscan` loads the signatures in a few seconds. Stop a clamd
