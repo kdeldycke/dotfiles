@@ -78,7 +78,7 @@ To push your work while its commits sit unpushed on the branch:
 
 When your work builds on those commits, ask the user before you push them with it.
 
-When your commit already sits on local `<branch>` above its commits, build the copy from the blobs of your commit, with its message and author as "Amend an older unpushed commit" says. Push the copy and leave local `<branch>` as it is: `git cherry origin/<branch>` then marks your local commit `-`, and the next `git rebase` drops it.
+When your commit already sits on local `<branch>` above its commits, build the copy from the blobs of your commit, with its message and author as "Amend an older unpushed commit" says. Push the copy and leave local `<branch>` as it is: the next `git rebase` drops your local commit. `git cherry origin/<branch>` marks it `+` when its commits change the lines around your hunk, and the rebase then drops it as a replay that comes out empty.
 
 Work not written yet is simpler in a `git worktree add --detach` at `origin/<branch>`: run `uv sync --frozen --all-groups` there, commit, and push `HEAD:refs/heads/<branch>`.
 
