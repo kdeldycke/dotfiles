@@ -46,6 +46,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import TypedDict
 
 UTM_APP = Path("/Applications/UTM.app")
 UTMCTL = UTM_APP / "Contents/MacOS/utmctl"
@@ -54,7 +55,23 @@ STORAGE = Path.home() / "Library/Containers/com.utmapp.UTM/Data/Documents"
 
 FIRST_PORT = 47123
 
-ARCHITECTURES = {
+
+class Architecture(TypedDict):
+    """The settings of one guest architecture.
+
+    A plain dict of these mixed values would type each lookup as their union, so
+    `cpus` would read as `int | str`.
+    """
+
+    cd_interface: str
+    cpus: int
+    display: str
+    hypervisor: bool
+    network: str
+    target: str
+
+
+ARCHITECTURES: dict[str, Architecture] = {
     "aarch64": {
         "cd_interface": "USB",
         "cpus": 6,
@@ -165,8 +182,10 @@ def taken_ports() -> set[int]:
     for config in STORAGE.glob("*.utm/config.plist"):
         data = plistlib.loads(config.read_bytes())
         for serial in data.get("Serial", []):
-            if "TcpPort" in serial:
-                taken.add(serial["TcpPort"])
+            # plistlib returns untyped values. UTM writes the port as an
+            # integer, so a value of another type names no port.
+            if isinstance(port := serial.get("TcpPort"), int):
+                taken.add(port)
         for argument in data.get("QEMU", {}).get("AdditionalArguments", []):
             if found := QMP_ARGUMENT.match(argument):
                 taken.add(int(found.group(1)))
