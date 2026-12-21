@@ -3,24 +3,33 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Create a UTM guest from an installer ISO, then detach the ISO, with no GUI step.
+"""Create a UTM guest from an installer image, then detach the image, with no GUI step.
 
-`create {name} {iso}` writes an arm64 guest into UTM's default storage: a
-`config.plist`, a blank qcow2 disk, and an APFS clone of the ISO, which costs no
-space. The ISO comes first in the drive list, so QEMU boots it first. A serial
-port in TCP server mode on `127.0.0.1` lets `utm_serial.py` drive the installer:
-the first port from 47123 up that no other guest takes.
+`create {name} {image}` writes a guest into UTM's default storage: a
+`config.plist`, a blank qcow2 disk, and an APFS clone of the image, which costs
+no space. The image comes first in the drive list, so the firmware boots it
+first. An ISO attaches as a CD. A raw disk image (`.img`, or any image with
+`--as-disk`) attaches as a writable disk, for a live system that runs from a
+USB stick.
 
-`detach-iso {name}` drops the CD drives of a stopped guest and moves their
-images to the Trash.
+Two TCP servers on `127.0.0.1` take the first free ports from 47123 up:
+
+- A serial port, which `utm_serial.py` drives.
+- A QMP monitor, which `utm_qmp.py` drives: it reads the screen and types on
+  the keyboard of a graphical installer.
+
+`detach-iso {name}` drops the installer image of a stopped guest, CD or disk,
+and moves it to the Trash.
 
 UTM reads a new bundle or an edited `config.plist` only at launch, so both
 commands quit UTM and open it again. They refuse to run while a guest is not
 stopped, since quitting UTM would stop it.
 
-The guest runs under Apple's hypervisor with a `virt` machine, UEFI,
-`virtio-gpu-pci` and the shared network. An x86_64 guest needs `q35` and
-emulation, which this does not write.
+An `aarch64` guest runs under Apple's hypervisor with a `virt` machine,
+`virtio-gpu-pci` and a `virtio-net-pci` card. An `x86_64` guest runs under
+emulation with a `q35` machine, a standard VGA card and an `e1000` card, which
+every x86 system has a driver for. Both boot UEFI, unless `--bios`, and sit on
+the shared network.
 """
 
 from __future__ import annotations
@@ -29,6 +38,7 @@ import argparse
 import os
 import plistlib
 import random
+import re
 import signal
 import subprocess
 import sys
@@ -42,7 +52,34 @@ UTMCTL = UTM_APP / "Contents/MacOS/utmctl"
 FRAMEWORKS = UTM_APP / "Contents/Frameworks"
 STORAGE = Path.home() / "Library/Containers/com.utmapp.UTM/Data/Documents"
 
-FIRST_SERIAL_PORT = 47123
+FIRST_PORT = 47123
+
+ARCHITECTURES = {
+    "aarch64": {
+        "cd_interface": "USB",
+        "cpus": 6,
+        "display": "virtio-gpu-pci",
+        "hypervisor": True,
+        "network": "virtio-net-pci",
+        "target": "virt",
+    },
+    "x86_64": {
+        "cd_interface": "IDE",
+        # Emulation spends a host core on each guest core.
+        "cpus": 4,
+        "display": "VGA",
+        "hypervisor": False,
+        "network": "e1000",
+        "target": "q35",
+    },
+}
+"""The settings each guest architecture gets.
+
+`IDE` on `q35` is the AHCI controller of that machine, which needs no virtio
+driver in the guest.
+"""
+
+QMP_ARGUMENT = re.compile(r"^tcp:127\.0\.0\.1:(\d+),")
 
 QEMU_IMG_LAUNCHER = r"""
 #include <dlfcn.h>
@@ -103,7 +140,15 @@ def quit_utm() -> None:
 
 
 def open_utm(name: str) -> None:
-    subprocess.run(["open", "-g", "-a", str(UTM_APP)], check=True)
+    # Right after UTM quits, Launch Services can refuse to open it again with
+    # error -600, procNotFound, for a second or two.
+    for _ in range(10):
+        opened = subprocess.run(["open", "-g", "-a", str(UTM_APP)], check=False)
+        if opened.returncode == 0:
+            break
+        time.sleep(1)
+    else:
+        sys.exit(f"could not open {UTM_APP}")
     for _ in range(60):
         try:
             if any(line.endswith(f" {name}") for line in utmctl("list").splitlines()):
@@ -114,15 +159,25 @@ def open_utm(name: str) -> None:
     sys.exit(f"UTM does not list {name}")
 
 
-def free_serial_port() -> int:
+def taken_ports() -> set[int]:
+    """Collect the serial and QMP ports that the other guests listen on."""
     taken = set()
     for config in STORAGE.glob("*.utm/config.plist"):
-        for serial in plistlib.loads(config.read_bytes()).get("Serial", []):
+        data = plistlib.loads(config.read_bytes())
+        for serial in data.get("Serial", []):
             if "TcpPort" in serial:
                 taken.add(serial["TcpPort"])
-    port = FIRST_SERIAL_PORT
+        for argument in data.get("QEMU", {}).get("AdditionalArguments", []):
+            if found := QMP_ARGUMENT.match(argument):
+                taken.add(int(found.group(1)))
+    return taken
+
+
+def free_port(taken: set[int]) -> int:
+    port = FIRST_PORT
     while port in taken:
         port += 1
+    taken.add(port)
     return port
 
 
@@ -152,11 +207,40 @@ def create_disk(path: Path, size: str) -> None:
 
 
 def guest_config(
-    name: str, iso_name: str, disk_name: str, memory: int, cpus: int, port: int
+    name: str,
+    arch: str,
+    image_name: str,
+    as_disk: bool,
+    disk_name: str,
+    disk_interface: str,
+    memory: int,
+    cpus: int,
+    uefi: bool,
+    serial_port: int,
+    qmp_port: int,
 ) -> dict:
+    settings = ARCHITECTURES[arch]
     # A locally administered unicast MAC: bit 1 of the first octet set, bit 0 clear.
     octets = [random.randrange(256) for _ in range(6)]
     octets[0] = (octets[0] | 0x02) & 0xFE
+    if as_disk:
+        installer = {
+            "Identifier": str(uuid.uuid4()).upper(),
+            "ImageName": image_name,
+            "ImageType": "Disk",
+            "Interface": disk_interface,
+            "InterfaceVersion": 1,
+            "ReadOnly": False,
+        }
+    else:
+        installer = {
+            "Identifier": str(uuid.uuid4()).upper(),
+            "ImageName": image_name,
+            "ImageType": "CD",
+            "Interface": settings["cd_interface"],
+            "InterfaceVersion": 1,
+            "ReadOnly": True,
+        }
     return {
         "Backend": "QEMU",
         "ConfigurationVersion": 4,
@@ -164,25 +248,18 @@ def guest_config(
             {
                 "DownscalingFilter": "Linear",
                 "DynamicResolution": True,
-                "Hardware": "virtio-gpu-pci",
+                "Hardware": settings["display"],
                 "NativeResolution": False,
                 "UpscalingFilter": "Nearest",
             }
         ],
         "Drive": [
-            {
-                "Identifier": str(uuid.uuid4()).upper(),
-                "ImageName": iso_name,
-                "ImageType": "CD",
-                "Interface": "USB",
-                "InterfaceVersion": 1,
-                "ReadOnly": True,
-            },
+            installer,
             {
                 "Identifier": disk_name.removesuffix(".qcow2"),
                 "ImageName": disk_name,
                 "ImageType": "Disk",
-                "Interface": "VirtIO",
+                "Interface": disk_interface,
                 "InterfaceVersion": 1,
                 "ReadOnly": False,
             },
@@ -196,7 +273,7 @@ def guest_config(
         "Input": {"MaximumUsbShare": 3, "UsbBusSupport": "3.0", "UsbSharing": False},
         "Network": [
             {
-                "Hardware": "virtio-net-pci",
+                "Hardware": settings["network"],
                 "IsolateFromHost": False,
                 "MacAddress": ":".join(f"{octet:02X}" for octet in octets),
                 "Mode": "Shared",
@@ -204,23 +281,26 @@ def guest_config(
             }
         ],
         "QEMU": {
-            "AdditionalArguments": [],
+            "AdditionalArguments": [
+                "-qmp",
+                f"tcp:127.0.0.1:{qmp_port},server=on,wait=off",
+            ],
             "BalloonDevice": False,
             "DebugLog": False,
-            "Hypervisor": True,
+            "Hypervisor": settings["hypervisor"],
             "PS2Controller": False,
             "RNGDevice": True,
             "RTCLocalTime": False,
             "TPMDevice": False,
             "TSO": False,
-            "UEFIBoot": True,
+            "UEFIBoot": uefi,
         },
         "Serial": [
             {
                 "Mode": "TcpServer",
                 "RemoteConnectionAllowed": False,
                 "Target": "Auto",
-                "TcpPort": port,
+                "TcpPort": serial_port,
                 "WaitForConnection": False,
             }
         ],
@@ -232,53 +312,83 @@ def guest_config(
         # No sound device: a test guest needs none.
         "Sound": [],
         "System": {
-            "Architecture": "aarch64",
+            "Architecture": arch,
             "CPU": "default",
             "CPUCount": cpus,
             "CPUFlagsAdd": [],
             "CPUFlagsRemove": [],
-            "ForceMulticore": False,
+            # Under emulation, run each guest core on a host thread of its own.
+            "ForceMulticore": not settings["hypervisor"],
             "JITCacheSize": 0,
             "MemorySize": memory,
-            "Target": "virt",
+            "Target": settings["target"],
         },
     }
 
 
 def create(
-    name: str, iso: Path, memory: int, cpus: int, disk: str, port: int | None
+    name: str,
+    image: Path,
+    arch: str,
+    as_disk: bool,
+    disk_interface: str,
+    memory: int,
+    cpus: int | None,
+    disk: str,
+    uefi: bool,
 ) -> None:
     bundle = STORAGE / f"{name}.utm"
     if bundle.exists():
         sys.exit(f"{bundle} already exists")
     ensure_all_stopped()
-    port = port or free_serial_port()
+    taken = taken_ports()
+    serial_port, qmp_port = free_port(taken), free_port(taken)
     data = bundle / "Data"
     data.mkdir(parents=True)
     disk_name = f"{str(uuid.uuid4()).upper()}.qcow2"
     create_disk(data / disk_name, disk)
-    subprocess.run(["/bin/cp", "-c", str(iso), str(data / iso.name)], check=True)
-    config = guest_config(name, iso.name, disk_name, memory, cpus, port)
+    subprocess.run(["/bin/cp", "-c", str(image), str(data / image.name)], check=True)
+    config = guest_config(
+        name,
+        arch,
+        image.name,
+        as_disk or image.suffix == ".img",
+        disk_name,
+        disk_interface,
+        memory,
+        cpus or ARCHITECTURES[arch]["cpus"],
+        uefi,
+        serial_port,
+        qmp_port,
+    )
     (bundle / "config.plist").write_bytes(plistlib.dumps(config, fmt=plistlib.FMT_XML))
     quit_utm()
     open_utm(name)
     print(f"bundle  {bundle}")
     print(f"uuid    {config['Information']['UUID']}")
     print(f"mac     {config['Network'][0]['MacAddress']}")
-    print(f"serial  127.0.0.1:{port}")
+    print(f"serial  127.0.0.1:{serial_port}")
+    print(f"qmp     127.0.0.1:{qmp_port}")
 
 
 def detach_iso(name: str) -> None:
+    """Drop every drive but the qcow2 disks: the CD, or a raw image used as one."""
     bundle = STORAGE / f"{name}.utm"
     path = bundle / "config.plist"
     ensure_all_stopped()
     quit_utm()
     config = plistlib.loads(path.read_bytes())
     drives = config["Drive"]
-    config["Drive"] = [drive for drive in drives if drive.get("ImageType") != "CD"]
+    installers = [
+        drive
+        for drive in drives
+        if drive.get("ImageType") == "CD"
+        or not drive.get("ImageName", "").endswith(".qcow2")
+    ]
+    config["Drive"] = [drive for drive in drives if drive not in installers]
     path.write_bytes(plistlib.dumps(config, fmt=plistlib.FMT_XML))
-    for drive in drives:
-        if drive.get("ImageType") == "CD" and (image := drive.get("ImageName")):
+    for drive in installers:
+        if image := drive.get("ImageName"):
             subprocess.run(["/usr/bin/trash", str(bundle / "Data" / image)], check=True)
             print(f"moved to the Trash: {image}")
     open_utm(name)
@@ -291,33 +401,56 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
 
     create_parser = commands.add_parser(
-        "create", help="write a guest bundle that boots the ISO"
+        "create", help="write a guest bundle that boots the image"
     )
     create_parser.add_argument(
         "name", help="the guest name in UTM; its first word is the utm-host.py alias"
     )
-    create_parser.add_argument("iso", type=Path)
+    create_parser.add_argument("image", type=Path, help="an ISO or a raw disk image")
+    create_parser.add_argument(
+        "--arch", choices=sorted(ARCHITECTURES), default="aarch64"
+    )
+    create_parser.add_argument(
+        "--as-disk",
+        action="store_true",
+        help="attach the image as a writable disk, not a CD; implied for .img",
+    )
+    create_parser.add_argument(
+        "--disk-interface",
+        default="VirtIO",
+        help="VirtIO by default; IDE for a system with no virtio driver",
+    )
+    create_parser.add_argument(
+        "--bios", action="store_true", help="boot from a legacy BIOS, not UEFI"
+    )
     create_parser.add_argument(
         "--memory", type=int, default=8192, help="MiB, default 8192"
     )
-    create_parser.add_argument("--cpus", type=int, default=6, help="default 6")
+    create_parser.add_argument(
+        "--cpus", type=int, help="default 6 for aarch64, 4 for x86_64"
+    )
     create_parser.add_argument(
         "--disk", default="64G", help="qcow2 size, default 64G; the file grows on use"
     )
-    create_parser.add_argument(
-        "--serial-port",
-        type=int,
-        help=f"default the first free one from {FIRST_SERIAL_PORT}",
-    )
 
     detach_parser = commands.add_parser(
-        "detach-iso", help="drop the CD drives of a stopped guest"
+        "detach-iso", help="drop the installer image of a stopped guest"
     )
     detach_parser.add_argument("name")
 
     args = parser.parse_args()
     if args.command == "create":
-        create(args.name, args.iso, args.memory, args.cpus, args.disk, args.serial_port)
+        create(
+            args.name,
+            args.image,
+            args.arch,
+            args.as_disk,
+            args.disk_interface,
+            args.memory,
+            args.cpus,
+            args.disk,
+            not args.bios,
+        )
     else:
         detach_iso(args.name)
     return 0
