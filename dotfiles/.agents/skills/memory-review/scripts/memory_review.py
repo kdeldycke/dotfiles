@@ -11,16 +11,22 @@ form `- [Title](file.md) — hook`. The default root is `~/.claude/projects`.
 
 Subcommands:
 
-- `inventory`: one row per memory folder, with its index and frontmatter
-  issues. Exits 1 when a folder has an issue.
+- `inventory`: one row per memory folder, with its index, frontmatter and
+  link issues. Exits 1 when a folder has an issue.
 - `batches OUT_DIR`: writes one file list per review batch, about `--size`
   files each: one project per batch where it fits, a large project split, the
   small projects pooled.
 - `apply JSON_DIR [--apply]`: reads every `apply-*.json` of the directory,
   then moves the DELETE files to the Trash and rewrites the indexes. Without
   `--apply`, it prints the plan and the problems and changes nothing.
-- `check`: index consistency, `[[links]]` that resolve to no memory, lines
-  that call someone "he", and empty folders. Exits 1 on an index problem.
+- `check`: index consistency, `[[links]]` that a session cannot follow, lines
+  that call someone "he", and empty folders. Exits 1 on an index or link
+  problem.
+
+A `[[link]]` resolves by the frontmatter `name` of a memory in the same
+folder: a session loads the folder of its project alone, and a file name is no
+`name`. A `name` is a kebab-case slug, while a file name often holds
+underscores, so a link copied from a file name points nowhere.
 
 An `apply-*.json` file holds one object, or a list of them:
 
@@ -48,6 +54,7 @@ INDEX = "MEMORY.md"
 INDEX_LINK = re.compile(r"\]\(([^)]+\.md)\)")
 WIKI_LINK = re.compile(r"\[\[([^\]]+)\]\]")
 PRONOUN = re.compile(r"\b(he|him|his|himself)\b", re.IGNORECASE)
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 FRONTMATTER_KEYS = ("name:", "description:", "type:")
 
 
@@ -95,6 +102,44 @@ def folder_issues(folder: Path) -> list[str]:
         block = frontmatter(path)
         if block is None or any(key not in block for key in FRONTMATTER_KEYS):
             issues.append(f"bad frontmatter: {path.name}")
+            continue
+        name = frontmatter_name(path)
+        if name and not SLUG.fullmatch(name):
+            issues.append(f"name is no kebab-case slug: {path.name}: {name}")
+    return issues
+
+
+def link_issues(folders: list[Path]) -> list[str]:
+    """Every `[[link]]` that no memory `name` of its own folder matches."""
+    files = {folder: memory_files(folder) for folder in folders}
+    names = {
+        folder: {frontmatter_name(p): p for p in paths}
+        for folder, paths in files.items()
+    }
+    homes: dict[str, list[str]] = {}
+    for folder, found in names.items():
+        for name in found:
+            if name:
+                homes.setdefault(name, []).append(project_label(folder))
+    issues = []
+    for folder in folders:
+        stems = {p.stem: frontmatter_name(p) for p in files[folder]}
+        for path in [*files[folder], folder / INDEX]:
+            if not path.exists():
+                continue
+            lines = path.read_text(encoding="UTF-8").splitlines()
+            for number, line in enumerate(lines, 1):
+                for link in WIKI_LINK.findall(line):
+                    if link in names[folder]:
+                        continue
+                    where = f"{path}:{number} [[{link}]]"
+                    name = stems.get(link) or stems.get(link.replace("-", "_"))
+                    if name:
+                        issues.append(f"{where}: a file name, write [[{name}]]")
+                    elif link in homes:
+                        issues.append(f"{where}: only in {', '.join(homes[link])}")
+                    else:
+                        issues.append(f"{where}: no memory has this name")
     return issues
 
 
@@ -108,7 +153,8 @@ def project_label(folder: Path) -> str:
 def cmd_inventory(args: argparse.Namespace) -> int:
     failed = False
     total = 0
-    for folder in memory_dirs(args.root):
+    folders = memory_dirs(args.root)
+    for folder in folders:
         files = memory_files(folder)
         total += len(files)
         size = sum(p.stat().st_size for p in files) // 1024
@@ -118,6 +164,11 @@ def cmd_inventory(args: argparse.Namespace) -> int:
         for issue in issues:
             print(f"      {issue}")
     print(f"{total} memory files")
+    links = link_issues(folders)
+    failed |= bool(links)
+    print(f"link issues: {len(links)}")
+    for item in links:
+        print(f"  {item}")
     return 1 if failed else 0
 
 
@@ -239,19 +290,11 @@ def cmd_apply(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     failed = False
     folders = memory_dirs(args.root)
-    known = set()
-    for folder in folders:
-        for path in memory_files(folder):
-            known.add(path.stem)
-            name = frontmatter_name(path)
-            if name:
-                known.add(name)
     for folder in folders:
         issues = folder_issues(folder)
         failed |= bool(issues)
         for issue in issues:
             print(f"INDEX {folder}: {issue}")
-    unresolved = []
     pronouns = []
     for folder in folders:
         for path in [*memory_files(folder), folder / INDEX]:
@@ -260,15 +303,12 @@ def cmd_check(args: argparse.Namespace) -> int:
             for number, line in enumerate(
                 path.read_text(encoding="UTF-8").splitlines(), 1
             ):
-                unresolved += [
-                    f"{path}:{number} [[{l}]]"
-                    for l in WIKI_LINK.findall(line)
-                    if l not in known
-                ]
                 if PRONOUN.search(line):
                     pronouns.append(f"{path}:{number}: {line.strip()[:120]}")
-    print(f"unresolved links: {len(unresolved)}")
-    for item in unresolved:
+    links = link_issues(folders)
+    failed |= bool(links)
+    print(f"link issues: {len(links)}")
+    for item in links:
         print(f"  {item}")
     print(f"pronoun lines: {len(pronouns)}")
     for item in pronouns:
