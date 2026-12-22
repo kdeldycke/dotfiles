@@ -61,6 +61,22 @@
           "maxTokens" : 32768,
           "name" : "Qwen4-35B-A3B",
           "reasoning" : true
+        },
+        {
+          "contextWindow" : 262144,
+          "cost" : {
+            "cacheRead" : 0,
+            "cacheWrite" : 0,
+            "input" : 0,
+            "output" : 0
+          },
+          "id" : "glm-5.3-flash",
+          "input" : [
+            "text"
+          ],
+          "maxTokens" : 32768,
+          "name" : "GLM-5.3-Flash",
+          "reasoning" : true
         }
       ]
     }

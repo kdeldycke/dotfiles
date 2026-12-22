@@ -209,7 +209,7 @@ claude() {
 # "pi-local --foo" would strand --foo after the subshell's closing paren.
 pi-local() {
 	(cd ~/code/dotfiles &&
-		command pi --provider omlx --model qwen4-35b-a3b "$@")
+		command pi --provider omlx --model mistral-5-nano --thinking max "$@")
 }
 
 # Date-prefix and retitle documents (PDFs, images, screenshots) in the directory
