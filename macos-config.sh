@@ -5,8 +5,8 @@ set -Eeuxo pipefail
 # the caller's shell. That silently defeated survey mode: the ERR trap recorded
 # a failure and the run aborted on it anyway, one line at a time, which is the
 # behaviour the survey exists to avoid. See the rationale in install.sh.
-if (( ${SURVEY:-0} )); then
-    set +e
+if ((${SURVEY:-0})); then
+	set +e
 fi
 
 # Going away: no machine is set up by this script anymore. New machines are
@@ -32,7 +32,7 @@ export PATH="/usr/bin:/bin:/usr/sbin:/sbin:${PATH}"
 # killall block at the foot of this file takes cfprefsd down, which can discard
 # a write it has not flushed yet.
 mkdir -p "${HOME}/.local/state"
-date +%s > "${HOME}/.local/state/macos-config-last-run"
+date +%s >"${HOME}/.local/state/macos-config-last-run"
 
 ###############################################################################
 # Plist and preferences                                                       #
@@ -75,63 +75,66 @@ sudo --validate
 # Update existing `sudo` time stamp until script has finished, so a standalone
 # run does not re-prompt every 5 minutes (the timeout pinned further below).
 # Harmless duplicate of install.sh's keep-alive when sourced from there.
-while true; do sleep 60; sudo --non-interactive true; kill -0 "$$" || exit; done 2> /dev/null &
+while true; do
+	sleep 60
+	sudo --non-interactive true
+	kill -0 "$$" || exit
+done 2>/dev/null &
 
 # tccutil commands below only works if SIP is disabled.
-if (( ${SIP_DISABLED:-0} )); then
-    echo "System Integrity Protection (SIP) is disabled."
+if ((${SIP_DISABLED:-0})); then
+	echo "System Integrity Protection (SIP) is disabled."
 
-    # Homebrew's tccutil, not Apple's /usr/bin/tccutil, which only knows
-    # `reset` and comes first on the PATH this script sets.
-    TCCUTIL="/opt/homebrew/bin/tccutil"
+	# Homebrew's tccutil, not Apple's /usr/bin/tccutil, which only knows
+	# `reset` and comes first on the PATH this script sets.
+	TCCUTIL="/opt/homebrew/bin/tccutil"
 
-    # List existing entries for debug.
-    sudo "${TCCUTIL}" --list
+	# List existing entries for debug.
+	sudo "${TCCUTIL}" --list
 
-    # Add Terminal as a developer tool. Any app referenced in the hidden Developer
-    # Tools category will be able to bypass GateKeeper.
-    # Source: an Apple Xcode engineer at:
-    #   https://news.ycombinator.com/item?id=23278629
-    #   https://news.ycombinator.com/item?id=23273867
-    sudo spctl developer-mode enable-terminal
-    sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --insert "com.apple.Terminal"
-    sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --enable "com.apple.Terminal"
+	# Add Terminal as a developer tool. Any app referenced in the hidden Developer
+	# Tools category will be able to bypass GateKeeper.
+	# Source: an Apple Xcode engineer at:
+	#   https://news.ycombinator.com/item?id=23278629
+	#   https://news.ycombinator.com/item?id=23273867
+	sudo spctl developer-mode enable-terminal
+	sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --insert "com.apple.Terminal"
+	sudo "${TCCUTIL}" --service "kTCCServiceDeveloperTool" --enable "com.apple.Terminal"
 
-    # Since 10.15, BSD-userland processes now also deal with sandboxing, since the
-    # BSD syscall ABI is now reimplemented in terms of macOS security capabilities.
-    # Source: https://news.ycombinator.com/item?id=23274213
-    #
-    # Also, some plist preferences files are not readable either by the user or root
-    # unless the Terminal.app gets Full Disk Access permission.
-    #
-    #   ❯ cat /Users/kde/Library/Preferences/com.apple.AddressBook.plist
-    #   cat: /Users/kde/Library/Preferences/com.apple.AddressBook.plist: Operation not permitted
-    #
-    #   ❯ sudo cat /Users/kde/Library/Preferences/com.apple.AddressBook.plist
-    #   Password:
-    #   cat: /Users/kde/Library/Preferences/com.apple.AddressBook.plist: Operation not permitted
+	# Since 10.15, BSD-userland processes now also deal with sandboxing, since the
+	# BSD syscall ABI is now reimplemented in terms of macOS security capabilities.
+	# Source: https://news.ycombinator.com/item?id=23274213
+	#
+	# Also, some plist preferences files are not readable either by the user or root
+	# unless the Terminal.app gets Full Disk Access permission.
+	#
+	#   ❯ cat /Users/kde/Library/Preferences/com.apple.AddressBook.plist
+	#   cat: /Users/kde/Library/Preferences/com.apple.AddressBook.plist: Operation not permitted
+	#
+	#   ❯ sudo cat /Users/kde/Library/Preferences/com.apple.AddressBook.plist
+	#   Password:
+	#   cat: /Users/kde/Library/Preferences/com.apple.AddressBook.plist: Operation not permitted
 
-    # Grant Full Disk Access permission
-    for app (
-        "com.apple.Terminal"
-        "/Applications/BlockBlock.app"
-        "/Applications/KnockKnock.app"
-    ); do
-        sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --insert "${app}"
-        sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --enable "${app}"
-    done
+	# Grant Full Disk Access permission
+	for app (
+		"com.apple.Terminal"
+		"/Applications/BlockBlock.app"
+		"/Applications/KnockKnock.app"
+	); do
+		sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --insert "${app}"
+		sudo "${TCCUTIL}" --service "kTCCServiceSystemPolicyAllFiles" --enable "${app}"
+	done
 
-    # Grant Accessibility permission.
-    for app (
-        "/Applications/Amethyst.app"
-        "/Applications/MonitorControl.app"
-    ); do
-        sudo "${TCCUTIL}" --insert "${app}"
-        sudo "${TCCUTIL}" --enable "${app}"
-    done
+	# Grant Accessibility permission.
+	for app (
+		"/Applications/Amethyst.app"
+		"/Applications/MonitorControl.app"
+	); do
+		sudo "${TCCUTIL}" --insert "${app}"
+		sudo "${TCCUTIL}" --enable "${app}"
+	done
 
 fi
-
 
 ###############################################################################
 # General UI/UX                                                               #
@@ -144,21 +147,18 @@ rm -rf "${HOME}/Public/.com.apple.timemachine.supported"
 # Disable the sound effects on boot
 sudo nvram SystemAudioVolume=" "
 
-
 # Set highlight color to green
 #defaults write NSGlobalDomain AppleHighlightColor -string "0.764700 0.976500 0.568600"
 
 # Enable graphite appearance.
 #defaults write NSGlobalDomain AppleAquaColorVariant -int 6
 
-
 # Disable smooth scrolling
 # (Uncomment if you’re on an older Mac that messes up the animation)
 #defaults write NSGlobalDomain NSScrollAnimationEnabled -bool false
 
-
 # Don't keep recent items for Documents, Apps and Servers.
-osascript << EOF
+osascript <<EOF
   tell application "System Events"
     tell appearance preferences
       set recent documents limit to 5
@@ -167,7 +167,6 @@ osascript << EOF
     end tell
   end tell
 EOF
-
 
 # Remove duplicates in the “Open With” menu.
 # The old `-kill -r -domain local -domain system -domain user` incantation no
@@ -178,13 +177,11 @@ EOF
 # it garbage-collects the stale entries that produce the duplicates.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -gc -r -all local,system,user
 
-
 # Set a custom wallpaper image. `DefaultDesktop.jpg` is already a symlink, and
 # all wallpapers are in `/Library/Desktop Pictures/`. The default is `Wave.jpg`.
 #rm -rf "${HOME}/Library/Application Support/Dock/desktoppicture.db"
 #sudo rm -rf /System/Library/CoreServices/DefaultDesktop.jpg
 #sudo ln -s /path/to/your/image /System/Library/CoreServices/DefaultDesktop.jpg
-
 
 ##############################################################################
 # Menubar                                                                    #
@@ -192,7 +189,6 @@ EOF
 
 # Disable transparency in the menu bar and elsewhere on Yosemite
 #defaults write com.apple.universalaccess reduceTransparency -bool true
-
 
 # Control Center owns the menu bar since Big Sur. The SystemUIServer
 # menuExtras/dontAutoLoad arrays that used to live here were inert: five of the
@@ -213,10 +209,8 @@ EOF
 # this block against the live system, so a change made in the UI can be
 # replayed here.
 
-
 # Autohide dock and menubar.
 #defaults write NSGlobalDomain _HIHideMenuBar -bool true
-
 
 ##############################################################################
 # Security                                                                   #
@@ -239,7 +233,6 @@ sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
 # third-party app when mDNSResponder handles an inbound flow on its behalf.
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned off
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp off
-
 
 # Both remote-access toggles below go through `systemsetup`, which needs Full
 # Disk Access on its parent process and exits non-zero without it. Unguarded
@@ -277,7 +270,6 @@ sudo launchctl disable system/com.apple.nfsd
 # Apache HTTP server (CIS 4.4)
 sudo launchctl disable system/org.apache.httpd
 
-
 # Disable SMB guest access (mSCP: system_settings_guest_access_smb_disable).
 sudo sysadminctl -smbGuestAccess off
 
@@ -299,22 +291,19 @@ sudo pmset -a ring 0
 sudo systemsetup -setwakeonnetworkaccess off || true
 sudo pmset -a womp 0
 
-
 # Remove password hints already stored on user records
 # (mSCP: os_password_hint_remove).
 for u ($(dscl . -list /Users UniqueID | awk '$2 > 500 {print $1}')); do
-    sudo dscl . -delete "/Users/${u}" hint &> /dev/null || true
+	sudo dscl . -delete "/Users/${u}" hint &>/dev/null || true
 done
-
 
 # Remove the Guest home folder (mSCP: os_guest_folder_removed).
 sudo rm -rf /Users/Guest
 
-
 # A 24-hour clock before and at login. Those screens read the system-wide
 # settings, not mine, and the Preboot volume keeps a copy for the start-up one.
-sudo diskutil apfs updatePreboot / > /dev/null \
-    || echo "updatePreboot failed: the start-up screen keeps its old clock." >&2
+sudo diskutil apfs updatePreboot / >/dev/null ||
+	echo "updatePreboot failed: the start-up screen keeps its old clock." >&2
 
 # Automatically lock the login keychain for inactivity after 6 hours.
 security set-keychain-settings -t 21600 -l "${HOME}/Library/Keychains/login.keychain"
@@ -334,25 +323,24 @@ sudo pmset destroyfvkeyonstandby 1
 # attempt is skipped without a terminal on stdin: unattended it can only fail,
 # and it would take the rest of this script down with it.
 if [[ -t 0 ]] && [[ $(sudo fdesetup status | head -1) == "FileVault is Off." ]]; then
-  sudo fdesetup enable -user $(whoami)
+	sudo fdesetup enable -user $(whoami)
 fi
 
 # Disable automatic login when FileVault is enabled
 #sudo defaults write /Library/Preferences/com.apple.loginwindow DisableFDEAutoLogin -bool true
 
-
 # Secure home folders from other local users, non-recursively as mSCP does
 # (mSCP: os_home_folders_secure).
 for home_dir (/Users/*(N/)); do
-    [[ "${home_dir:t}" == "Shared" ]] && continue
-    sudo chmod og-rwx "${home_dir}"
+	[[ "${home_dir:t}" == "Shared" ]] && continue
+	sudo chmod og-rwx "${home_dir}"
 done
 
 # Strip world-write from system support folders and system-wide apps
 # (mSCP: os_world_writable_system_folder_configure /
 # os_system_wide_applications_configure).
-sudo command find /System/Volumes/Data/System -type d -perm -2 ! -path '*downloadDir*' ! -path '*locks*' -exec chmod o-w '{}' + 2> /dev/null || true
-sudo command find /Applications -iname '*.app' -type d -perm -2 -exec chmod -R o-w '{}' + 2> /dev/null || true
+sudo command find /System/Volumes/Data/System -type d -perm -2 ! -path '*downloadDir*' ! -path '*locks*' -exec chmod o-w '{}' + 2>/dev/null || true
+sudo command find /Applications -iname '*.app' -type d -perm -2 -exec chmod -R o-w '{}' + 2>/dev/null || true
 
 # Keep system.log for 90 days. The application firewall now logs to the
 # unified log: there is no appfirewall.log rotation to configure anymore.
@@ -371,7 +359,7 @@ sudo /usr/bin/sed -i '' "s/\* file \/var\/log\/install.log.*/\* file \/var\/log\
 # even a stub config: seed /etc/security/audit_control from the example and
 # turn the service back on (mSCP: audit_auditd_enabled).
 if [[ ! -e /etc/security/audit_control && -e /etc/security/audit_control.example ]]; then
-    sudo cp /etc/security/audit_control.example /etc/security/audit_control
+	sudo cp /etc/security/audit_control.example /etc/security/audit_control
 fi
 # Audit authentication, administrative, file deletion and permission change
 # events on top of the login/logout defaults (mSCP: audit_flags_*).
@@ -390,9 +378,9 @@ sudo chown root:wheel /etc/security/audit_control
 sudo chmod 440 /etc/security/audit_control
 sudo chmod -N /etc/security/audit_control
 if [[ -d /var/audit ]]; then
-    sudo chown root:wheel /var/audit
-    sudo chmod 700 /var/audit
-    sudo zsh -c 'chmod -RN /var/audit && chown root:wheel /var/audit/* && chmod 440 /var/audit/*' 2> /dev/null || true
+	sudo chown root:wheel /var/audit
+	sudo chmod 700 /var/audit
+	sudo zsh -c 'chmod -RN /var/audit && chown root:wheel /var/audit/* && chmod 440 /var/audit/*' 2>/dev/null || true
 fi
 
 # Cap sudo credential caching at 5 minutes (the macOS default, pinned: CIS
@@ -401,7 +389,7 @@ fi
 # (mSCP: os_sudo_timeout_configure / os_sudoers_timestamp_type_configure /
 # os_sudo_log_enforce).
 sudo command find /etc/sudoers* -type f -exec /usr/bin/sed -i '' '/timestamp_timeout/d; /timestamp_type/d; /!tty_tickets/d; /!log_allowed/d' '{}' \;
-sudo tee /etc/sudoers.d/mscp.tmp > /dev/null <<EOF
+sudo tee /etc/sudoers.d/mscp.tmp >/dev/null <<EOF
 Defaults timestamp_timeout=5
 Defaults log_allowed
 EOF
@@ -419,7 +407,6 @@ sudo cp /etc/pam.d/sudo_local.template /etc/pam.d/sudo_local
 # PATH yet (fresh machine), BSD sed would eat the script as its -i suffix.
 sudo /usr/bin/sed -i '' "s/#auth/auth/" /etc/pam.d/sudo_local
 
-
 ###############################################################################
 # Privacy: metadata cache cleanup                                             #
 ###############################################################################
@@ -431,17 +418,17 @@ sudo /usr/bin/sed -i '' "s/#auth/auth/" /etc/pam.d/sudo_local
 # Clear the keyboard / spelling / suggestion language models. macOS will
 # repopulate them from future typing.
 for dir (
-    "${HOME}/Library/LanguageModeling"
-    "${HOME}/Library/Spelling"
-    "${HOME}/Library/Suggestions"
+	"${HOME}/Library/LanguageModeling"
+	"${HOME}/Library/Spelling"
+	"${HOME}/Library/Suggestions"
 ); do
-    [[ -d "${dir}" ]] || continue
-    sudo find "${dir}" -mindepth 1 -delete || true
+	[[ -d "${dir}" ]] || continue
+	sudo find "${dir}" -mindepth 1 -delete || true
 done
 
 # Flush the QuickLook thumbnail cache, which retains previews (and their
 # metadata) of files even from removed or encrypted volumes.
-qlmanage -r cache &> /dev/null || true
+qlmanage -r cache &>/dev/null || true
 ql_dir="${HOME}/Library/Application Support/Quick Look"
 [[ -d "${ql_dir}" ]] && sudo find "${ql_dir}" -mindepth 1 -delete || true
 
@@ -451,13 +438,11 @@ rm -fv "${HOME}/Library/Assistant/SiriAnalytics.db" || true
 # Wipe the LaunchServices quarantine log (per-download source URLs and
 # timestamps). LaunchServices repopulates it on the next download.
 quarantine_db="${HOME}/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2"
-[[ -f "${quarantine_db}" ]] && : > "${quarantine_db}" || true
-
+[[ -f "${quarantine_db}" ]] && : >"${quarantine_db}" || true
 
 ###############################################################################
 # Trackpad, mouse, keyboard, Bluetooth accessories and input                  #
 ###############################################################################
-
 
 # Keep the time zone that Setup Assistant chose, or that was set by hand: this
 # script runs on Macs in different countries. Set the clock from Apple's global
@@ -465,11 +450,9 @@ quarantine_db="${HOME}/Library/Preferences/com.apple.LaunchServices.QuarantineEv
 sudo systemsetup -setnetworktimeserver "time.apple.com"
 sudo systemsetup -setusingnetworktime on
 
-
 # The menu bar clock is configured in the Menubar section above. `DateFormat`
 # used to be set here: macOS dropped it for a set of per-component keys, and a
 # format string written to it is now ignored.
-
 
 ###############################################################################
 # Energy saving                                                               #
@@ -513,18 +496,15 @@ sudo pmset -a hibernatemode 3
 # …and make sure it can’t be rewritten
 #sudo chflags uchg /private/var/vm/sleepimage
 
-
 ###############################################################################
 # Screen Saver                                                                #
 ###############################################################################
-
 
 # Require password immediately after sleep or screen saver begins. The old
 # com.apple.screensaver askForPassword keys are ignored since Big Sur:
 # sysadminctl is the supported CLI, and prompts for the user's password
 # (mSCP: system_settings_screensaver_password_enforce).
 sysadminctl -screenLock immediate -password -
-
 
 ###############################################################################
 # Aerial                                                                      #
@@ -534,30 +514,26 @@ sysadminctl -screenLock immediate -password -
 # ./tools/aerial_settings.py, which also makes Aerial the wallpaper and screen
 # saver. Aerial writes its settings back, so stop it first. It ignores a plain
 # quit signal, and saves each setting as it changes, so kill it.
-killall -KILL "Aerial" &> /dev/null || true
+killall -KILL "Aerial" &>/dev/null || true
 uv run --script ./tools/aerial_settings.py
-
 
 ###############################################################################
 # Finder                                                                      #
 ###############################################################################
-
 
 # Disable disk image verification
 #defaults write com.apple.frameworks.diskimages skip-verify -bool true
 #defaults write com.apple.frameworks.diskimages skip-verify-locked -bool true
 #defaults write com.apple.frameworks.diskimages skip-verify-remote -bool true
 
-
 # Enable the MacBook Air SuperDrive on any Mac
 #sudo nvram boot-args="mbasd=1"
 
 # Show the ~/Library folder
-chflags nohidden "${HOME}/Library" && xattr -d com.apple.FinderInfo "${HOME}/Library" 2> /dev/null || true
+chflags nohidden "${HOME}/Library" && xattr -d com.apple.FinderInfo "${HOME}/Library" 2>/dev/null || true
 
 # Show the /Volumes folder
 sudo chflags nohidden /Volumes
-
 
 ###############################################################################
 # Sets applications as default handlers for file types and URL schemes        #
@@ -571,15 +547,13 @@ sudo chflags nohidden /Volumes
 # prompt must not abort the script, hence the "|| true". With "--robust", infat
 # warns about each association that LaunchServices refuses and applies the
 # others: without it, infat stops at the first refusal.
-if command -v infat &> /dev/null; then
-    infat --robust --config "${HOME}/.config/infat/config.toml" || true
+if command -v infat &>/dev/null; then
+	infat --robust --config "${HOME}/.config/infat/config.toml" || true
 fi
-
 
 ###############################################################################
 # iCloud                                                                      #
 ###############################################################################
-
 
 # Finder sidebar: a fixed list of favorites, no internal disk, home folder,
 # Proton Drive or tags. It adds the iCloud and Proton Drive links that
@@ -591,17 +565,14 @@ uv run --script ./tools/finder_sidebar.py
 # Dock and hot corners                                                        #
 ###############################################################################
 
-
 # Wipe all (default) app icons from the Dock
 # This is only really useful when setting up a new Mac, or if you don’t use
 # the Dock to launch apps.
 #defaults write com.apple.dock persistent-apps -array
 
-
 # Don’t group windows by application in Mission Control
 # (i.e. use the old Exposé behavior instead)
 #defaults write com.apple.dock expose-group-by-app -bool false
-
 
 # Disable the Launchpad gesture (pinch with thumb and three fingers)
 #defaults write com.apple.dock showLaunchpadGestureEnabled -int 0
@@ -613,7 +584,7 @@ uv run --script ./tools/finder_sidebar.py
 # exists once Dock has written to it, so `find` errors out on a machine where
 # it never has.
 if [[ -d "${HOME}/Library/Application Support/Dock" ]]; then
-    command find "${HOME}/Library/Application Support/Dock" -maxdepth 1 -name "*-*.db" -delete
+	command find "${HOME}/Library/Application Support/Dock" -maxdepth 1 -name "*-*.db" -delete
 fi
 
 # Add iOS & Watch Simulator to Launchpad
@@ -624,7 +595,6 @@ fi
 #defaults write com.apple.dock persistent-apps -array-add '{tile-data={}; tile-type="spacer-tile";}'
 # Add a spacer to the right side of the Dock (where the Trash is)
 #defaults write com.apple.dock persistent-others -array-add '{tile-data={}; tile-type="spacer-tile";}'
-
 
 ###############################################################################
 # Spotlight                                                                   #
@@ -644,19 +614,18 @@ sudo chmod 600 /System/Library/CoreServices/Search.bundle/Contents/MacOS/Search 
 # a single installed App Store app: it looks them up through Spotlight.
 # Source: https://mattprice.me/2020/programmatically-modify-spotlight-ignore/
 sudo /usr/libexec/PlistBuddy -c "Add :Exclusions: string /Volumes" \
-    /System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
+	/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
 
 # Load new settings before rebuilding the index
-killall mds &> /dev/null || true
+killall mds &>/dev/null || true
 # Make sure indexing is enabled on the read-only system volume and on the data
 # volume both. `/` alone only covers the former, which holds next to nothing:
 # /Applications and every user file sit on /System/Volumes/Data.
-sudo mdutil -i on / > /dev/null
-sudo mdutil -i on /System/Volumes/Data > /dev/null
+sudo mdutil -i on / >/dev/null
+sudo mdutil -i on /System/Volumes/Data >/dev/null
 # Rebuild the index from scratch
-sudo mdutil -E / > /dev/null
-sudo mdutil -E /System/Volumes/Data > /dev/null
-
+sudo mdutil -E / >/dev/null
+sudo mdutil -E /System/Volumes/Data >/dev/null
 
 ###############################################################################
 # Terminal                                                                    #
@@ -664,7 +633,6 @@ sudo mdutil -E /System/Volumes/Data > /dev/null
 
 # Set Zsh as default shell
 sudo chsh -s /bin/zsh $USERNAME
-
 
 ###############################################################################
 # Contacts                                                                    #
@@ -677,36 +645,32 @@ sudo chsh -s /bin/zsh $USERNAME
 # close it. GitHub runners take the domain name, and have no session to open
 # an app in.
 CONTACTS_CONTAINER="${HOME}/Library/Containers/com.apple.AddressBook"
-if (( ${+GITHUB_WORKFLOW} )); then
-    CONTACTS_PREFS="com.apple.AddressBook"
+if ((${+GITHUB_WORKFLOW})); then
+	CONTACTS_PREFS="com.apple.AddressBook"
 else
-    if [[ ! -d "${CONTACTS_CONTAINER}" ]]; then
-        open -g -a Contacts
-        for _ in {1..12}; do
-            [[ -d "${CONTACTS_CONTAINER}/Data/Library" ]] && break
-            sleep 5
-        done
-        killall Contacts || true
-    fi
-    CONTACTS_PREFS="${CONTACTS_CONTAINER}/Data/Library/Preferences/com.apple.AddressBook.plist"
-    # A new container can lack its Preferences folder.
-    mkdir -p "${CONTACTS_PREFS:h}"
+	if [[ ! -d "${CONTACTS_CONTAINER}" ]]; then
+		open -g -a Contacts
+		for _ in {1..12}; do
+			[[ -d "${CONTACTS_CONTAINER}/Data/Library" ]] && break
+			sleep 5
+		done
+		killall Contacts || true
+	fi
+	CONTACTS_PREFS="${CONTACTS_CONTAINER}/Data/Library/Preferences/com.apple.AddressBook.plist"
+	# A new container can lack its Preferences folder.
+	mkdir -p "${CONTACTS_PREFS:h}"
 fi
-
 
 ###############################################################################
 # Mac App Store                                                               #
 ###############################################################################
 
-
 # Turn on automatic checking for updates
 sudo softwareupdate --schedule on
-
 
 ###############################################################################
 # AdGuard                                                                     #
 ###############################################################################
-
 
 # TODO: activate all filters. Both the subscribed lists and the User rules live
 # in the SQLite database named below, and every row of its `filter` table carries
@@ -725,43 +689,42 @@ ADGUARD_FILTER_DB="${HOME}/Library/Group Containers/TC3Q7MAJXF.com.adguard.mac/L
 # script waits for each list to land before it opens the next one. A key press
 # skips a list. A later run asks again for the lists still missing.
 ADGUARD_CUSTOM_FILTERS=(
-    # This repository's public exception rules. See ./adguard-user-rules.txt.
-    "https://raw.githubusercontent.com/kdeldycke/dotfiles/main/adguard-user-rules.txt"
-    # CERT Polska's warning list of phishing and scam domains.
-    "https://hole.cert.pl/domains/v2/domains_adblock.txt"
-    # https://github.com/i5heu/ublock-hide-yt-shorts strips YouTube shorts,
-    # comments and playables. One list each.
-    "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/list.txt"
-    "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/comments.txt"
-    "https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/playables.txt"
-    # The videos YouTube recommends beside the one playing.
-    # See ./youtube-related-videos.txt.
-    "https://raw.githubusercontent.com/kdeldycke/dotfiles/main/youtube-related-videos.txt"
+	# This repository's public exception rules. See ./adguard-user-rules.txt.
+	"https://raw.githubusercontent.com/kdeldycke/dotfiles/main/adguard-user-rules.txt"
+	# CERT Polska's warning list of phishing and scam domains.
+	"https://hole.cert.pl/domains/v2/domains_adblock.txt"
+	# https://github.com/i5heu/ublock-hide-yt-shorts strips YouTube shorts,
+	# comments and playables. One list each.
+	"https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/list.txt"
+	"https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/comments.txt"
+	"https://raw.githubusercontent.com/i5heu/ublock-hide-yt-shorts/master/playables.txt"
+	# The videos YouTube recommends beside the one playing.
+	# See ./youtube-related-videos.txt.
+	"https://raw.githubusercontent.com/kdeldycke/dotfiles/main/youtube-related-videos.txt"
 )
 # A list added by the URL scheme records a `subscription_url`; one added by hand
 # through the `+` button records only a `download_url`. Match either, so a list
 # already there by either route is left alone. A missing database means AdGuard
 # has never started, which leaves nothing to match.
 adguard_has_filter() {
-    [[ -e "${ADGUARD_FILTER_DB}" ]] && [[ -n "$(sqlite3 -readonly "${ADGUARD_FILTER_DB}" "SELECT 1 FROM filter WHERE subscription_url = '$1' OR download_url = '$1' LIMIT 1;" 2>/dev/null)" ]]
+	[[ -e "${ADGUARD_FILTER_DB}" ]] && [[ -n "$(sqlite3 -readonly "${ADGUARD_FILTER_DB}" "SELECT 1 FROM filter WHERE subscription_url = '$1' OR download_url = '$1' LIMIT 1;" 2>/dev/null)" ]]
 }
 # No `xtrace` here: the trace of each one-second turn would bury the prompt.
 adguard_wait_for_filter() {
-    setopt local_options no_xtrace
-    # Drop the keys typed earlier, so none of them skips this list.
-    while read -t 0 -k 1 -s; do :; done
-    print -r -- "AdGuard: click Subscribe, or press a key here to skip $1"
-    until adguard_has_filter "$1" || read -t 1 -k 1 -s; do :; done
+	setopt local_options no_xtrace
+	# Drop the keys typed earlier, so none of them skips this list.
+	while read -t 0 -k 1 -s; do :; done
+	print -r -- "AdGuard: click Subscribe, or press a key here to skip $1"
+	until adguard_has_filter "$1" || read -t 1 -k 1 -s; do :; done
 }
 for ADGUARD_FILTER_URL in "${ADGUARD_CUSTOM_FILTERS[@]}"; do
-    adguard_has_filter "${ADGUARD_FILTER_URL}" && continue
-    open "abp://subscribe?location=${ADGUARD_FILTER_URL}"
-    # Nobody can click in a run without a terminal on stdin.
-    if [[ -t 0 ]]; then
-        adguard_wait_for_filter "${ADGUARD_FILTER_URL}"
-    fi
+	adguard_has_filter "${ADGUARD_FILTER_URL}" && continue
+	open "abp://subscribe?location=${ADGUARD_FILTER_URL}"
+	# Nobody can click in a run without a terminal on stdin.
+	if [[ -t 0 ]]; then
+		adguard_wait_for_filter "${ADGUARD_FILTER_URL}"
+	fi
 done
-
 
 ###############################################################################
 # CodexBar                                                                    #
@@ -770,45 +733,44 @@ done
 # The usage of each AI subscription and key, in the menu bar. The workstation
 # role of inframac sets the preferences of CodexBar: its providers stay here. The
 # credentials stay out of this repository: see the readme.
-if (( ${+commands[codexbar]} )); then
-    for provider in claude claudeplatform copilot openrouter; do
-        codexbar config enable --provider "${provider}"
-    done
-    # Read Claude's quotas from the `claude` command line. With the OAuth source,
-    # each rotation of Claude Code's Keychain item cuts CodexBar's access to it,
-    # and it asks again: https://github.com/steipete/CodexBar/blob/v0.85.0/docs/claude.md
-    codexbar config set-source --provider claude --source cli
+if ((${+commands[codexbar]})); then
+	for provider in claude claudeplatform copilot openrouter; do
+		codexbar config enable --provider "${provider}"
+	done
+	# Read Claude's quotas from the `claude` command line. With the OAuth source,
+	# each rotation of Claude Code's Keychain item cuts CodexBar's access to it,
+	# and it asks again: https://github.com/steipete/CodexBar/blob/v0.85.0/docs/claude.md
+	codexbar config set-source --provider claude --source cli
 fi
-
 
 ###############################################################################
 # Kill affected applications                                                  #
 ###############################################################################
 
 for app (
-    "Activity Monitor"
-    "Address Book"
-    "Calendar"
-    "cfprefsd"
-    "Contacts"
-    "Dock"
-    "Finder"
-    "iCal"
-    "Mail"
-    "MenuBarAgent"
-    "Messages"
-    "Photos"
-    "Safari"
-    "SystemUIServer"
+	"Activity Monitor"
+	"Address Book"
+	"Calendar"
+	"cfprefsd"
+	"Contacts"
+	"Dock"
+	"Finder"
+	"iCal"
+	"Mail"
+	"MenuBarAgent"
+	"Messages"
+	"Photos"
+	"Safari"
+	"SystemUIServer"
 ); do
-    killall "${app}" &> /dev/null || true
+	killall "${app}" &>/dev/null || true
 done
 
 # Quit Terminal last, so it loads its new settings, unless this script runs in
 # it: that ends the run before its last lines reach the screen, the survey
 # report of install.sh included, and the restored window does not show them.
 if [[ "${TERM_PROGRAM:-}" == "Apple_Terminal" ]]; then
-    echo "Quit and reopen Terminal to load its new settings."
+	echo "Quit and reopen Terminal to load its new settings."
 else
-    killall Terminal &> /dev/null || true
+	killall Terminal &>/dev/null || true
 fi
