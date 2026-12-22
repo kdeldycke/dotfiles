@@ -380,22 +380,6 @@ stage_packages() {
     # Fetch latest packages.
     brew upgrade
 
-    # Add taps.
-    brew tap jorgelbg/tap
-    # mpm.app ships its cask from the app's own repository, whose name does not
-    # start with `homebrew-`, so the tap command needs the repository address.
-    brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
-
-    # Trust the specific third-party formulae I install from untrusted taps.
-    # pinentry-touchid is not in homebrew-core: it clears the notability bar on
-    # stars but not the "actively maintained upstream" one, its last release
-    # being v0.0.3 in 2022. It is what releases the GPG passphrase behind Touch
-    # ID, so signing falls back to typing it by hand without this.
-    brew trust --formula jorgelbg/tap/pinentry-touchid
-    # mpm.app is the only cask of that tap, and `packages.toml` lists it, so the
-    # restore below installs it once Homebrew trusts the tap.
-    brew trust --cask kdeldycke/mpm-app/mpm
-
     brew install "python@3.14"
 
     # Install mpm.

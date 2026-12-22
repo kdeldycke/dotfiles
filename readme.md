@@ -70,7 +70,7 @@ The install procedure is decomposed into stages, executed in this order on a ful
 
 The `config` stage is going away: no machine is set up by `macos-config.sh` anymore. Each of its settings is moving to a record of [kdeldycke/inframac](https://github.com/kdeldycke/inframac), which is generic, documented and actively maintained.
 
-The `workstation` role of inframac installs the apps and tools of my full desktop. `packages.toml` keeps my personal packages, and the two that come from a tap: `mpm.app` and `pinentry-touchid`.
+The `workstation` role of inframac installs the apps and tools of my full desktop, the ones of its taps included. `packages.toml` keeps my personal packages.
 
 Each stage can be run on its own, or combined with others in the order given:
 
@@ -199,7 +199,7 @@ The Claude Platform cookie is a full login to the Console, and CodexBar keeps it
 
 ### mpm.app
 
-The `packages` stage installs [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), the outdated-package reporter of the menu bar. The app lives in its own tap and cask, which `install.sh` adds and trusts before the `mpm restore` that installs it. A cask takes its version from the tap, so `packages.toml` records what is installed and does not hold it back.
+The `workstation` role of inframac installs [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), the outdated-package reporter of the menu bar. The app lives in its own tap and cask, which inframac adds and trusts before it installs the app.
 
 The app bundles its own `mpm` binary, and reads the configuration of this repository through the `~/Library/Application Support/mpm` link: `cpan = false` and the seven-day `[mpm.cooldown]` apply to it too. It resolves `PATH` through a login shell, so the cached list of `.zprofile` decides which managers it can see. `./install.sh config` places its menu bar icon.
 
