@@ -32,6 +32,7 @@
     "omlx/mistral-5-nano",
     "omlx/qwen4-35b-a3b",
     "omlx/glm-5.3-flash",
+    "omlx/deepseek-v4.1-flash",
     "qwen/qwen3.8-max-0902",
     "z-ai/glm-5.3",
     "moonshotai/kimi-k3",

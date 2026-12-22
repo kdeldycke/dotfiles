@@ -77,6 +77,22 @@
           "maxTokens" : 32768,
           "name" : "GLM-5.3-Flash",
           "reasoning" : true
+        },
+        {
+          "contextWindow" : 262144,
+          "cost" : {
+            "cacheRead" : 0,
+            "cacheWrite" : 0,
+            "input" : 0,
+            "output" : 0
+          },
+          "id" : "deepseek-v4.1-flash",
+          "input" : [
+            "text"
+          ],
+          "maxTokens" : 32768,
+          "name" : "DeepSeek-V4.1-Flash",
+          "reasoning" : true
         }
       ]
     }
