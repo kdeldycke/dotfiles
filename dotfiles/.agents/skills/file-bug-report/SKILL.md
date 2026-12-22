@@ -240,7 +240,7 @@ Pick the template by the rules of step 1d. Two cases need the user:
 
 Write the report to a markdown file named `<repo>-bug-report.md`, outside the checkout, in the session's scratch directory. A file at the repository root does not belong to the project, and a broad `git add` can stage it.
 
-Open the file with an HTML comment that names the page to post it on, like `<!-- Post at: https://github.com/<owner/repo>/issues/new -->`, then a `Title: <clear, specific title>` line. The user pastes the title into the title field of the issue, and the body under it holds no H1 heading. A reply's draft opens with the same comment, holding the thread's URL.
+Open the file with a `Title: <clear, specific title>` line. The user pastes it into the title field of the issue, and the body under it holds no H1 heading.
 
 **If no template exists**, use this default structure:
 
