@@ -58,20 +58,19 @@ Dot-files and system configuration for Python developers on **macOS** with Apple
 
 The install procedure is decomposed into stages, executed in this order on a full run:
 
-| Stage      | What it does                                                                                       |
-| :--------- | :------------------------------------------------------------------------------------------------- |
-| `links`    | Symlink the dotfiles into the home folder.                                                         |
-| `packages` | macOS updates, Homebrew bootstrap, and full package restore from `packages.toml` via `mpm`.        |
-| `shell`    | Zsh plugins (zinit) and shell completions.                                                         |
-| `apps`     | Mac App Store packages and per-application setup (QuickLook, Tor Browser, IINA, Neovim).           |
-| `cleanup`  | Package caches and orphans, Trash, DNS cache.                                                      |
-| `snapshot` | Record the versions of installed packages into `packages.toml`.                                    |
-| `config`   | Apply the whole `macos-config.sh`. Quits `Terminal.app` at the end, unless the run is in it.       |
+| Stage      | What it does                                                                                 |
+| :--------- | :------------------------------------------------------------------------------------------- |
+| `links`    | Symlink the dotfiles into the home folder.                                                   |
+| `packages` | macOS updates, Homebrew bootstrap, and package restore from `packages.toml` via `mpm`.       |
+| `shell`    | Zsh plugins (zinit) and shell completions.                                                   |
+| `apps`     | Mac App Store packages and per-application setup (QuickLook, Tor Browser, IINA, Neovim).     |
+| `cleanup`  | Package caches and orphans, Trash, DNS cache.                                                |
+| `snapshot` | Record the versions of installed packages into `packages.toml`.                              |
+| `config`   | Apply the whole `macos-config.sh`. Quits `Terminal.app` at the end, unless the run is in it. |
 
-The `config` stage is going away: no machine is set up by `macos-config.sh`
-anymore. Each of its settings is moving to a record of
-[kdeldycke/inframac](https://github.com/kdeldycke/inframac), which is generic,
-documented and actively maintained.
+The `config` stage is going away: no machine is set up by `macos-config.sh` anymore. Each of its settings is moving to a record of [kdeldycke/inframac](https://github.com/kdeldycke/inframac), which is generic, documented and actively maintained.
+
+The `workstation` role of inframac installs the apps and tools of my full desktop. `packages.toml` keeps my personal packages, and the two that come from a tap: `mpm.app` and `pinentry-touchid`.
 
 Each stage can be run on its own, or combined with others in the order given:
 
@@ -342,7 +341,7 @@ OpenLogi `0.9.0` has no Smart zoom action, so the `Forward` button keeps its nat
 
 ### VS Code
 
-`packages.toml` installs the [Harper](https://github.com/Automattic/harper) grammar checker, which is too noisy for everyday editing. Disable it in the Extensions view, and enable it for a proofreading pass.
+The `workstation` role of inframac installs the [Harper](https://github.com/Automattic/harper) grammar checker, which is too noisy for everyday editing. Disable it in the Extensions view, and enable it for a proofreading pass.
 
 ## Upgrade
 
