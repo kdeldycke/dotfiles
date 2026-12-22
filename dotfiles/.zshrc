@@ -3,17 +3,16 @@
 ###############################################################################
 
 if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
-    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
-    command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
-    command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" && \
-        print -P "%F{33} %F{34}Installation successful.%f%b" || \
-        print -P "%F{160} The clone has failed.%f%b"
+	print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
+	command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
+	command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" &&
+		print -P "%F{33} %F{34}Installation successful.%f%b" ||
+		print -P "%F{160} The clone has failed.%f%b"
 fi
 
 source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
 autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
-
+((${+_comps})) && _comps[zinit]=_zinit
 
 ###############################################################################
 # Zsh Parameters
@@ -35,7 +34,6 @@ HISTORY_IGNORE='(l|ls|ll|cd|cd ..|pwd|exit|date|history)'
 # Source: https://unix.stackexchange.com/a/97844
 bindkey "^[[A" history-beginning-search-backward
 bindkey "^[[B" history-beginning-search-forward
-
 
 ###############################################################################
 # Zsh Options
@@ -102,7 +100,6 @@ unsetopt sh_word_split
 # Avoid beeps and visual bells.
 unsetopt beep
 
-
 ###############################################################################
 # Environment
 ###############################################################################
@@ -118,7 +115,6 @@ export PI_OFFLINE=1
 export SSH_AUTH_SOCK="$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
 launchctl setenv SSH_AUTH_SOCK "$SSH_AUTH_SOCK"
 
-
 ###############################################################################
 # Zinit Packages & Plugins
 ###############################################################################
@@ -132,11 +128,12 @@ zinit pack for ls_colors
 zinit light zsh-users/zsh-completions
 
 # Load custom completion.
-fpath=( ~/.zfunc "${fpath[@]}" )
+fpath=(~/.zfunc "${fpath[@]}")
 
 # Initialize completion.
 # See: https://github.com/Aloxaf/fzf-tab/issues/61
-zpcompinit; zpcdreplay
+zpcompinit
+zpcdreplay
 
 # Default options for fd, a faster find.
 # XXX Replace FD_DEFAULTS with proper standard envvar in the future: https://github.com/sharkdp/fd/issues/362
@@ -163,7 +160,6 @@ zinit light zsh-users/zsh-autosuggestions
 
 zinit light MichaelAquilina/zsh-autoswitch-virtualenv
 
-
 ###############################################################################
 # Claude Code
 ###############################################################################
@@ -184,18 +180,18 @@ export CLAUDE_CODE_EFFORT_LEVEL=max
 #   https://github.com/anthropics/claude-code/issues/34243
 #   https://github.com/anthropics/claude-code/issues/15762
 claude() {
-    # An agent's tool shell sets `nobareglobqual`, which turns the `(N)` below
-    # into a literal and fails the call on `no matches found`: use zsh defaults.
-    emulate -L zsh
-    local stamp="$(date +%m-%d@%H:%M:%S)" f
-    local name="${stamp%:*} ${PWD/#$HOME/~}"
-    for f in ~/.claude/sessions/<->.json(N); do
-        if command grep -qF "\"name\":\"$name\"" "$f" && kill -0 "${f:t:r}" 2>/dev/null; then
-            name="$stamp ${PWD/#$HOME/~}"
-            break
-        fi
-    done
-    command claude --name "$name" "$@"
+	# An agent's tool shell sets `nobareglobqual`, which turns the `(N)` below
+	# into a literal and fails the call on `no matches found`: use zsh defaults.
+	emulate -L zsh
+	local stamp="$(date +%m-%d@%H:%M:%S)" f
+	local name="${stamp%:*} ${PWD/#$HOME/~}"
+	for f in ~/.claude/sessions/<->.json(N); do
+		if command grep -qF "\"name\":\"$name\"" "$f" && kill -0 "${f:t:r}" 2>/dev/null; then
+			name="$stamp ${PWD/#$HOME/~}"
+			break
+		fi
+	done
+	command claude --name "$name" "$@"
 }
 
 # Attach Pi to the local oMLX server, the omlx provider of
@@ -212,8 +208,8 @@ claude() {
 # the calling shell, and alias text is substituted ahead of the arguments, so
 # "pi-local --foo" would strand --foo after the subshell's closing paren.
 pi-local() {
-    (cd ~/code/dotfiles && \
-        command pi --provider omlx --model qwen4-35b-a3b "$@")
+	(cd ~/code/dotfiles &&
+		command pi --provider omlx --model qwen4-35b-a3b "$@")
 }
 
 # Date-prefix and retitle documents (PDFs, images, screenshots) in the directory
@@ -235,13 +231,13 @@ pi-local() {
 # ("dotfiles") to the title, so the target folder only ever surfaces via this
 # --name, not via the session-title extension's bare-timestamp auto-naming.
 rename-with-dates() {
-    local target="${1:-$PWD}"
-    target="${target:a}"
-    local session_name="$(date +%m-%d@%H:%M) ${target/#$HOME/~}"
-    (cd ~/code/dotfiles && \
-        command pi --name "$session_name" \
-                   --skill "$HOME/code/dotfiles/dotfiles/.agents/skills/rename-with-dates" \
-                   "/skill:rename-with-dates $target")
+	local target="${1:-$PWD}"
+	target="${target:a}"
+	local session_name="$(date +%m-%d@%H:%M) ${target/#$HOME/~}"
+	(cd ~/code/dotfiles &&
+		command pi --name "$session_name" \
+			--skill "$HOME/code/dotfiles/dotfiles/.agents/skills/rename-with-dates" \
+			"/skill:rename-with-dates $target")
 }
 
 # Sweep away stray .claude/.cc-writes/ atomic-write staging dirs, which Claude
@@ -254,22 +250,21 @@ rename-with-dates() {
 # --unrestricted is required, not inherited from FD_DEFAULTS: these dirs are
 # both hidden and gitignored, so a plain fd finds nothing at all.
 claude-sweep() {
-    local root="${1:-$HOME}"
-    command fd --unrestricted --follow --type directory '^\.cc-writes$' "$root" --exec-batch rmdir 2>/dev/null
-    command fd --unrestricted --follow --type directory '^\.claude$' "$root" --exec-batch rmdir 2>/dev/null
-    # Claude Code also leaves an empty folder per session in session-env/ and
-    # tasks/, and keeps it for cleanupPeriodDays. This pass ignores the root and
-    # skips the running sessions. jq gets /dev/null so it never waits on the
-    # terminal when no session file exists.
-    local live folder id
-    live="$(jq --raw-output '.sessionId[:8]' /dev/null ~/.claude/sessions/*.json(N))" || return
-    for folder in ~/.claude/{session-env,tasks}/*(N/^F); do
-        id="${${folder:t}#session-}"
-        [[ "$live" == *"${id[1,8]}"* ]] || rmdir "$folder" 2>/dev/null
-    done
-    return 0
+	local root="${1:-$HOME}"
+	command fd --unrestricted --follow --type directory '^\.cc-writes$' "$root" --exec-batch rmdir 2>/dev/null
+	command fd --unrestricted --follow --type directory '^\.claude$' "$root" --exec-batch rmdir 2>/dev/null
+	# Claude Code also leaves an empty folder per session in session-env/ and
+	# tasks/, and keeps it for cleanupPeriodDays. This pass ignores the root and
+	# skips the running sessions. jq gets /dev/null so it never waits on the
+	# terminal when no session file exists.
+	local live folder id
+	live="$(jq --raw-output '.sessionId[:8]' /dev/null ~/.claude/sessions/*.json(N))" || return
+	for folder in ~/.claude/{session-env,tasks}/*(N/^F); do
+		id="${${folder:t}#session-}"
+		[[ "$live" == *"${id[1,8]}"* ]] || rmdir "$folder" 2>/dev/null
+	done
+	return 0
 }
-
 
 ###############################################################################
 # Prompt
@@ -282,20 +277,19 @@ eval "$(starship init zsh)"
 # appeared. This costs one more starship run per command line, about 25 ms.
 # starship 1.28.0 has no option for this in zsh.
 __prompt_time_line_finish() {
-    if [[ $CONTEXT == start ]]; then
-        zle .reset-prompt
-    fi
+	if [[ $CONTEXT == start ]]; then
+		zle .reset-prompt
+	fi
 }
 autoload -Uz add-zle-hook-widget
 add-zle-hook-widget zle-line-finish __prompt_time_line_finish
 
 # Tab title: <process> — <path>
-__tab_title_precmd() { print -Pn '\e]1;zsh — %~\a' }
-__tab_title_preexec() { print -n "\e]1;${1%% *} — ${(%):-'%~'}\a" }
+__tab_title_precmd() { print -Pn '\e]1;zsh — %~\a'; }
+__tab_title_preexec() { print -n "\e]1;${1%% *} — ${(%):-'%~'}\a"; }
 autoload -Uz add-zsh-hook
-add-zsh-hook precmd  __tab_title_precmd
+add-zsh-hook precmd __tab_title_precmd
 add-zsh-hook preexec __tab_title_preexec
-
 
 ###############################################################################
 # Editor
@@ -306,7 +300,6 @@ export EDITOR="nvim"
 alias vim='nvim'
 alias vi='nvim'
 alias v="nvim"
-
 
 ###############################################################################
 # Aliases
@@ -340,21 +333,19 @@ alias ...="cd ../.."
 alias ....="cd ../../.."
 alias .....="cd ../../../.."
 
-
 ###############################################################################
 # Tool defaults
 ###############################################################################
 
 export LESS="-eRX"
 
-
 ###############################################################################
 # Utility functions
 ###############################################################################
 
 cls() {
-    # Source: https://stackoverflow.com/a/2198403
-    osascript -e 'tell application "System Events" to keystroke "k" using command down'
+	# Source: https://stackoverflow.com/a/2198403
+	osascript -e 'tell application "System Events" to keystroke "k" using command down'
 }
 alias c='cls'
 
@@ -373,52 +364,51 @@ alias c='cls'
 # rather than overriding it. This form also leaves find's exit status alone.
 # Source: https://apple.stackexchange.com/a/353650
 find() {
-    LC_ALL=C command find "$@" 2> >(
-        command grep --invert-match \
-            --regexp='Permission denied' \
-            --regexp='Operation not permitted' >&2
-    )
+	LC_ALL=C command find "$@" 2> >(
+		command grep --invert-match \
+			--regexp='Permission denied' \
+			--regexp='Operation not permitted' >&2
+	)
 }
 
 # Extract most know archives with one command
 extract() {
-    if [ -f "$1" ]; then
-        case "$1" in
-            *.dmg)   hdiutil mount "$1"                ;;
-            *.tar)   tar -xvf "$1"                     ;;
-            *.zip)   unzip "$1"                        ;;
-            *.ZIP)   unzip "$1"                        ;;
-            *.pax)   pax -r < "$1"                     ;;
-            *.pax.Z) uncompress "$1" --stdout | pax -r ;;
-            *.rar)   unrar x "$1"                      ;;
-            *.7z)    7z x "$1"                         ;;
-            *.xar)   xar -xvf "$1"                     ;;
-            *.pkg)   xar -xvf "$1"                     ;;
-            # Rely on GNU's tar autodetection. List of recognized suffixes:
-            # https://www.gnu.org/software/tar/manual/html_node/gzip.html#auto_002dcompress
-            *)       tar -axvf "$1"                    ;;
-        esac
-    else
-        echo "'$1' is not a valid file"
-    fi
+	if [ -f "$1" ]; then
+		case "$1" in
+		*.dmg) hdiutil mount "$1" ;;
+		*.tar) tar -xvf "$1" ;;
+		*.zip) unzip "$1" ;;
+		*.ZIP) unzip "$1" ;;
+		*.pax) pax -r <"$1" ;;
+		*.pax.Z) uncompress "$1" --stdout | pax -r ;;
+		*.rar) unrar x "$1" ;;
+		*.7z) 7z x "$1" ;;
+		*.xar) xar -xvf "$1" ;;
+		*.pkg) xar -xvf "$1" ;;
+		# Rely on GNU's tar autodetection. List of recognized suffixes:
+		# https://www.gnu.org/software/tar/manual/html_node/gzip.html#auto_002dcompress
+		*) tar -axvf "$1" ;;
+		esac
+	else
+		echo "'$1' is not a valid file"
+	fi
 }
 
 # Download YouTube playlists as Apple-friendly m4a tracks in iCloud Drive, one
 # subfolder per playlist. Tagging, thumbnails and SponsorBlock cuts come from
 # ~/.config/yt-dlp.conf. The archive file makes re-runs only fetch new tracks.
 yt-music() {
-    local music_dir="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Music"
-    yt-dlp \
-        --extract-audio \
-        --audio-format m4a \
-        --format 'bestaudio[ext=m4a]/bestaudio/best' \
-        --no-embed-subs \
-        --paths "$music_dir" \
-        --output '%(playlist_title)s/%(title)s [%(id)s].%(ext)s' \
-        --download-archive "$music_dir/.yt-dlp-archive.txt" \
-        "$@"
+	local music_dir="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Music"
+	yt-dlp \
+		--extract-audio \
+		--audio-format m4a \
+		--format 'bestaudio[ext=m4a]/bestaudio/best' \
+		--no-embed-subs \
+		--paths "$music_dir" \
+		--output '%(playlist_title)s/%(title)s [%(id)s].%(ext)s' \
+		--download-archive "$music_dir/.yt-dlp-archive.txt" \
+		"$@"
 }
-
 
 ###############################################################################
 # macOS
@@ -432,7 +422,6 @@ alias netstat="sudo lsof -i -P"
 
 # Lock the screen
 alias lock='/System/Library/CoreServices/Menu\ Extras/User.menu/Contents/Resources/CGSession -suspend'
-
 
 ###############################################################################
 # File associations, i.e. suffix aliases
@@ -448,8 +437,13 @@ alias -s git="git clone"
 # Added by mpm 8.3.1 on 2026-12-06: driving `cpan` with no CPAN.pm configuration
 # started its first-run setup, which bootstrapped local::lib into ~/perl5 and
 # appended these exports.
-PATH="/Users/kde/perl5/bin${PATH:+:${PATH}}"; export PATH;
-PERL5LIB="/Users/kde/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"; export PERL5LIB;
-PERL_LOCAL_LIB_ROOT="/Users/kde/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"; export PERL_LOCAL_LIB_ROOT;
-PERL_MB_OPT="--install_base \"/Users/kde/perl5\""; export PERL_MB_OPT;
-PERL_MM_OPT="INSTALL_BASE=/Users/kde/perl5"; export PERL_MM_OPT;
+PATH="/Users/kde/perl5/bin${PATH:+:${PATH}}"
+export PATH
+PERL5LIB="/Users/kde/perl5/lib/perl5${PERL5LIB:+:${PERL5LIB}}"
+export PERL5LIB
+PERL_LOCAL_LIB_ROOT="/Users/kde/perl5${PERL_LOCAL_LIB_ROOT:+:${PERL_LOCAL_LIB_ROOT}}"
+export PERL_LOCAL_LIB_ROOT
+PERL_MB_OPT="--install_base \"/Users/kde/perl5\""
+export PERL_MB_OPT
+PERL_MM_OPT="INSTALL_BASE=/Users/kde/perl5"
+export PERL_MM_OPT
