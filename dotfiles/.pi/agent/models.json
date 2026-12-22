@@ -41,7 +41,7 @@
             "text",
             "image"
           ],
-          "maxTokens" : 16384,
+          "maxTokens" : 32768,
           "name" : "Qwen4-35B-A3B",
           "reasoning" : true
         }
