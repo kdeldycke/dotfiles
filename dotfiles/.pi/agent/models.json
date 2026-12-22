@@ -13,6 +13,23 @@
       },
       "models" : [
         {
+          "contextWindow" : 262144,
+          "cost" : {
+            "cacheRead" : 0,
+            "cacheWrite" : 0,
+            "input" : 0,
+            "output" : 0
+          },
+          "id" : "mistral-5-nano",
+          "input" : [
+            "text",
+            "image"
+          ],
+          "maxTokens" : 32768,
+          "name" : "Mistral-5-Nano",
+          "reasoning" : true
+        },
+        {
           "contextWindow" : 32768,
           "cost" : {
             "cacheRead" : 0,

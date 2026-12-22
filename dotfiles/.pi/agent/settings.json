@@ -30,6 +30,7 @@
   "_skillsRationale": "The Claude app syncs these Anthropic skills into skills/synced/, which pi also scans. They guide tools that exist only in the Claude app (browser pane, Claude in Chrome, computer use and docs), so pi hides them. The same four are off in .claude/settings.json skillOverrides.",
   "enabledModels": [
     "omlx/qwen4-35b-a3b",
+    "omlx/mistral-5-nano",
     "qwen/qwen3.8-max-0902",
     "z-ai/glm-5.3",
     "moonshotai/kimi-k3",
