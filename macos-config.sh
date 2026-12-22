@@ -626,47 +626,6 @@ fi
 #defaults write com.apple.dock persistent-others -array-add '{tile-data={}; tile-type="spacer-tile";}'
 
 
-# Remove apps I don't use from the dock.
-for shortcut_label (
-    "App Store"
-    "Apps"
-    "Contacts"
-    "FaceTime"
-    "Games"
-    "Home"
-    "Keynote"
-    "Launchpad"
-    "LibreOffice"
-    "Mail"
-    "Maps"
-    "Numbers"
-    "Pages"
-    "Photos"
-    "Podcasts"
-    "Reminders"
-    "TV"
-); do
-    # An app that is not in the dock cannot be removed from it, and `dockutil`
-    # says so with a non-zero exit. That is the expected outcome on any machine
-    # whose dock does not carry Apple's full default set.
-    dockutil --remove "${shortcut_label}" --allhomes --no-restart || true
-done
-
-# Add new app shortcuts to the dock.
-for app (
-    "Proton Pass"
-    "Fork"
-    "NetNewsWire"
-    "Signal"
-    "Tor Browser"
-    "Visual Studio Code"
-); do
-    if [[ $(dockutil --find "${app}" > /dev/null; echo $?) -ne 0 ]]; then
-        dockutil --add "/Applications/${app}.app" --replacing "${app}" --no-restart
-    fi
-done
-
-
 ###############################################################################
 # Spotlight                                                                   #
 ###############################################################################
@@ -819,40 +778,6 @@ if (( ${+commands[codexbar]} )); then
     # each rotation of Claude Code's Keychain item cuts CodexBar's access to it,
     # and it asks again: https://github.com/steipete/CodexBar/blob/v0.85.0/docs/claude.md
     codexbar config set-source --provider claude --source cli
-fi
-
-
-###############################################################################
-# ClamAV                                                                      #
-###############################################################################
-
-# freshclam ships its configuration as a sample whose first directive is a bare
-# "Example" line, present precisely to make it refuse to start until someone
-# has read the file. Seed it once, with that line commented out.
-# `DatabaseMirror` needs no appending: the sample already sets it.
-CLAMAV_ETC="$(brew --prefix)/etc/clamav"
-if [[ ! -e "${CLAMAV_ETC}/freshclam.conf" ]]; then
-    sed "s/^Example/#Example/" "${CLAMAV_ETC}/freshclam.conf.sample" \
-        > "${CLAMAV_ETC}/freshclam.conf"
-fi
-
-# Fetch the signatures. Skipped on GitHub runners: the image is discarded at the
-# end of the job, so a ~250 MB database download says nothing about this
-# machine.
-#
-# Scanning is recurring work, not configuration: the inframac.clamdscan
-# LaunchAgent, which inframac writes, runs `clamscan` once a week, on AC
-# power, and pauses it while the Mac is in use. No clamd daemon stays in
-# memory, as `clamscan` loads the signatures in a few seconds. Stop a clamd
-# service left from an older setup, whether it runs as root or as this user.
-if (( ! ${+GITHUB_WORKFLOW} )); then
-    freshclam
-    if [[ -e /Library/LaunchDaemons/sh.brew.clamav.plist ]]; then
-        sudo brew services stop clamav
-    fi
-    if [[ -e "${HOME}/Library/LaunchAgents/sh.brew.clamav.plist" ]]; then
-        brew services stop clamav
-    fi
 fi
 
 
