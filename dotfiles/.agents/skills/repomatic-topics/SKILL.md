@@ -18,8 +18,9 @@ You help users optimize their GitHub repository topics (tags) for maximum discov
 
 ### Determine repository
 
-- Read `pyproject.toml` for the project name, description, and `keywords` list.
+- Read `pyproject.toml` for the project name, description, and `keywords` list. When it has no `[project]` table, read the repository description with `gh api` instead.
 - Use `gh api` to fetch the current GitHub topics from the repo.
+- Read the `private` flag of the repository. Topic pages list public repositories only, so a private repository gets no visitors from its topics until it goes public: say so at the top of the audit.
 
 ### Argument handling
 
@@ -35,6 +36,7 @@ You help users optimize their GitHub repository topics (tags) for maximum discov
    - How many repos use the topic.
    - What star count is needed to appear on page 1 (above the fold).
    - Whether this repo can realistically rank there.
+   - Whether the page loads. GitHub serves a page even for a topic that no repository uses, so a 404 page is not about usage. Drop a topic whose page answers 404, since its chip on the repository leads there, and check each candidate the same way.
 
 3. **Classify competitiveness.** For each topic:
 

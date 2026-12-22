@@ -38,7 +38,7 @@ You bring a repository's issue-tracker metadata up to date: a small label taxono
 $ repomatic init labels --output-dir {scratch_dir}
 ```
 
-The `labels.toml` it writes holds the whole shipped set: a `default` profile every repository gets, plus an `awesome` profile applied only to `awesome-*` repos. Nothing committed to the repository is authoritative: that file is ephemeral, regenerated into a scratch directory right before `sync-labels` reads it, and a repo's own `labels.extra` / `labels.extra-files` entries are folded in only at sync time, so read `pyproject.toml` too for the effective taxonomy.
+The `labels.toml` it writes holds the whole shipped set: a `default` profile every repository gets, plus an `awesome` profile applied only to `awesome-*` repos. Nothing committed to the repository is authoritative: that file is ephemeral, regenerated into a scratch directory right before `sync-labels` reads it, and a repo's own `labels.extra` entries and `extra-labels/` files are folded in only at sync time, so read `pyproject.toml` too for the effective taxonomy.
 
 Present the design as a diff between that effective set and the live `gh label list` above:
 
@@ -46,7 +46,7 @@ Present the design as a diff between that effective set and the live `gh label l
 - **Live label with no default**: propose it as a `[[tool.repomatic.labels.extra]]` entry in `pyproject.toml` (with `rename-from` when it is a spelling variant of a default), or propose retiring it. `sync-labels` does not manage a label kept outside the config.
 - **Default with no live label**: it lands on the next sync, so classify the backlog against it now instead of waiting.
 
-Depart from the defaults only for a domain axis they cannot express, and land the departure in the config (`labels.extra`, or `labels.extra-files` for a multi-profile set) so it survives. Designing a taxonomy from scratch is the last resort, for maintainers who explicitly want off the shared set.
+Depart from the defaults only for a domain axis they cannot express, and land the departure in the config (`labels.extra`, or a file under `extra-labels/` for a multi-profile set) so it survives. Designing a taxonomy from scratch is the last resort, for maintainers who explicitly want off the shared set.
 
 The sections below name labels by their default (`🪫 AI slop`, `🚫 wont do/fix`, `🐛 bug`, …): substitute the repository's own names wherever it has departed.
 

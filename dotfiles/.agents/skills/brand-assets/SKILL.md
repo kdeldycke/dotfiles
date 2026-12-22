@@ -122,6 +122,8 @@ If `rsvg-convert` is unavailable, fall back to `inkscape --export-type=png --exp
 
    - All CSS classes and their current (light-mode) values.
    - Whether a background `<rect>` with `.bg` class exists (opaque) or not (transparent).
+   - The pixel size of each committed PNG. It can be a multiple of the viewBox: pass that factor to `rsvg-convert --zoom`.
+   - The dark value of each themed class. Where no file of the project records one, read it from the most frequent colors of the committed dark PNG.
 
 3. **Generate light PNG.** The SVG already has light-mode styles, so convert directly:
 
@@ -134,7 +136,9 @@ If `rsvg-convert` is unavailable, fall back to `inkscape --export-type=png --exp
    - If opaque, the `.bg` fill is swapped to the dark background color.
    - Convert the temp SVG, then delete it.
 
-5. **Report** the generated files and their sizes.
+5. **Compare with the committed PNGs**, if the project has them. Run steps 3 and 4 on the committed SVG first, from `git show HEAD:{path}`: each PNG must match its committed version pixel by pixel. After the change, the differences must cover only the changed elements. With Pillow, compare in RGBA with `ImageChops.difference(old, new).getbbox(alpha_only=False)`. Without that flag, `getbbox` reads only the alpha channel of an RGBA image, so two opaque images always compare as equal.
+
+6. **Report** the generated files and their sizes.
 
 ## Rules
 

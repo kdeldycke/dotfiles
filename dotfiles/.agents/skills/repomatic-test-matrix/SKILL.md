@@ -28,6 +28,8 @@ Released dependencies on stable Python get a broad spread, but *broad* means bro
 
 An unreleased dependency branch runs on one runner as a `continue-on-error` probe (`test-matrix.unstable`), never across platforms: a probe that fails is information, and paying for it six times over buys none.
 
+Mark such a probe in one of two ways: give its `full-include` row a `"state" = "unstable"` key, or list it in `test-matrix.unstable`. Both reach the full matrix only. Never write the probe as a partial `include` entry, like `{ "state" = "unstable", "acme-version" = "main" }`. `include` also shapes the PR matrix, where an `{ "acme-version" = "released" }` include adds that key to every job. GitHub lets an `include` overwrite a value that another `include` added, so the partial entry moves every PR job to the development branch and marks it unstable. After any matrix change, list both job sets with `repomatic show-test-matrix full` and `repomatic show-test-matrix pr`.
+
 The default matrix does not treat the prerelease Python that way. It runs that version (currently `3.16`) on every runner, and marks those cells `continue-on-error` itself, with no `test-matrix.unstable` entry. To keep that probe on one runner, remove its other cells with `test-matrix.exclude`: one entry for each other runner, like `{ "os" = "macos-26", "python-version" = "3.16" }`.
 
 A *released* free-threaded build (`3.15t`) is a different case and runs **stable** on a single runner, as one `include` row pinned to that runner and left out of `unstable`. It is shipped software, so a failure there is a real failure.
