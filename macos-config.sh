@@ -515,30 +515,6 @@ sudo pmset -a hibernatemode 3
 
 
 ###############################################################################
-# GnuPG                                                                       #
-###############################################################################
-
-
-# pinentry-touchid asks pinentry-mac for a passphrase it has not stored yet,
-# through the `pinentry` program that gpgconf names: the link of Homebrew's
-# pinentry formula. That link points to pinentry-curses, which has no terminal
-# behind gpg-agent, so the first signature on a new Mac fails with `Operation
-# cancelled`. Point the link to pinentry-mac, as `pinentry-touchid -fix` does.
-# `-fix` itself works only on a Mac with a Touch ID sensor: elsewhere, like a
-# CI runner, it serves the pinentry protocol on stdin and exits on `EOF`. A
-# `brew upgrade` of pinentry restores the old link, which is why every run
-# applies it again.
-PINENTRY_TOUCHID="$(brew --prefix)/opt/pinentry-touchid/bin/pinentry-touchid"
-PINENTRY_MAC="$(brew --prefix)/bin/pinentry-mac"
-if [[ -x "${PINENTRY_TOUCHID}" && -x "${PINENTRY_MAC}" ]] && (( ${+commands[gpgconf]} )); then
-    PINENTRY_LINK="$(gpgconf | awk -F: '$1 == "pinentry" {print $3}')"
-    if [[ -n "${PINENTRY_LINK}" ]]; then
-        ln -sfn "${PINENTRY_MAC}" "${PINENTRY_LINK}"
-    fi
-fi
-
-
-###############################################################################
 # Screen Saver                                                                #
 ###############################################################################
 
@@ -571,56 +547,6 @@ uv run --script ./tools/aerial_settings.py
 #defaults write com.apple.frameworks.diskimages skip-verify -bool true
 #defaults write com.apple.frameworks.diskimages skip-verify-locked -bool true
 #defaults write com.apple.frameworks.diskimages skip-verify-remote -bool true
-
-
-# Set icon view settings on desktop and in icon views
-for view ('Desktop' 'FK_Standard' 'Standard'); do
-    # Show item info near icons on the desktop and in other icon views
-    # Show item info to the right of the icons on the desktop
-    # Enable snap-to-grid for icons on the desktop and in other icon views
-    # Increase grid spacing for icons on the desktop and in other icon views
-    # Increase the size of icons on the desktop and in other icon views
-    # `Set` only assigns to a key that is already there, and Finder writes
-    # these the first time someone changes a view option. On a machine where
-    # that has never happened the whole invocation fails on the first missing
-    # key, so the settings are best-effort rather than an abort.
-    /usr/libexec/PlistBuddy \
-        -c "Set :${view}ViewSettings:IconViewSettings:showItemInfo  true"  \
-        -c "Set :${view}ViewSettings:IconViewSettings:labelOnBottom false" \
-        -c "Set :${view}ViewSettings:IconViewSettings:arrangeBy     grid"  \
-        -c "Set :${view}ViewSettings:IconViewSettings:gridSpacing   100"   \
-        -c "Set :${view}ViewSettings:IconViewSettings:iconSize      32"    \
-        ~/Library/Preferences/com.apple.finder.plist || true
-done
-
-
-# View Options
-# ColumnShowIcons    : Show preview column
-# ShowPreview        : Show icons
-# ShowIconThumbnails : Show icon preview
-# ArrangeBy          : Sort by
-#   dnam : Name
-#   kipl : Kind
-#   ludt : Date Last Opened
-#   pAdd : Date Added
-#   modd : Date Modified
-#   ascd : Date Created
-#   logs : Size
-#   labl : Tags
-/usr/libexec/PlistBuddy \
-    -c "Delete :StandardViewOptions:ColumnViewOptions:ColumnShowIcons"    \
-    -c "Delete :StandardViewOptions:ColumnViewOptions:FontSize"           \
-    -c "Delete :StandardViewOptions:ColumnViewOptions:ShowPreview"        \
-    -c "Delete :StandardViewOptions:ColumnViewOptions:ShowIconThumbnails" \
-    -c "Delete :StandardViewOptions:ColumnViewOptions:ArrangeBy"          \
-    ~/Library/Preferences/com.apple.finder.plist || true
-/usr/libexec/PlistBuddy \
-    -c "Add :StandardViewOptions:ColumnViewOptions:ColumnShowIcons    bool    true" \
-    -c "Add :StandardViewOptions:ColumnViewOptions:FontSize           integer 11"   \
-    -c "Add :StandardViewOptions:ColumnViewOptions:ShowPreview        bool    true" \
-    -c "Add :StandardViewOptions:ColumnViewOptions:ShowIconThumbnails bool    true" \
-    -c "Add :StandardViewOptions:ColumnViewOptions:ArrangeBy          string  dnam" \
-    ~/Library/Preferences/com.apple.finder.plist
 
 
 # Enable the MacBook Air SuperDrive on any Mac
@@ -879,57 +805,13 @@ done
 
 
 ###############################################################################
-# iiNA                                                                        #
-###############################################################################
-
-# XXX PlistBuddy seems to overflow with too much commands. Split in two to manage it.
-/usr/libexec/PlistBuddy \
-    -c "Clear dict" \
-    -c "Add :SUAutomaticallyUpdate          integer 1" \
-    -c "Add :SUEnableAutomaticChecks        integer 1" \
-    -c "Add :SUScheduledCheckInterval       integer 604800" \
-    -c "Add :receiveBetaUpdate              integer 0" \
-    -c "Add :SUHasLaunchedBefore            integer 1" \
-    -c "Add :SUSendProfileInfo              integer 0" \
-    -c "Add :enableAdvancedSettings         integer 1" \
-    -c "Add :enableLogging                  integer 0" \
-    -c "Add :quitWhenNoOpenedWindow         integer 1" \
-    -c "Add :keepOpenOnFileEnd              integer 0" \
-    -c "Add :resumeLastPosition             integer 0" \
-    ~/Library/Preferences/com.colliderli.iina.plist
-
-/usr/libexec/PlistBuddy \
-    -c "Add :recordRecentFiles              integer 0" \
-    -c "Add :recordPlaybackHistory          integer 0" \
-    -c "Add :trackAllFilesInRecentOpenMenu  integer 0" \
-    -c "Add :playlistAutoAdd                integer 0" \
-    -c "Add :playlistAutoPlayNext           integer 0" \
-    -c "Add :screenShotFolder               string  '~/Downloads'" \
-    -c "Add :themeMaterial                  integer 4" \
-    -c "Add :resizeWindowTiming             integer 0" \
-    ~/Library/Preferences/com.colliderli.iina.plist
-
-/usr/libexec/PlistBuddy \
-    -c "Add :controlBarToolbarButtons       array" \
-    -c "Add :controlBarToolbarButtons:0     integer 2" \
-    -c "Add :controlBarToolbarButtons:0     integer 1" \
-    -c "Add :controlBarToolbarButtons:0     integer 5" \
-    -c "Add :controlBarToolbarButtons:0     integer 0" \
-    -c "Add :showChapterPos                 integer 1" \
-    -c "Add :autoSearchOnlineSub            integer 1" \
-    -c "Add :ytdlSearchPath                 string  ''" \
-    ~/Library/Preferences/com.colliderli.iina.plist
-
-
-###############################################################################
 # CodexBar                                                                    #
 ###############################################################################
 
-# The usage of each AI subscription and key, in the menu bar. CodexBar's command
-# line imports the settings it can transfer, which leave out the menu bar layout.
-# The credentials stay out of this repository: see the readme.
+# The usage of each AI subscription and key, in the menu bar. The workstation
+# role of inframac sets the preferences of CodexBar: its providers stay here. The
+# credentials stay out of this repository: see the readme.
 if (( ${+commands[codexbar]} )); then
-    codexbar config preferences import --file ./assets/codexbar-preferences.json
     for provider in claude claudeplatform copilot openrouter; do
         codexbar config enable --provider "${provider}"
     done
@@ -972,18 +854,6 @@ if (( ! ${+GITHUB_WORKFLOW} )); then
         brew services stop clamav
     fi
 fi
-
-
-###############################################################################
-# Stats                                                                       #
-###############################################################################
-
-# The network module pings 1.1.1.1 each second to test connectivity, and asks
-# ip.mac-stats.com for the public address. Behind a VPN, both measure the VPN's
-# path rather than this Mac's link, and the lookups tell a third party the exit
-# address. An empty host turns the check off. Stats reads these keys at launch.
-defaults write eu.exelban.Stats Network_ICMPHost -string ""
-defaults write eu.exelban.Stats Network_publicIP -bool false
 
 
 ###############################################################################
