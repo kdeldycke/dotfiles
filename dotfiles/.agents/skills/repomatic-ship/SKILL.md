@@ -322,6 +322,16 @@ Fix at the mechanism, not the symptom: a wording repeated across many generated 
 
 When the context shows `CANONICAL_REPO`, there is no `../repomatic` and the boundary above inverts: land the findings as an ordinary reconciliation commit. Read `references/findings-in-repomatic.md` first: it holds the rules that commit follows.
 
+### 9. Close the session
+
+**Close with the `wrapup-session` skill when the session has it.** Keep the reports of steps 7 and 8 as the record, then run that skill in place of a list of what is left. Its report owns the two lists, their IDs and their labels. Add these rules to it:
+
+- **Left to do** ends with the human actions of step 7, in order: mark the release PR "Ready for review", then "Rebase and merge" it. The follow-up of a short ship comes after them.
+- Each file that step 8 left uncommitted in `../repomatic` is a `Commit:` item. The skill commits nothing there: step 8 stops before that commit.
+- The maintainer's uncommitted files stay in the step-7 report. The two lists name only the files this session wrote.
+
+Without that skill, the reports of steps 7 and 8 close the session.
+
 ### Why "Rebase and merge", never squash
 
 The release PR carries exactly **two commits**: a **freeze commit** (`[changelog] Release vX.Y.Z`) that finalizes the changelog date and comparison URL and pins workflow refs and CLI invocations to the release version, and an **unfreeze commit** (`[changelog] Post-release bump`) that reverts those to `@main`, adds a fresh unreleased section, and bumps the patch version.
