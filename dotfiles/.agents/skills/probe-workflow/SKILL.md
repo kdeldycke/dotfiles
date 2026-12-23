@@ -33,10 +33,11 @@ The loop commits and pushes on every iteration. Get the user's explicit go-ahead
 
 When an assertion fails and more than one theory explains it, do not fix the theory: add a measurement step and push again. Print the state the theories disagree about (`ls -la` the directory, run the raw command as each user, `cat` the config), read the numbers, then write the fix. Guessing costs a full runner round-trip per guess; measuring costs one round-trip total. Record each lesson as a comment beside the step that hit it, so retirement can route every one to its lasting home.
 
-Two shell traps recur in measurement steps:
+Three shell traps recur in measurement steps:
 
 - GitHub's default shell is `bash -e`: a step written to *capture* a failure dies at the failing command instead. Set `shell: bash {0}` on diagnostic steps, or suffix `|| true` on every command whose non-zero exit is the datum.
 - Steps run as root in container jobs. Behavior gated on privilege (escalation, ownership, per-user config) needs a created unprivileged user, with scripts handed over via `su <user> -s /bin/sh /path/script.sh` and `HOME` set explicitly inside the script.
+- On macOS, `log show` run from a script logs its own arguments, so a `--predicate` naming a text matches that entry too: drop the lines of the `log` process before a gate greps for the text.
 
 ## Runner facts that cost a round-trip each
 
@@ -48,6 +49,7 @@ Measured on hosted `ubuntu-26.04` runners and `alpine:edge` containers, 2026-08.
 - JavaScript actions (`actions/checkout`, `astral-sh/setup-uv`) are glibc-linked and die in musl containers: inside Alpine, fetch the exact SHA with `git clone` + `git fetch origin "$GITHUB_SHA"` and install tooling with `apk add`.
 - Container base images ship no package index: run the package manager's index refresh before any search or install can see the catalog.
 - Hosted `macos-26`, measured 2026-09-17: `tell application X to quit` launches an app that is not running, so a probe relaunching an app quits it only `if application X is running` and polls `pgrep -x X` before the next `open`. The screen comes up `1024` wide, and macOS hides the status items that do not fit beside the front app's menus, so raise the display (`CGConfigureDisplayWithDisplayMode`) before measuring the menu bar.
+- Hosted `macos-26`, measured 2026-12-09: a job can end cancelled with `The job was not acquired by Runner of type hosted even after multiple attempts`, and `gh run rerun --failed` of that run ended in `startup_failure`. Give the probe a `workflow_dispatch` trigger, and start a fresh run with `gh workflow run`.
 
 ## The iteration loop
 

@@ -23,6 +23,7 @@
   "skills": [
     "./dotfiles/.agents/skills/agent-config-self-tune",
     "./dotfiles/.agents/skills/audit-repo-issues",
+    "./dotfiles/.agents/skills/diagram-design",
     "./dotfiles/.agents/skills/fill-web-form",
     "./dotfiles/.agents/skills/memory-review",
     "./dotfiles/.agents/skills/pr-triage",

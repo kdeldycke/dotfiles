@@ -24,11 +24,11 @@ You audit Sphinx documentation consistency against a reference: the upstream `kd
 
 ### Discover projects
 
-If `$ARGUMENTS` are provided, each argument is a local directory path or a GitHub repository URL (`https://github.com/owner/repo` or `owner/repo`). For GitHub URLs, clone into a tmpdir with `gh repo clone`.
+If `$ARGUMENTS` are provided, each argument is a local directory path or a GitHub repository URL (`https://github.com/owner/repo` or `owner/repo`). For GitHub URLs, clone into a tmpdir over HTTPS, with `git clone --depth 1 https://github.com/{owner}/{repo}.git {tmpdir}`. Not with `gh repo clone`: it follows the SSH protocol that `gh` is set to, and inside the Bash sandbox SSH cannot read `~/.ssh/known_hosts`, so the clone fails with `Host key verification failed.`
 
 When no `$ARGUMENTS` are given, the default reference depends on which repo you are in (the `## Context` block reports `CANONICAL_REPO` or `DOWNSTREAM`):
 
-- **`DOWNSTREAM`**: compare this project's `docs/` against the canonical `kdeldycke/repomatic` reference, cloned into a tmpdir with `gh repo clone kdeldycke/repomatic`. This is the "align me with the source of truth" default, mirroring how `/repomatic-upgrade` audits workflows and configs.
+- **`DOWNSTREAM`**: compare this project's `docs/` against the canonical `kdeldycke/repomatic` reference, cloned over HTTPS into a tmpdir, as above. This is the "align me with the source of truth" default, mirroring how `/repomatic-upgrade` audits workflows and configs.
 - **`CANONICAL_REPO`** (you are inside `kdeldycke/repomatic`): comparing against `kdeldycke/repomatic` would diff the repo against itself, so scan the parent directory of the cwd for sibling projects with a `docs/conf.py` and push conventions outward to them instead.
 
 When scanning siblings, filter out forks: check `git remote get-url origin` and skip projects whose upstream repo name doesn't match the directory name (a local `click/` pointing to a fork of `pallets/click`). Focus on the user's own projects.

@@ -26,8 +26,8 @@ include = ["skills", "subagents"]
 # and loads on every project opened from this machine, so a per-repo copy would
 # only duplicate it. The generic conventions live there as hand-owned text, and
 # each downstream repository's instructions file keeps what is specific to it.
-# gitignore.location is left at its default, the repository root, and the file
-# there has to be a real one: git opens in-tree .gitignore, .gitattributes and
+# The gitignore file stays at the repository root, and it has to be a real
+# file: git opens in-tree .gitignore, .gitattributes and
 # .mailmap with O_NOFOLLOW, so a symlink is skipped with a "Too many levels of
 # symbolic links" warning and its rules never apply. The $HOME-facing name is
 # the symlink instead (dotfiles/.gitignore_global -> ../.gitignore), which the

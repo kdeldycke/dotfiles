@@ -19,7 +19,6 @@
   "permissions": {
     "allow": [
       "Edit(**)",
-      "Bash(actionlint:*)",
       "Bash(alias:*)",
       "Bash(bash:*)",
       "Bash(cat:*)",

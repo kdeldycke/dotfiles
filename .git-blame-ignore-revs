@@ -1,0 +1,166 @@
+# Commits that only reformat files. git blame skips each one, and credits its
+# lines to the commit before. The blame view of GitHub reads this file by
+# itself. For a local git blame, run once in each clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# repomatic sync-blame-ignore-revs appends the commit of each merged formatter
+# pull request. It never adds a SHA that this file mentions: to drop an entry
+# for good, comment it out instead of deleting it.
+
+# 2022-03-09 [autofix] Format Python code (#63)
+3e651c79dc8a3e107f16b415d8287e2c443a0d34
+
+# 2022-03-09 [autofix] Format Markdown (#62)
+aface23a03860682b6d09ab02ffd2e63b4077a48
+
+# 2022-03-09 [autofix] Format JSON content (#60)
+6d66236a99105e3abbbbb13f941aca711be60646
+
+# 2022-03-09 [autofix] Format Markdown (#64)
+ee43f3504414720e3354dcd4c3a007de0ae9cefc
+
+# 2022-06-25 [autofix] Format Markdown (#69)
+f81f55a506ab6630c89f03d1f330b6392cc86c75
+
+# 2023-02-14 [autofix] Format Markdown (#79)
+a47689882ac2288b664b20b3f5334a386740a679
+
+# 2026-04-11 Format Markdown (#181)
+31c2cefeabb849e47df093ac1d7292d4fb1ebc73
+
+# 2026-04-13 Format JSON (#179)
+a1a5c42f21ffd538658ff27e2f69c297d6650d66
+
+# 2026-05-23 Format Markdown (#188)
+2497010c414c4b94b01c0d4292e89a83ab0ec14d
+
+# 2026-05-23 Format JSON (#187)
+32c384e6881e550aed921a208ca3378974d562a5
+
+# 2026-08-08 Format Python (#196)
+c43451c7dc8befa8a350d2c3e658a5fb0721484c
+
+# 2026-08-08 Format Markdown (#194)
+9223701ccf6a2cc8b0fc569c81dd3a9614de8020
+
+# 2026-08-09 Format JSON (#190)
+4392c08133db14c0a3839338660ec179b6496299
+
+# 2026-08-14 Format Python (#200)
+feb1cccd39f66d1e866717a39f0385cdf06e470d
+
+# 2026-09-18 Format Shell (#211)
+0cae83f3661a0cf25c5fc9139448d5e6ebab350b
+
+# 2026-09-18 Format Python (#204)
+19b07ae6c43be8c4693260b45d51bfef9313f546
+
+# 2026-10-29 Format Markdown (#217)
+e179fb7fb26507f8aedd7c2832764da5c521f28b
+
+# 2026-11-17 Format Shell (#221)
+f4cfa00d178ab389663d4ac08f4533d26686b2e2
+
+# 2026-12-03 Format Markdown (#224)
+1f5463eed1e4ece85f5951f4ab57e961001f4444
+
+# 2026-12-03 Format JSON (#223)
+076d38949ad53294e35deb643a2e66c1144b13eb
+
+# 2026-12-22 Format Shell (#230)
+29c26ce85e7d9cc8e5367f28b8c6624d2fd51a0e
+
+# 2026-12-22 Format Markdown (#228)
+5a25772a58fc7e463317c5841b061ca658b8c9d6
+
+# Manually reviewed layout-only commits
+
+# 2013-08-22 Remove end line.
+24fc60f4347e5c2796ab685ac69b56857b19e85b
+
+# 2013-09-19 Remove double space.
+0a8d71503ac35154155b21274bb7b5194f341d28
+
+# 2013-09-19 Remove empty line.
+90a4c304001c504fa15a824eed95b66333d555f7
+
+# 2013-09-19 Group options.
+fcad2f667981c375ef229cb6350cf606d4764196
+
+# 2013-09-23 Remove empty line.
+4c1908c5ec1511c7b959b49a0fee7c19872047db
+
+# 2013-10-07 Code layout.
+05d9871578e3119d0f6b903f0e0b9ef88af191bc
+
+# 2013-10-28 Remove trailing spaces.
+36d30b56f698dec2c89ca00b7542ea574f26d488
+
+# 2013-11-05 Remove heading spaces.
+9292734a17e31c90ba8fcde3b4b4e14e809221d7
+
+# 2013-12-06 Replace tabs by spaces.
+ebc667acace3eabd0e6ab1d194ec26778842b166
+
+# 2015-01-14 Layout.
+ef022e2becc06746dd43ae0e0af96bdcb5f6acfd
+
+# 2015-01-15 Fix indention.
+bb0d7d36eee6393b4b72734c7c8aabb10d8ab9a5
+
+# 2015-10-14 Fix indention.
+967f02e56f3c5c2e1dc9eed7c985a596579ffccc
+
+# 2015-10-27 Trailing chars.
+186dfdef431ddba4b681a230ae88304ec1e34a24
+
+# 2016-01-14 Layout.
+e27f95dee2e07fd39461e9ed59b6af0ef5b070f6
+
+# 2016-02-26 Layout.
+773f8c0b1c46a0902a3c255ddf3f09d2cb03e254
+
+# 2016-07-09 Code layout.
+fc9d7f19280e5807be44429bd5e951232101e2ca
+
+# 2017-02-07 Aligns white spaces.
+966816a2175eb24c5f276ac18f2293e98bb28536
+
+# 2019-07-25 Fix layout.
+baa52e0909d9df806198058b843691d8f15ef6a1
+
+# 2020-02-24 Replace tabs by spaces.
+a90024d07da53d1f0b9fc952bd3ce47a95fe4636
+
+# 2020-04-18 Layout.
+490d18beb76f29d7d7889c38a1dcf8dcde6f3764
+
+# 2020-12-18 Remove trailing spaces.
+09bd6600126b552b95209660e5b7ab258e9e7717
+
+# 2020-12-18 Remove trailing spaces.
+e346ef0539a11b1703581039fce6bfa2967b9357
+
+# 2020-12-18 Remove trailing spaces.
+fdb3aace51f0a19413f47ae94c441d960eabbd2a
+
+# 2021-01-25 Lint YAML.
+cd79912c37dcb418d50a655e855beb62fd9260d3
+
+# 2021-09-21 Lint.
+c01db93f9581604a65c297c1a7f95593f4a9f6a6
+
+# 2021-09-26 Lint YAML.
+784520ae899a69830518debdaf0234ed047a174c
+
+# 2021-12-11 Layout.
+ab3f0a55dffa176c4f54e5cd34da7e2ceaea3fd4
+
+# 2022-06-25 [autofix] Regenerate .gitignore
+c57b6e8ee9b940e9c39c84eddb144c94fd302011
+
+# 2023-03-29 Fix new line breaking the CLI flow.
+413c060e7ddfa6d1056a23ff62e7060b071c174d
+
+# 2026-12-08 Layout
+df79822a38053ac6b46e406beabe28b5c42698ea
