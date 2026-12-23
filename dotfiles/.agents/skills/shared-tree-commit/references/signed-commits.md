@@ -33,6 +33,8 @@ An error ends its request, so one retry is safe after one of these:
 - `Couldn't sign message (signer): agent refused operation?`
 - `communication with agent failed?`
 
+Secretive also refuses at once while the screen is locked. Before the retry, read `CGSSessionScreenIsLocked` in `ioreg -n Root -d1 -a`, with the sandbox off: when it is true, ask the user to unlock the Mac, and keep the retry.
+
 `ssh-add -l` proves that the agent lists keys, not that it signs. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
 
 ## A push or a fetch that hangs
