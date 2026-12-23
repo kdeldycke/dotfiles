@@ -51,8 +51,9 @@
  * A call that no rule denies goes to `bash-traps.py`, the checker that Claude Code runs as a
  * `PreToolUse` hook. It stops a command that holds a known trap of a tool, like `rg -rn`, and its
  * message gives the rewrite. The option `--shell bash` leaves out its rules for zsh, because pi's
- * `bash` tool runs `/bin/bash`. The extension calls the checker and holds no copy of its rules, so
- * a trap added there applies in pi from the next command.
+ * `bash` tool runs `/bin/bash`, and its rules for the permission system of Claude Code. The
+ * extension calls the checker and holds no copy of its rules, so a trap of a tool added there
+ * applies in pi from the next command.
  *
  * This check fails open, where the deny rules fail closed: a checker that is missing, that cannot
  * be read, that crashes or that runs out of time lets the call run. The deny rules are the user's

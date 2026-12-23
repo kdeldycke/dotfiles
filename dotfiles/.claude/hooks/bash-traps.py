@@ -13,7 +13,8 @@ next word as its replacement.
 
 pi runs the same check from its `shell-deny.ts` extension, with `--shell bash`.
 Its `bash` tool runs `/bin/bash`, so that option leaves out the rules of
-`ZSH_RULES` and keeps the rules of a tool, like the ones of `rg`.
+`ZSH_RULES`. It also leaves out the rules of `CLAUDE_CODE_RULES`, and keeps the
+rules of a tool, like the ones of `rg`.
 
 The exit code decides everything, so the settings call the hook as
 `[ ! -r {path} ] || python3 {path}`, never through `uv run --script`:
@@ -66,6 +67,17 @@ if TYPE_CHECKING:
 
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=")
 """A `NAME=value` word, which sets a variable and names no command."""
+
+CLAUDE_CODE_RULES = frozenset({"command-substitution"})
+"""The rules that describe the permission system of Claude Code.
+
+A call that holds a command substitution can need approval there, where the
+same commands run without one (Claude Code `2.1.352`, in the `manual` mode). pi
+asks nothing: its extension checks each command of a substitution against the
+deny rules.
+
+The message of each one opens with `Claude Code`, which `--self-test` checks.
+"""
 
 COMMAND_KEYWORDS = frozenset({
     "!",
@@ -163,6 +175,14 @@ RG_VALUED = frozenset("ABCdEefgjMmrTt")
 """The short options of `rg` that take a value."""
 
 RULES = {
+    "command-substitution": (
+        "Claude Code can ask for approval on a call that holds a command"
+        " substitution, like `{0}`, even when allow rules match each of its"
+        " commands. Run the inner command in a call of its own, then write its"
+        " result into the next one, or pipe it into `while read`. For text that"
+        " is no command, use single quotes, or a heredoc with a quoted"
+        " delimiter on stdin, like `git commit --file - <<'EOF'`."
+    ),
     "git-grep-escape": (
         "`git grep -E` reads `{0}` as a plain letter here, so the pattern"
         " misses its matches and reports no error. Search with `git grep -P`,"
@@ -222,6 +242,12 @@ SEPARATOR = re.compile(r"\$\(|\|\||&&|;;|\|&|[;&|\n()`]")
 
 SKIPPED_KEYWORDS = COMMAND_KEYWORDS | {"done", "esac", "fi", "}"}
 
+SUBSTITUTION = re.compile(r"(?<!\\)(?:\$\((?!\()[^)\n]*\)?|`[^`\n]*`?)")
+"""A command substitution in the body of a heredoc that the shell expands.
+
+Quotes do not hide it there, and a backslash in front of it does.
+"""
+
 WRAPPERS = {
     "builtin": frozenset(),
     "command": frozenset(),
@@ -260,8 +286,9 @@ ZSH_RULES = frozenset({
 })
 """The rules that describe zsh, which a command for another shell cannot break.
 
-The message of each one opens with `zsh`, which `--self-test` checks. Each
-other rule describes a tool, like `rg`, and holds in every shell.
+The message of each one opens with `zsh`, which `--self-test` checks. Each rule
+outside this set and `CLAUDE_CODE_RULES` describes a tool, like `rg`, and holds
+in every shell.
 """
 
 
@@ -271,11 +298,17 @@ class Views:
     `structure` keeps the shell syntax and the unquoted words. `expansions`
     also keeps the text the shell expands: double-quoted strings and the body
     of a heredoc whose delimiter has no quote.
+
+    `substitutions` holds the span of each command substitution that the scan
+    meets: among the unquoted words, in a double-quoted string and in the body
+    of such a heredoc. It holds none from the inside of `[[ ]]`, of `${ }` or
+    of an arithmetic expansion.
     """
 
     def __init__(self, source: str) -> None:
         self.source = source
         self.heredocs: list[tuple[str, bool, bool]] = []
+        self.substitutions: list[tuple[int, int]] = []
         self._structure = list(source)
         self._expansions = list(source)
         self._scan(0, None)
@@ -334,6 +367,11 @@ class Views:
             body_end = min(cursor, len(source))
             line_end = source.find("\n", body_end)
             line_end = len(source) if line_end == -1 else line_end
+            if not quoted:
+                self.substitutions.extend(
+                    (start + match.start(), start + match.end())
+                    for match in SUBSTITUTION.finditer(source[start:body_end])
+                )
             self._hide(start, body_end, expansions=quoted)
             self._hide(body_end, line_end)
             index = line_end
@@ -355,13 +393,17 @@ class Views:
                 self._hide(index + 3, end - 2)
                 index = end
             elif source.startswith("$(", index):
-                index = self._scan(index + 2, ")")
+                end = self._scan(index + 2, ")")
+                self.substitutions.append((index, end))
+                index = end
             elif source.startswith("${", index):
                 end = self._balanced(index + 2, "{", "}", 1)
                 self._hide(index + 2, end - 1, expansions=False)
                 index = end
             elif char == "`":
-                index = self._scan(index + 1, "`")
+                end = self._scan(index + 1, "`")
+                self.substitutions.append((index, end))
+                index = end
             else:
                 self._hide(index, index + 1, expansions=False)
                 index += 1
@@ -453,11 +495,13 @@ class Views:
                 if closer == "`":
                     return index + 1
                 next_index = self._scan(index + 1, "`")
+                self.substitutions.append((index, next_index))
             elif source.startswith("$((", index):
                 next_index = self._balanced(index + 3, "(", ")", 2)
                 self._hide(index + 3, next_index - 2)
             elif source.startswith("$(", index):
                 next_index = self._scan(index + 2, ")")
+                self.substitutions.append((index, next_index))
             elif source.startswith("${", index):
                 next_index = self._balanced(index + 2, "{", "}", 1)
                 self._hide(index + 2, next_index - 1, expansions=False)
@@ -605,6 +649,16 @@ def find_traps(command: str) -> dict[str, str]:
     for modifier in MODIFIER.finditer(views.expansions):
         flag("modifier", modifier.start(), modifier.end())
 
+    if views.substitutions:
+        start, end = min(views.substitutions)
+        # A substitution can hold a heredoc: the message quotes its first line.
+        line_end = command.find("\n", start)
+        flag(
+            "command-substitution",
+            start,
+            end if line_end == -1 else min(end, line_end),
+        )
+
     for line in simple_commands(views.structure):
         words = line
         while words and (words[0][0] in SKIPPED_KEYWORDS or words[0][0] == "function"):
@@ -717,12 +771,14 @@ def traps_for(command: str, shell: str) -> dict[str, str]:
     """Return the traps of *command* that hold in *shell*.
 
     :param shell: The shell that runs the command. Any name but `zsh` leaves
-        out the rules of `ZSH_RULES`.
+        out the rules of `ZSH_RULES` and of `CLAUDE_CODE_RULES`: the tool shell
+        of Claude Code is zsh, and only pi passes another name.
     """
     found = find_traps(command)
     if shell == "zsh":
         return found
-    return {rule: text for rule, text in found.items() if rule not in ZSH_RULES}
+    left_out = ZSH_RULES | CLAUDE_CODE_RULES
+    return {rule: text for rule, text in found.items() if rule not in left_out}
 
 
 def log_line(text: str) -> None:
@@ -859,11 +915,33 @@ CASES: tuple[tuple[str, frozenset[str]], ...] = tuple(
         ("command log show --last 5m", ""),
         ("git log --oneline", ""),
         ('log() { echo "$@"; }; log start', ""),
-        ("log=$(git log -1)", ""),
+        ("log=$(git log -1)", "command-substitution"),
+        # A command substitution.
+        ("echo $(date +%Y)", "command-substitution"),
+        ('echo "year $(date +%Y)"', "command-substitution"),
+        ("echo `date +%Y`", "command-substitution"),
+        ('git commit -m "Prune the `plum` tree"', "command-substitution"),
+        ("for tree in $(ls); do echo $tree; done", "command-substitution"),
+        ("echo $(echo $(date +%Y))", "command-substitution"),
+        ("cat <<EOF\nyear $(date +%Y)\nEOF", "command-substitution"),
+        ("cat <<EOF\nPrune the `plum` tree\nEOF", "command-substitution"),
+        (
+            "git commit -m \"$(cat <<'EOF'\nPrune the plum tree\nEOF\n)\"",
+            "command-substitution",
+        ),
+        ("echo '$(date +%Y)'", ""),
+        ("git commit -m 'Prune the `plum` tree'", ""),
+        (r'echo "\$(date +%Y) and \`date\`"', ""),
+        (r"echo \$\(date\) \`date\`", ""),
+        ("echo ok # $(date +%Y)", ""),
+        ("ssh orchard 'echo $(hostname)'", ""),
+        ("cat <<'EOF'\nyear $(date +%Y)\nEOF", ""),
+        ("cat <<EOF\nyear \\$(date +%Y) and \\`date\\`\nEOF", ""),
+        ("diff <(sort pear.txt) <(sort plum.txt)", ""),
         # Several traps, and text that holds no command.
         ("status=1; rg -rn bird", "status-variable rg-replace"),
-        ('echo "$(rg -rn bird)"', "rg-replace"),
-        ("echo `rg -rn bird`", "rg-replace"),
+        ('echo "$(rg -rn bird)"', "command-substitution rg-replace"),
+        ("echo `rg -rn bird`", "command-substitution rg-replace"),
         ("# rg -rn bird\necho ok", ""),
         ("echo ok # status=1", ""),
         ("echo 'it''s' \"a \\\" b\" && rg -n x", ""),
@@ -882,12 +960,14 @@ CASES: tuple[tuple[str, frozenset[str]], ...] = tuple(
 def self_test() -> int:
     """Check every case of `CASES`, for zsh and for another shell.
 
-    :return: 1 when a case fails, or when `ZSH_RULES` differs from the rules
-        whose message opens with `zsh`, else 0.
+    :return: 1 when a case fails, or when `ZSH_RULES` or `CLAUDE_CODE_RULES`
+        differs from the rules whose message opens with `zsh` or with
+        `Claude Code`, else 0.
     """
     failed = 0
+    left_out = ZSH_RULES | CLAUDE_CODE_RULES
     for command, expected in CASES:
-        for shell, rules in (("zsh", expected), ("bash", expected - ZSH_RULES)):
+        for shell, rules in (("zsh", expected), ("bash", expected - left_out)):
             found = frozenset(traps_for(command, shell))
             if found != rules:
                 failed += 1
@@ -897,13 +977,21 @@ def self_test() -> int:
                 )
                 break
     print(f"{len(CASES) - failed} of {len(CASES)} cases passed")
-    named = frozenset(rule for rule, text in RULES.items() if text.startswith("zsh"))
-    if named != ZSH_RULES:
-        print(
-            "FAIL `ZSH_RULES` must hold each rule whose message opens with `zsh`,"
-            f" and no other: {sorted(named ^ ZSH_RULES)}"
+    misnamed = 0
+    for name, rules, opening in (
+        ("ZSH_RULES", ZSH_RULES, "zsh"),
+        ("CLAUDE_CODE_RULES", CLAUDE_CODE_RULES, "Claude Code"),
+    ):
+        named = frozenset(
+            rule for rule, text in RULES.items() if text.startswith(opening)
         )
-    return 1 if failed or named != ZSH_RULES else 0
+        if named != rules:
+            misnamed += 1
+            print(
+                f"FAIL `{name}` must hold each rule whose message opens with"
+                f" `{opening}`, and no other: {sorted(named ^ rules)}"
+            )
+    return 1 if failed or misnamed else 0
 
 
 def main() -> int:
