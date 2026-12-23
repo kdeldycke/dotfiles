@@ -40,7 +40,7 @@ A candidate lesson is a correction the user gave, a surprise that cost time, or 
 Route each keeper to the narrowest home that owns it. The global instructions file loads into every session of every project, so it is the last resort, not the default:
 
 - A rule specific to one project: the project's own `CLAUDE.md` or `AGENTS.md`. A lesson about maintaining a tool belongs to that tool's repository, even when the session ran elsewhere.
-- A step of a repeatable procedure: the skill that performs it, new or updated. This wrap-up skill is itself a valid target: an improvement here compounds across every later session.
+- A step of a repeatable procedure: the skill that performs it, new or updated. This wrap-up skill is itself a valid target: an improvement here compounds across every later session. When a sync deploys the skill from another repository, write the lesson to the source in that repository too: the sync overwrites the deployed copy.
 - A decision tied to one spot in the code: a comment or docstring at that spot.
 - A fact about this machine or the user: persistent memory, when the harness provides one.
 - A rule a machine can check: propose a test or lint. Mechanical enforcement beats prose.
