@@ -3,19 +3,27 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Render a page to a PNG with headless Chromium, with no macOS privacy prompt.
+"""Render a page to a PNG with headless Helium, with no macOS privacy prompt.
 
-Run it with the Bash sandbox off: Chromium dies at start inside it.
+Run it with the Bash sandbox off: Helium stops at start inside it, with
+`Failed to create socket directory`.
 
-- `--use-mock-keychain` keeps Chromium off the `Chromium Safe Storage` item of
-  the login Keychain.
-- A new `--user-data-dir` for each run keeps Chromium out of the user's profile.
-- Chromium writes the PNG within seconds, then can stay alive. The script stops
-  it when the PNG no longer grows, or at `--timeout`.
-- Chromium follows the system appearance, which can change with the time of
-  day. `--scheme` forces one, and `light` is the default.
-- Chromium crops a window narrower than 500 pixels, so the script refuses one.
-- Headless Chromium draws no emoji.
+- `--use-mock-keychain` keeps Helium off the `Helium Safe Storage` item of the
+  login Keychain.
+- A new `--user-data-dir` for each run keeps Helium out of the user's profile.
+  Helium still opens `Crashpad/settings.dat` in its own data folder.
+- The new profile starts with the services of imput and the crash reports
+  turned off: see `LOCAL_STATE` and `PREFERENCES`.
+- The script stops Helium when the PNG no longer grows, or at `--timeout`.
+- Helium follows the system appearance, which can change with the time of day.
+  `--scheme` forces one, and `light` is the default.
+- Helium lays a page out no narrower than 392 pixels, and crops the PNG of a
+  narrower window, so the script refuses one.
+- While the page loads, its scripts read a viewport smaller than the window:
+  1272 by 230 pixels in a window of 1280 by 300. The PNG shows the page at the
+  full size.
+
+Measured with Helium `0.23.4.1`.
 
 Example:
 
@@ -25,6 +33,7 @@ Example:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -33,15 +42,20 @@ import tempfile
 import time
 from pathlib import Path
 
-CHROMIUM = os.environ.get(
-    "CHROMIUM", "/Applications/Chromium.app/Contents/MacOS/Chromium"
-)
+HELIUM = os.environ.get("HELIUM", "/Applications/Helium.app/Contents/MacOS/Helium")
 
-# Chromium crops a window narrower than this.
-MIN_WIDTH = 500
+# The `Local State` of the new profile: mode -1 sends no crash report.
+LOCAL_STATE = {"helium": {"crash_reporting": {"mode": -1}}}
+
+# Helium lays a page out no narrower than this, and crops a narrower window.
+MIN_WIDTH = 392
 
 # How often the script reads the size of the PNG, in seconds.
 POLL_INTERVAL = 0.25
+
+# The `Default/Preferences` of the new profile: the setting turns off the
+# services of imput, like its proxy of the updates and of the filter lists.
+PREFERENCES = {"helium": {"services": {"enabled": False}}}
 
 # The values of Blink's `preferredColorScheme` setting.
 SCHEMES = {"dark": 0, "light": 1}
@@ -58,14 +72,19 @@ def page_url(page: str) -> str:
 def render(
     url: str, png: Path, width: int, height: int, scheme: str, timeout: float
 ) -> str:
-    """Run Chromium until the PNG is complete, and return what it wrote to stderr.
+    """Run Helium until the PNG is complete, and return what it wrote to stderr.
 
     :param scheme: `light`, `dark`, or `system` to follow the system appearance.
-    :param timeout: The longest time to wait for Chromium, in seconds.
+    :param timeout: The longest time to wait for Helium, in seconds.
     """
     profile = Path(tempfile.mkdtemp(prefix="render-page-"))
+    (profile / "Default").mkdir()
+    (profile / "Default" / "Preferences").write_text(
+        json.dumps(PREFERENCES), encoding="UTF-8"
+    )
+    (profile / "Local State").write_text(json.dumps(LOCAL_STATE), encoding="UTF-8")
     command = [
-        CHROMIUM,
+        HELIUM,
         "--headless",
         "--use-mock-keychain",
         f"--user-data-dir={profile}",
@@ -120,13 +139,13 @@ def main() -> int:
         type=float,
         default=30,
         metavar="SECONDS",
-        help="The longest time to wait for Chromium. Default: 30.",
+        help="The longest time to wait for Helium. Default: 30.",
     )
     args = parser.parse_args()
     if args.width < MIN_WIDTH:
-        parser.error(f"Chromium crops a window narrower than {MIN_WIDTH} pixels.")
-    if not Path(CHROMIUM).exists():
-        parser.error(f"{CHROMIUM} does not exist. Set CHROMIUM to the binary.")
+        parser.error(f"Helium crops a window narrower than {MIN_WIDTH} pixels.")
+    if not Path(HELIUM).exists():
+        parser.error(f"{HELIUM} does not exist. Set HELIUM to the binary.")
 
     png = args.png.expanduser().resolve()
     png.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +154,7 @@ def main() -> int:
         page_url(args.page), png, args.width, args.height, args.scheme, args.timeout
     )
     if not png.exists() or not png.stat().st_size:
-        print(f"Chromium wrote no PNG to {png}.", file=sys.stderr)
+        print(f"Helium wrote no PNG to {png}.", file=sys.stderr)
         print(stderr[-2000:], file=sys.stderr)
         return 1
     print(f"{png} ({png.stat().st_size} bytes)")

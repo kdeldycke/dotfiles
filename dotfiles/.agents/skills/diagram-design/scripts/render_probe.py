@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Render an HTML page in headless Chromium at several widths, in both themes.
+"""Render an HTML page in headless Helium at several widths, in both themes.
 
 Saves a screenshot of each render, and prints the boxes that overlap and any
 horizontal overflow. Exits with 1 when a render has either. The page is copied,
@@ -20,9 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CHROMIUM = os.environ.get(
-    "CHROMIUM", "/Applications/Chromium.app/Contents/MacOS/Chromium"
-)
+HELIUM = os.environ.get("HELIUM", "/Applications/Helium.app/Contents/MacOS/Helium")
 WIDTHS = [1200, 1366, 1440, 1512, 1600, 1680, 1728, 1760, 1920]
 
 PROBE = """<script>
@@ -44,18 +42,19 @@ setTimeout(() => {
   }
   const mode = MODE ? document.querySelector(MODE)?.className : null;
   const overflow = document.documentElement.scrollWidth - innerWidth;
-  const result = {overflow, mode, boxes: boxes.length, overlaps};
+  const result = {width: innerWidth, overflow, mode, boxes: boxes.length, overlaps};
   console.log("PROBE " + JSON.stringify(result));
 }, 1500);
 </script>"""
 
 
 def render(copy: Path, shot: Path, width: int, height: int, setting: int) -> str:
-    """Render the copy once, and return Chromium's log, which holds the probe's line."""
+    """Render the copy once, and return Helium's log, which holds the probe's line."""
     run = subprocess.run(
         [
-            CHROMIUM,
+            HELIUM,
             "--headless=new",
+            "--use-mock-keychain",
             "--disable-gpu",
             "--hide-scrollbars",
             f"--blink-settings=preferredColorScheme={setting}",
@@ -115,7 +114,8 @@ def main() -> int:
             result = json.loads(found.group(1))
             failed |= bool(result["overlaps"] or result["overflow"] > 0)
             print(
-                f"{theme} {width}: mode {result['mode']}, {result['boxes']} boxes, "
+                f"{theme} {width}: laid out at {result['width']}px, "
+                f"mode {result['mode']}, {result['boxes']} boxes, "
                 f"overflow {result['overflow']}px, "
                 f"overlaps {result['overlaps'] or 'none'}"
             )

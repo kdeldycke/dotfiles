@@ -21,7 +21,7 @@ Download from https://claude.ai/download if not already installed.
 
 ### 2. Install Claude in Chrome
 
-Install the "Claude" extension in Chrome or Chromium:
+Install the "Claude" extension in Chrome or in a Chromium build like Helium:
 
 - Chrome Web Store: search "Claude" by Anthropic
 - Extension ID: `fcoeoabgfenejglbffodgkkbkcdhcgfn`
@@ -40,7 +40,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ### 4. Log into the target website
 
-Open Chrome/Chromium, navigate to the target form URL, and log in manually. Claude cannot handle login/2FA flows: the session must already be authenticated before starting.
+Open that browser, navigate to the target form URL, and log in manually. Claude cannot handle login/2FA flows: the session must already be authenticated before starting.
 
 ## Launching a form-filling session
 
@@ -57,8 +57,8 @@ Open Chrome/Chromium, navigate to the target form URL, and log in manually. Clau
 There is no single CLI command that bootstraps everything. The closest workflow:
 
 ```bash
-# 1. Ensure Chromium is running with the target site logged in
-open -a Chromium "https://example.com/form"
+# 1. Ensure Helium is running with the target site logged in
+open -a Helium "https://example.com/form"
 
 # 2. Open Claude Desktop (it will connect to the running Chrome via the extension)
 open -a Claude

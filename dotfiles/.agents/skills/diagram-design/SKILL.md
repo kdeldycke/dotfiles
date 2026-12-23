@@ -65,7 +65,7 @@ These rules come from the user's reviews of earlier diagrams. Apply all of them 
 - A bulleted list inside a box has its bullets on the left edge of the box's heading: draw the bullets with `::before`, with `list-style: none` and no list padding.
 - A command in a Mermaid label of a Sphinx page goes in `<code class='literal'>`, the class of inline code, since a Mermaid label takes no backticks. Join the words of a command with `#nbsp;`, so its chip never wraps.
 - A badge that numbers an open item is a circle, not a pill: in a grid cell, set `justify-self: start` so the cell does not stretch it. Use `font-variant-numeric: tabular-nums`, so the digit sits in the middle.
-- Icons carry facts: an SSID, a port, PoE, a tunnel, a WAN, a DNS block. A clock marks a date to renew by, like a key or a certificate that expires. An hourglass marks a time limit, like a voucher's length. Every icon has an entry in the legend. Draw a country's flag as an inline SVG with an `aria-label`, never as an emoji: the headless Chromium of `render_probe.py` draws emoji flags as blank space.
+- Icons carry facts: an SSID, a port, PoE, a tunnel, a WAN, a DNS block. A clock marks a date to renew by, like a key or a certificate that expires. An hourglass marks a time limit, like a voucher's length. Every icon has an entry in the legend. Draw a country's flag as an inline SVG with an `aria-label`, never as an emoji.
 - Define every color as a token on `:root`, with a dark set, and check both themes.
 
 ## Links
@@ -128,13 +128,13 @@ Run `scripts/render_probe.py` on the page before you report it:
 uv run --script scripts/render_probe.py {page.html} --boxes '.node' --out {scratch dir}
 ```
 
-Run it with the sandbox off: Chromium does not start inside the Bash sandbox. It renders the page in headless Chromium at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up. A narrow check runs no lower than 500 pixels: headless Chromium widens a smaller window to 500, so read `innerWidth` back before you report the width.
+Run it with the sandbox off: Helium does not start inside the Bash sandbox. It renders the page in headless Helium, a Chromium build, at widths from 1200 to 1920 pixels, in light and dark themes, saves a screenshot of each, and prints the width of the layout, the layout mode, any pair of overlapping boxes, and any horizontal overflow. Then read the screenshots at the user's likely widths (1440, 1512, 1728) and in dark mode, and hover one member to check what lights up. The probe runs in a layout 8 pixels narrower than the window, and the screenshot shows the full width (Helium `0.23.4.1`). A narrow check runs no lower than 392 pixels: headless Helium lays a narrower window out at 392, so read the printed width before you report it.
 
 A diagram low on a long page falls below the probe's screenshots, and a headless `--screenshot` ignores scrolling. Capture a copy of the page whose CSS hides the other sections, like `section#page > :not(#the-section) { display: none }`.
 
 Open the page in an installed browser (`open -a Safari {page.html}`). Never publish it to a hosted service when the user keeps its canonical copy elsewhere.
 
-To export a page as a PDF, print it with headless Chromium at the width it was drawn for: `--print-to-pdf` with `--no-pdf-header-footer`, or the header prints the file's path, and an `@page` sized to that width with `print-color-adjust: exact`. Make the page tall enough for the diagram, and measure again when the diagram grows. Keep soft masks out of what prints, since PDF viewers draw them unevenly:
+To export a page as a PDF, print it with headless Helium at the width it was drawn for: `--print-to-pdf` with `--no-pdf-header-footer`, or the header prints the file's path, and an `@page` sized to that width with `print-color-adjust: exact`. Make the page tall enough for the diagram, and measure again when the diagram grows. Keep soft masks out of what prints, since PDF viewers draw them unevenly:
 
 - Replace a CSS `mask-image` with plain gradients: Chromium exports a mask as a nested form that PDF viewers draw in tiles, with holes.
 - Draw a line that passes under a shape in pieces, with a gap at the shape, never under an SVG `mask`: Quick Look's preview (macOS `27.2.1`) drops a masked line whole.
