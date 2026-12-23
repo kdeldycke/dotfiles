@@ -1,0 +1,48 @@
+---
+name: 🔖 Plugin version
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  # No `pull_request:` trigger. The version names a commit of `main`, and a pull
+  # request runs on a merge commit that `main` never holds: a request that
+  # changes a skill would fail whatever version it carries.
+
+permissions: {}
+
+concurrency:
+  # A newer push supersedes the run of an older one.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Supply-chain cooldown: no package published within the window can be resolved
+# by any command in this workflow. Nothing here resolves a package today, since
+# the script runs on the runner's system Python with no dependencies, but the
+# block sits at workflow level so it also covers any step added later. Both
+# values mirror repomatic's `minimum-release-age` default of one week.
+env:
+  NPM_CONFIG_MIN_RELEASE_AGE: 7
+  UV_EXCLUDE_NEWER: "1 week"
+
+jobs:
+
+  plugin-version:
+    name: Compare the plugin version with its newest change
+    runs-on: ubuntu-26.04
+    # Each step has its own cap, so a hang names its step and keeps its log.
+    # This cap is above their sum: it only stops a runner that never starts one.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          # The script reads the whole history, and stops on a shallow clone.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version of both manifests
+        # See tools/plugin_version.py for what moves the version.
+        timeout-minutes: 5
+        run: python3 ./tools/plugin_version.py

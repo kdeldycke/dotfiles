@@ -34,6 +34,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# How many characters of the commit hash the version holds.
+HASH_LENGTH = 7
+
 # The plugin manifest. Its `skills` roster names the folders that the plugin holds.
 MANIFEST = ".claude-plugin/plugin.json"
 
@@ -111,11 +114,15 @@ def newest_change(repo: Path) -> str:
 
 
 def version_of(repo: Path, commit: str) -> str:
-    """Return the version that names `commit`, like `2026.11.6+1a2b3c4`."""
-    described = git(repo, "show", "--no-patch", "--format=%cs %h", "--abbrev=7", commit)
-    committed, short = (described or "").split()
+    """Return the version that names `commit`, like `2026.11.6+1a2b3c4`.
+
+    The hash is cut from the full one. The `%h` of Git gets longer in a clone that
+    holds another object with the same start, so two clones can print two lengths.
+    """
+    described = git(repo, "show", "--no-patch", "--format=%cs %H", commit)
+    committed, full = (described or "").split()
     year, month, day = (int(part) for part in committed.split("-"))
-    return f"{year}.{month}.{day}+{short}"
+    return f"{year}.{month}.{day}+{full[:HASH_LENGTH]}"
 
 
 def held_versions(repo: Path) -> dict[str, str | None]:
