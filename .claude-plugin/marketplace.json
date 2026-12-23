@@ -10,20 +10,13 @@
   "plugins": [
     {
       "category": "productivity",
-      "description": "Personal skills for document wrangling, web form filling, multi-repo triage and Claude Code upkeep",
+      "description": "Personal skills for document wrangling, web form filling and Claude Code upkeep",
       "name": "dotfiles",
       "source": {
         "repo": "kdeldycke/dotfiles",
         "source": "github"
       },
-      "tags": [
-        "claude-code",
-        "documents",
-        "file-renaming",
-        "github",
-        "pull-requests",
-        "web-automation"
-      ],
+      "tags": ["claude-code", "documents", "file-renaming", "web-automation"],
       "version": "1.0.0"
     }
   ]

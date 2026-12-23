@@ -5,15 +5,13 @@
     "name": "Kevin Deldycke",
     "url": "https://github.com/kdeldycke"
   },
-  "description": "Personal skills for document wrangling, speech transcription, web form filling, multi-repo triage and Claude Code upkeep",
+  "description": "Personal skills for document wrangling, speech transcription, web form filling and Claude Code upkeep",
   "displayName": "Kevin's dotfiles skills",
   "homepage": "https://github.com/kdeldycke/dotfiles",
   "keywords": [
     "claude-code",
     "documents",
     "file-renaming",
-    "github",
-    "pull-requests",
     "transcription",
     "web-automation"
   ],
@@ -22,16 +20,13 @@
   "repository": "https://github.com/kdeldycke/dotfiles",
   "skills": [
     "./dotfiles/.agents/skills/agent-config-self-tune",
-    "./dotfiles/.agents/skills/audit-repo-issues",
     "./dotfiles/.agents/skills/diagram-design",
     "./dotfiles/.agents/skills/fill-web-form",
     "./dotfiles/.agents/skills/memory-review",
-    "./dotfiles/.agents/skills/pr-triage",
     "./dotfiles/.agents/skills/rename-with-dates",
     "./dotfiles/.agents/skills/session-title",
     "./dotfiles/.agents/skills/shared-tree-commit",
-    "./dotfiles/.agents/skills/transcribe-recording",
-    "./dotfiles/.agents/skills/wrapup-session"
+    "./dotfiles/.agents/skills/transcribe-recording"
   ],
   "version": "1.0.0"
 }
