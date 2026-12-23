@@ -31,6 +31,14 @@ binary, live transcripts, and this hook's own log across real exits:
   equal to ``wrapup-session``, or a user entry contains the ``/wrapup-session`` command
   tag.
 
+The hook also reports each look-alike of the closing report of the skill. A look-alike
+is an agent file that holds a mark of that report, like `Left to do` or `- [ ] T1`. It
+makes an agent write the two lists by hand, where the agent must run the skill. The
+check takes each file that the session wrote with `Edit` or `Write`, and reads it as it
+stands at the exit. `is_agent_file` says which files count, and `is_skipped` names the
+files that hold the marks on purpose. Each look-alike gets one line, also when the
+wrap-up ran. The check does not see a file that a Bash command or a pi session wrote.
+
 The tty write is detached and delayed rather than direct. Under ``tui: fullscreen`` the
 session runs on the alternate screen, and an immediate write can land there and vanish
 when Claude Code restores the main screen on its way out. A child process detached with
@@ -57,9 +65,44 @@ import os
 import subprocess
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 SKILL_NAME = "wrapup-session"
+
+AGENT_FILE_NAMES = frozenset({"AGENTS.md", "CASE.md", "CLAUDE.md", "SKILL.md"})
+"""The names of the files that an agent reads as its instructions."""
+
+AGENT_FOLDER_NAMES = frozenset({"agents", "memory", "output-styles", "skills"})
+"""The folders whose files an agent reads as instructions, at any depth."""
+
+GLOBAL_INSTRUCTIONS = Path.home() / ".claude" / "CLAUDE.md"
+"""The link to the global instruction file, which gives the closing report its format."""
+
+LOOKALIKE_MARKERS = (
+    "left to do",
+    "- [ ] t1",
+    "- [x] d1",
+    "decide + commit",
+    "implement + commit",
+)
+"""The marks of the closing report, in lowercase and with single spaces."""
+
+LOOKALIKE_MAX_BYTES = 1048576
+"""The largest file that the check reads."""
+
+LOOKALIKE_SKIPPED = ("/repomatic-ship/SKILL.md", "/repomatic-upgrade/SKILL.md")
+"""The path ends of the skills that hold a mark on purpose.
+
+Each one runs the skill and gives rules to its two lists. `repomatic-upgrade` also
+keeps the lists as its fallback for a session without the skill.
+"""
+
+SKILL_ROOT_DEPTH = 3
+"""How many folders above a file the check looks in for the `SKILL.md` of a skill."""
+
+WRITE_TOOLS = frozenset({"Edit", "Write"})
+"""The tools whose `file_path` input names a file that the session wrote."""
 
 DIM = "\x1b[2m"
 RESET = "\x1b[0m"
@@ -107,10 +150,15 @@ def log(note: str) -> None:
         pass
 
 
-def scan_transcript(path: str) -> tuple[int, bool]:
-    """Count typed user prompts and detect a wrap-up invocation, in one pass."""
+def scan_transcript(path: str) -> tuple[int, bool, list[str]]:
+    """Read the transcript at *path* in one pass.
+
+    :return: The count of typed user prompts, whether a wrap-up ran, and the
+        files that the session wrote with a tool of `WRITE_TOOLS`.
+    """
     typed_prompts = 0
     wrapped_up = False
+    written: list[str] = []
     with open(path, encoding="UTF-8") as transcript:
         for line in transcript:
             try:
@@ -130,37 +178,115 @@ def scan_transcript(path: str) -> tuple[int, bool]:
                     wrapped_up = True
             elif kind == "assistant":
                 for block in message.get("content") or []:
-                    if (
-                        isinstance(block, dict)
-                        and block.get("type") == "tool_use"
-                        and block.get("name") == "Skill"
-                        and (block.get("input") or {}).get("skill") == SKILL_NAME
-                    ):
-                        wrapped_up = True
-    return typed_prompts, wrapped_up
+                    if not isinstance(block, dict) or block.get("type") != "tool_use":
+                        continue
+                    tool_input = block.get("input") or {}
+                    if block.get("name") == "Skill":
+                        wrapped_up = wrapped_up or tool_input.get("skill") == SKILL_NAME
+                    elif block.get("name") in WRITE_TOOLS:
+                        file_path = tool_input.get("file_path")
+                        if isinstance(file_path, str) and file_path not in written:
+                            written.append(file_path)
+    return typed_prompts, wrapped_up, written
 
 
-def decide(payload: dict) -> tuple[bool, str]:
-    """Return (nudge or not, reason for the log)."""
+def is_agent_file(path: Path) -> bool:
+    """Whether an agent reads the file at *path* as instructions."""
+    if path.name in AGENT_FILE_NAMES:
+        return True
+    folders = path.parts[:-1]
+    if AGENT_FOLDER_NAMES.intersection(folders):
+        return True
+    if (".pi", "agent") in pairwise(folders):
+        return True
+    # A skill kept outside a `skills` folder still has its `SKILL.md` above its other files.
+    return any(
+        (folder / "SKILL.md").is_file() for folder in path.parents[:SKILL_ROOT_DEPTH]
+    )
+
+
+def is_skipped(path: Path) -> bool:
+    """Whether the file at *path* holds the marks of the closing report on purpose.
+
+    That is the skill itself, the global instruction file, and each skill of
+    `LOOKALIKE_SKIPPED`.
+    """
+    if SKILL_NAME in path.parts:
+        return True
+    if path == GLOBAL_INSTRUCTIONS.resolve():
+        return True
+    return path.as_posix().endswith(LOOKALIKE_SKIPPED)
+
+
+def find_marker(path: Path) -> str | None:
+    """Return the first mark of the closing report in the file at *path*.
+
+    The text is compared in lowercase and with each run of blanks as one space, so
+    a mark that a line break splits still matches.
+    """
+    try:
+        if path.stat().st_size > LOOKALIKE_MAX_BYTES:
+            return None
+        text = path.read_text(encoding="UTF-8", errors="replace")
+    except (OSError, ValueError):
+        return None
+    flat = " ".join(text.lower().split())
+    return next((marker for marker in LOOKALIKE_MARKERS if marker in flat), None)
+
+
+def find_lookalikes(written: list[str]) -> list[tuple[Path, str]]:
+    """Return each look-alike among *written*, with the first mark it holds.
+
+    Each file is read as it stands, so a mark that the session wrote and then
+    removed is not reported.
+    """
+    found: list[tuple[Path, str]] = []
+    seen: set[Path] = set()
+    for name in written:
+        try:
+            path = Path(name).expanduser().resolve()
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if path in seen:
+            continue
+        seen.add(path)
+        if is_skipped(path):
+            continue
+        # A link like `~/.claude/CLAUDE.md` has the name of an agent file, and its
+        # target can have another one.
+        if not is_agent_file(path) and not is_agent_file(Path(name)):
+            continue
+        marker = find_marker(path)
+        if marker:
+            found.append((path, marker))
+    return found
+
+
+def decide(payload: dict) -> tuple[bool, str, list[str]]:
+    """Return (nudge or not, reason for the log, files the session wrote).
+
+    The list of files is empty for an exit that is not interactive, so such an
+    exit prints nothing.
+    """
     reason = payload.get("reason")
     if reason != "prompt_input_exit":
-        return False, f"reason={reason!r}"
+        return False, f"reason={reason!r}", []
     transcript_path = payload.get("transcript_path")
     if not transcript_path:
-        return False, "no transcript_path"
+        return False, "no transcript_path", []
     try:
-        typed_prompts, wrapped_up = scan_transcript(transcript_path)
+        typed_prompts, wrapped_up, written = scan_transcript(transcript_path)
     except OSError as error:
-        return False, f"transcript unreadable: {error}"
+        return False, f"transcript unreadable: {error}", []
     if wrapped_up:
-        return False, f"wrap-up ran, typed_prompts={typed_prompts}"
+        return False, f"wrap-up ran, typed_prompts={typed_prompts}", written
     if typed_prompts == 0:
-        return False, "no typed prompts"
-    return True, f"typed_prompts={typed_prompts}"
+        return False, "no typed prompts", written
+    return True, f"typed_prompts={typed_prompts}", written
 
 
 def recently_nudged(session_id: str) -> bool:
-    """Whether this session already got a nudge inside the dedupe window."""
+    """Whether this session already got its lines inside the dedupe window."""
     now = time.time()
     try:
         previous_id, previous_stamp = LAST_NUDGE_PATH.read_text(
@@ -246,8 +372,9 @@ def main() -> None:
     except ValueError:
         log("unparsable stdin payload")
         return
-    nudge, why = decide(payload)
-    if not nudge:
+    nudge, why, written = decide(payload)
+    lookalikes = find_lookalikes(written)
+    if not nudge and not lookalikes:
         log(f"skip ({why}) keys={sorted(payload)}")
         return
 
@@ -255,17 +382,30 @@ def main() -> None:
     if tty_path is None and recently_nudged(session_id):
         log(f"skip (nudged this session within {DEDUPE_SECONDS}s)")
         return
-    resume = f"claude --resume {session_id}" if session_id else "claude --continue"
-    # A CLI-argument prompt dispatches skill slash commands (verified live in print
-    # mode, 2.1.236, 2026-08-29), so this one-liner reopens the session with the wrap-up
-    # already running. Deliberately not `-p`: a wrap-up opens threads. It can surface
-    # work left to do, draft contributions back to the downstream or upstream
-    # repository, or propose changes to the wrap-up skill itself, whose improvements
-    # compound across every later session. Each of those needs the user present to pick
-    # up, steer, and approve, so the wrap-up never runs headless.
-    plain = f'Wrap-up skipped: `{resume} "/{SKILL_NAME}"` closes it properly.'
-    outcome = emit(f"{DIM}{plain}{RESET}\n", tty_path)
-    log(f"nudge ({why}): {outcome} keys={sorted(payload)}")
+    lines = []
+    if nudge:
+        resume = f"claude --resume {session_id}" if session_id else "claude --continue"
+        # A CLI-argument prompt dispatches skill slash commands (verified live in print
+        # mode, 2.1.236, 2026-08-29), so this one-liner reopens the session with the
+        # wrap-up already running. Deliberately not `-p`: a wrap-up opens threads. It
+        # can surface work left to do, draft contributions back to the downstream or
+        # upstream repository, or propose changes to the wrap-up skill itself, whose
+        # improvements compound across every later session. Each of those needs the
+        # user present to pick up, steer, and approve, so the wrap-up never runs
+        # headless.
+        lines.append(f'Wrap-up skipped: `{resume} "/{SKILL_NAME}"` closes it properly.')
+    # The path comes last, with nothing after it, so a click or a selection takes it whole.
+    lines.extend(
+        f'Look-alike of the wrap-up report ("{marker}"). Replace it with a run of'
+        f" {SKILL_NAME}: {path}"
+        for path, marker in lookalikes
+    )
+    outcome = emit("".join(f"{DIM}{line}{RESET}\n" for line in lines), tty_path)
+    flagged = ", ".join(str(path) for path, _ in lookalikes) or "none"
+    log(
+        f"{'nudge' if nudge else 'no nudge'} ({why}), look-alikes: {flagged}:"
+        f" {outcome} keys={sorted(payload)}"
+    )
 
 
 if __name__ == "__main__":
