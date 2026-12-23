@@ -55,6 +55,8 @@
 ! Sites that break under filtering
 ! ===========================================================================
 @@||account.apple.com^$important,document
+! GitHub renders its issue pages blank.
+@@||github.com^$important,document
 
 ! ===========================================================================
 ! Claude in Chrome talking to Claude Desktop
