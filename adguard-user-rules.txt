@@ -57,6 +57,11 @@
 @@||account.apple.com^$important,document
 ! GitHub renders its issue pages blank.
 @@||github.com^$important,document
+! ```{todo}
+! The User rules screen still holds a copy of the rule above. Delete that copy
+! once AdGuard has downloaded this list with the rule, then reload a GitHub
+! issue: the page must still render.
+! ```
 
 ! ===========================================================================
 ! Claude in Chrome talking to Claude Desktop
