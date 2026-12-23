@@ -54,7 +54,7 @@ A cooldown is not a hash: a `uvx`-resolved tree has the cooldown but no checksum
 
 An *exemption* covers the package it names and leaves that package's own dependencies gated, so a bypass reaching a fresh release usually has to name the transitive closure that release pulled in, one round-trip at a time.
 
-A cooldown-filtered resolution is not a dependency conflict: before you diagnose a uv "No solution found" as one, read its `hint:` line. Before you trace a bug into a dependency, compare the version that resolved against its newest release: the cooldown can hold back a release that already fixes it.
+A cooldown-filtered resolution is not a dependency conflict: before you diagnose a uv "No solution found" as one, read its `hint:` line. Before you trace a bug into a dependency or propose to move code into it, compare the version that resolved against its newest release: the cooldown can hold back a release that already fixes or ships it.
 
 For any other package manager, read [meta-package-manager's cooldown inventory](https://kdeldycke.github.io/meta-package-manager/cooldown.html#supported-managers). Read its N/A verdict as a different threat model, not a gap: see [§ Distro archives are out of scope](#distro-archives-are-out-of-scope-not-an-exception).
 
