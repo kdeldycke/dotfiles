@@ -46,6 +46,18 @@
  *   `Bash(git reset --hard *)`. The instructions tell the model to use `-C`, and a rule that
  *   `-C` defeats would never apply.
  *
+ * ## Shell traps
+ *
+ * A call that no rule denies goes to `bash-traps.py`, the checker that Claude Code runs as a
+ * `PreToolUse` hook. It stops a command that holds a known trap of a tool, like `rg -rn`, and its
+ * message gives the rewrite. The option `--shell bash` leaves out its rules for zsh, because pi's
+ * `bash` tool runs `/bin/bash`. The extension calls the checker and holds no copy of its rules, so
+ * a trap added there applies in pi from the next command.
+ *
+ * This check fails open, where the deny rules fail closed: a checker that is missing, that cannot
+ * be read, that crashes or that runs out of time lets the call run. The deny rules are the user's
+ * decision. The traps correct a habit, and a broken checker must not stop every command.
+ *
  * ## What it does not see
  *
  * The extension corrects the habits of the model. It is no security boundary: it reads the text
@@ -55,7 +67,8 @@
  * can reach.
  */
 
-import { readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { accessSync, constants, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -97,6 +110,12 @@ const SETTINGS_PATH = join(homedir(), ".claude", "settings.json");
 
 /** The shells that run the script their `-c` option carries. */
 const SHELLS = new Set(["bash", "dash", "ksh", "sh", "zsh"]);
+
+/** The checker of shell traps, at the path the Claude Code settings call it by. */
+const TRAPS_HOOK = join(homedir(), "code", "dotfiles", "dotfiles", ".claude", "hooks", "bash-traps.py");
+
+/** How long the checker gets. A check that runs out of time lets the call run. */
+const TRAPS_TIMEOUT_MS = 5000;
 
 /**
  * The commands that run the command their arguments spell, each with its options that take a
@@ -518,6 +537,28 @@ function firstDenied(source: string, rules: readonly DenyRule[]): { rule: DenyRu
 	return undefined;
 }
 
+/**
+ * The message of `bash-traps.py` for a command that holds a trap of a tool, or `undefined`.
+ *
+ * The checker reads the tool call in the shape Claude Code sends to a hook. It exits 2 with the
+ * rewrite on stderr when it finds a trap, and any other outcome lets the call run. A bare
+ * `python3 {path}` also exits 2 for a file it cannot open, so the file is tested first.
+ */
+function shellTraps(command: string): string | undefined {
+	try {
+		accessSync(TRAPS_HOOK, constants.R_OK);
+	} catch {
+		return undefined;
+	}
+	const result = spawnSync("python3", [TRAPS_HOOK, "--shell", "bash"], {
+		input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
+		encoding: "utf8",
+		timeout: TRAPS_TIMEOUT_MS,
+	});
+	if (result.status !== 2) return undefined;
+	return (result.stderr ?? "").trim() || undefined;
+}
+
 export default function (pi: ExtensionAPI) {
 	let cache: { mtimeMs: number; rules: DenyRule[] } | undefined;
 
@@ -547,7 +588,10 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		const denied = firstDenied(command, rules);
-		if (!denied) return undefined;
+		if (!denied) {
+			const traps = shellTraps(command);
+			return traps ? { block: true, reason: traps } : undefined;
+		}
 		const matched = denied.command.length > 120 ? `${denied.command.slice(0, 120)}...` : denied.command;
 		return {
 			block: true,

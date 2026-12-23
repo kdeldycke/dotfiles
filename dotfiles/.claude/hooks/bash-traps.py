@@ -11,6 +11,10 @@ A rule flags a form that fails each time, and that has a rewrite which passes.
 A form that can be right is left alone, like an `rg -nr` whose `r` takes the
 next word as its replacement.
 
+pi runs the same check from its `shell-deny.ts` extension, with `--shell bash`.
+Its `bash` tool runs `/bin/bash`, so that option leaves out the rules of
+`ZSH_RULES` and keeps the rules of a tool, like the ones of `rg`.
+
 The exit code decides everything, so the settings call the hook as
 `[ ! -r {path} ] || python3 {path}`, never through `uv run --script`:
 
@@ -244,6 +248,20 @@ WRAPPERS = {
 """The commands that run the command their arguments spell.
 
 Each one maps to its options that take a value in the next word.
+"""
+
+ZSH_RULES = frozenset({
+    "glob-for-program",
+    "log-builtin",
+    "modifier",
+    "path-variable",
+    "status-variable",
+    "unsplit-command",
+})
+"""The rules that describe zsh, which a command for another shell cannot break.
+
+The message of each one opens with `zsh`, which `--self-test` checks. Each
+other rule describes a tool, like `rg`, and holds in every shell.
 """
 
 
@@ -695,6 +713,18 @@ def find_traps(command: str) -> dict[str, str]:
     return found
 
 
+def traps_for(command: str, shell: str) -> dict[str, str]:
+    """Return the traps of *command* that hold in *shell*.
+
+    :param shell: The shell that runs the command. Any name but `zsh` leaves
+        out the rules of `ZSH_RULES`.
+    """
+    found = find_traps(command)
+    if shell == "zsh":
+        return found
+    return {rule: text for rule, text in found.items() if rule not in ZSH_RULES}
+
+
 def log_line(text: str) -> None:
     """Append *text* to the log of the hook, and wipe a log that grew too big."""
     try:
@@ -850,29 +880,46 @@ CASES: tuple[tuple[str, frozenset[str]], ...] = tuple(
 
 
 def self_test() -> int:
-    """Check every case of `CASES`. Return 1 when a case fails, else 0."""
+    """Check every case of `CASES`, for zsh and for another shell.
+
+    :return: 1 when a case fails, or when `ZSH_RULES` differs from the rules
+        whose message opens with `zsh`, else 0.
+    """
     failed = 0
     for command, expected in CASES:
-        found = frozenset(find_traps(command))
-        if found != expected:
-            failed += 1
-            print(
-                f"FAIL {command!r}: found {sorted(found)}, expected {sorted(expected)}"
-            )
+        for shell, rules in (("zsh", expected), ("bash", expected - ZSH_RULES)):
+            found = frozenset(traps_for(command, shell))
+            if found != rules:
+                failed += 1
+                print(
+                    f"FAIL {command!r} in {shell}:"
+                    f" found {sorted(found)}, expected {sorted(rules)}"
+                )
+                break
     print(f"{len(CASES) - failed} of {len(CASES)} cases passed")
-    return min(failed, 1)
+    named = frozenset(rule for rule, text in RULES.items() if text.startswith("zsh"))
+    if named != ZSH_RULES:
+        print(
+            "FAIL `ZSH_RULES` must hold each rule whose message opens with `zsh`,"
+            f" and no other: {sorted(named ^ ZSH_RULES)}"
+        )
+    return 1 if failed or named != ZSH_RULES else 0
 
 
 def main() -> int:
     """Read the tool call on stdin. Return 2 to block it, else 0."""
-    if sys.argv[1:] == ["--self-test"]:
+    arguments = sys.argv[1:]
+    if arguments == ["--self-test"]:
         return self_test()
+    shell = "zsh"
+    if len(arguments) == 2 and arguments[0] == "--shell":
+        shell = arguments[1]
     try:
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command")
         if payload.get("tool_name") != "Bash" or not isinstance(command, str):
             return 0
-        found = find_traps(command)
+        found = traps_for(command, shell)
     except Exception:  # noqa: BLE001
         # The hook fails open: its own error must never block a call.
         trace = traceback.format_exc().splitlines()[-3:]
@@ -880,7 +927,8 @@ def main() -> int:
         return 0
     if not found:
         return 0
-    log_line(f"blocked {' '.join(found)}: {' | '.join(found.values())}")
+    origin = "" if shell == "zsh" else f" in {shell}"
+    log_line(f"blocked{origin} {' '.join(found)}: {' | '.join(found.values())}")
     lines = [
         "`bash-traps.py` stopped this command before it ran. Rewrite it, then run it again.",
         *(f"- {RULES[rule].format(text)}" for rule, text in found.items()),
