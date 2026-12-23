@@ -676,17 +676,9 @@ Verify each path in a hand-built `rm` list before running it: the list comes fro
 
 `git grep -E` here reads `\b` as a literal `b`, so a word-boundary pattern misses matches and reports no error. Search with `git grep -P` or `rg`, which honor `\b`.
 
-pi's bash tool runs `/bin/bash` 3.2 (pi `1.7.0`), where the zsh rules below do not apply and a pipeline's status is `${PIPESTATUS[0]}`. The Claude Code tool shell is zsh with `nomatch` on: quote every glob meant for the program (`--include='*.swift'`), every argument that starts with `=`, and every argument that holds a `?`, like a `gh api` path or `--format=%G?`. Otherwise zsh aborts the command before it runs: an unmatched glob dies with `no matches found`, and `echo ======` dies with `===== not found`, because zsh expands `=name` to the path of a command.
-
-zsh also reads a colon and a letter after a variable as a modifier of the expansion, when the letter names one, like `c`, `h` or `t`: `git show $sha:content/x.md` loses its `:c` and asks git for `{sha}ontent/x.md`. Write `${sha}:content/x.md`.
+pi's bash tool runs `/bin/bash` 3.2 (pi `1.7.0`), where the zsh rules do not apply and a pipeline's status is `${PIPESTATUS[0]}`. The Claude Code tool shell is zsh with `nomatch` on. Quote every glob meant for the program, like a pathspec or `--include='*.swift'`: otherwise zsh stops the whole line with `no matches found`. There, the `bash-traps.py` hook of `~/code/dotfiles/dotfiles/.claude/hooks/` blocks a Bash call that holds a known trap, and its message gives the rewrite. Add a new trap to its `RULES` and `CASES`, not to this file.
 
 zsh never splits an unquoted `$files` into words, so a list held in one variable reaches the program as a single argument, and the call fails on `No such file or directory` naming the whole list. Write each path out, or expand with `${=files}`.
-
-zsh ties the lowercase `path` array to `PATH`, so a variable named `path` replaces the search path, and every later command in the call fails with `command not found`. Pick another name, like `readme`.
-
-zsh reserves `status` as a read-only variable, so `while read -r id name status` dies with `read-only variable: status`. Name the field `state`.
-
-zsh's builtin `log` shadows macOS's `/usr/bin/log`, so `log show --last 5m` dies with `log:1: too many arguments`. Call `/usr/bin/log`.
 
 A job started with `&` inside a Bash call ignores `SIGINT` and `SIGQUIT`, as the shell runs without job control, and each child inherits that. Python then installs no `KeyboardInterrupt` handler, so every Ctrl+C test fails. `nohup … &` over SSH does the same on the remote host. Start a long suite with `run_in_background` and no `&`, and run a remote suite in the foreground of its SSH command. Before you trust an interrupt-test failure, print `signal.getsignal(signal.SIGINT)` from the same launch path.
 
