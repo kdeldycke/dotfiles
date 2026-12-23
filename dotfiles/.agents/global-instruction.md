@@ -688,7 +688,7 @@ Read what ran on a commit with `gh api 'repos/{owner}/{repo}/actions/runs?head_s
 
 `gh issue view {n} --comments` prints only the comments when its output is not a terminal, so the first commenter reads as the reporter. Read the issue itself with a plain `gh issue view {n}`.
 
-WebFetch gets an Anubis page ("Oh noes!") from `aur.archlinux.org`, `wiki.archlinux.org`, `gitlab.archlinux.org` and `trac.macports.org`, and a decoy page from `savannah.gnu.org`. A Python `urllib` GET with its default `User-Agent` reads the first four: run it inside the sandbox, with the host in `allowed_domains`. When that client also gets a challenge, a reset or a timeout, as `savannah.gnu.org` can give, hand me the URL.
+WebFetch gets an Anubis page ("Oh noes!") from `aur.archlinux.org`, `wiki.archlinux.org`, `gitlab.archlinux.org` and `trac.macports.org`, and a decoy page from `savannah.gnu.org`. A Python `urllib` GET with its default `User-Agent` reads the first four: run it inside the sandbox, with the host in `allowed_domains`. A Cloudflare zone can answer that default agent with `403` and `error code: 1010`: send a named one, like `repomatic/9.0.0`. When that client also gets a challenge, a reset or a timeout, as `savannah.gnu.org` can give, hand me the URL.
 
 `gh pr view` writes a `gh event listen` hint to stderr. Fold stderr into a pipeline that parses its output (`gh pr view {n} --json … 2>&1 | jq`) and the hint lands in front of the JSON, which then fails to decode at its first character.
 
