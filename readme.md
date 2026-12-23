@@ -124,7 +124,7 @@ This is a list of manual post-installation steps required to fully configure the
 
 08. In `General` → `Time Machine`, add each backup disk, with encryption on. For a network share, add it here rather than with `tmutil setdestination`, which fails to save the share's password (error `-50`).
 
-09. In `General` → `AutoFill & Passwords`, keep `AutoFill Passwords and Passkeys` on. Under `AutoFill from`, turn on `Proton Pass` and turn off `Passwords`. Proton Pass `1.46.0` and later then fill logins, passkeys and verification codes in Safari. In Proton Pass, `Settings` → `General` shows `Native macOS autofill is enabled.`
+09. In `General` → `AutoFill & Passwords`, under `AutoFill from`, turn off `Passwords`. `pluginkit` lists no extension for it, so no inframac record sets it. The inframac records turn on `Proton Pass` there.
 
 10. In `Displays` → `Night Shift`, set `Schedule` to `Sunset to Sunrise`.
 
