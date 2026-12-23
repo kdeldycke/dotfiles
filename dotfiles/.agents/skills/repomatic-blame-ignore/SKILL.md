@@ -68,6 +68,7 @@ Skip each candidate that the file already mentions. Then review each remaining o
 
 - **Leave the file uncommitted.** Report the number of entries from each step, and list each step 2 entry with its subject and the reason you kept it.
 - **List the step 2 candidates you left out.** Give each one a short reason, so the user can review the decision.
+- **Close with the `wrapup-session` skill when the session has it.** Its report lists each step below that still applies. Without that skill, give them to the user yourself.
 
 Next steps for the user:
 

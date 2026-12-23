@@ -183,7 +183,7 @@ Suggest applying these labels based on findings:
 
 ### Next steps
 
-Suggest the user:
+Close with the `wrapup-session` skill when the session has it. Its report lists each action below that still applies. Without that skill, suggest them to the user:
 
 - Apply the recommended labels.
 - Post the drafted comment if rejecting or requesting changes.

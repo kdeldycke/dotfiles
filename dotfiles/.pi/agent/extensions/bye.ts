@@ -20,7 +20,7 @@
  * shutdown would race the wrap-up.
  * Instead the command arms a flag and `agent_settled` decides: quit only when
  * the last user message in the branch is the wrap-up prompt (matched on the
- * `<skill name="wrapup-session">` block pi expands, or on the fallback tag)
+ * `<skill name="wrapup-session">` block, from pi or from the file on disk)
  * and the turn ended cleanly. The signature check also covers the case where
  * the send failed silently (compaction in progress) and a later, unrelated
  * turn settles: that turn's last user message is not the wrap-up, so it
@@ -53,30 +53,41 @@
  * ```
  */
 
-import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const SKILL_NAME = "wrapup-session";
 const SKILL_COMMAND = `skill:${SKILL_NAME}`;
 
-/** How a wrap-up prompt starts: pi's skill expansion block, or the fallback's own tag. */
-const WRAPUP_PREFIXES = [`<skill name="${SKILL_NAME}"`, `<${SKILL_NAME}>`] as const;
+/** The folder of the skill on disk, under the skills home that every agent shares. */
+const SKILL_DIR = join(homedir(), ".agents", "skills", SKILL_NAME);
+
+/** How a wrap-up prompt starts: the skill block, from pi's expansion or from `skillBlockFromDisk`. */
+const WRAPUP_PREFIX = `<skill name="${SKILL_NAME}"`;
 
 /**
- * Sent when the skill is not discoverable (a `--no-skills` run): a missing
- * skill must degrade to a shorter wrap-up, never abort the command. The tag
- * wrapper gives the signature check its prefix and keeps the message out of
- * session-title.ts's summary input, which skips user turns starting with "<".
+ * The block that pi expands `/skill:wrapup-session` to, built from the file on disk
+ * (`_expandSkillCommand` in `agent-session.js`, pi 1.10.0). It serves a run where pi lists no
+ * skill, like `--no-skills`: the wrap-up then still comes from the skill, and this file holds
+ * no second text of the procedure. The block starts with "<", which keeps it out of the summary
+ * input of session-title.ts. Returns undefined when the file is missing or empty.
  */
-const FALLBACK_PROMPT = `<${SKILL_NAME}>
-The session is closing. Do a final wrap-up pass, then stop:
-1. List anything left to do from this session: promises not delivered, changes left uncommitted, jobs still running.
-2. Name anything learned worth persisting into agent instructions, skills, or code comments, and apply the small safe edits directly. Working tree only: never commit, push, or post anywhere.
-Most sessions have nothing worth persisting: say so plainly instead of inventing a lesson. Do not ask questions; state assumptions.
-End with two short lists: left to do, and persisted or proposed.
-</${SKILL_NAME}>`;
+function skillBlockFromDisk(): string | undefined {
+	const file = join(SKILL_DIR, "SKILL.md");
+	let body: string;
+	try {
+		body = readFileSync(file, "utf-8")
+			.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "")
+			.trim();
+	} catch {
+		return undefined;
+	}
+	if (!body) return undefined;
+	return `<skill name="${SKILL_NAME}" location="${file}">\nReferences are relative to ${SKILL_DIR}.\n\n${body}\n</skill>`;
+}
 
 function extractTextParts(content: unknown): string[] {
 	if (typeof content === "string") return [content];
@@ -173,11 +184,19 @@ export default function (pi: ExtensionAPI) {
 				.getCommands()
 				.some((command) => command.source === "skill" && command.name === SKILL_COMMAND);
 			const focus = (args ?? "").trim();
-			const text = skillLoaded
-				? `/skill:${SKILL_NAME}${focus ? ` ${focus}` : ""}`
-				: focus
-					? `${FALLBACK_PROMPT}\n\n${focus}`
-					: FALLBACK_PROMPT;
+			// pi expands the command by itself. Where it lists no skill, the same block
+			// comes from the file on disk.
+			const prompt = skillLoaded ? `/${SKILL_COMMAND}` : skillBlockFromDisk();
+			if (!prompt) {
+				armed = false;
+				notify(
+					ctx,
+					`No ${SKILL_NAME} skill in ${SKILL_DIR}: staying open. /quit closes without a wrap-up.`,
+					"warning",
+				);
+				return;
+			}
+			const text = focus ? `${prompt}${skillLoaded ? " " : "\n\n"}${focus}` : prompt;
 			pi.sendUserMessage(text, {
 				expandPromptTemplates: true,
 				// Mid-stream /bye: finish the current work first, then wrap up.
@@ -200,7 +219,7 @@ export default function (pi: ExtensionAPI) {
 		if (!armed) return;
 		const texts = userTexts(ctx);
 		const last = texts[texts.length - 1] ?? "";
-		if (!WRAPUP_PREFIXES.some((prefix) => last.startsWith(prefix))) {
+		if (!last.startsWith(WRAPUP_PREFIX)) {
 			// The settled turn was not the wrap-up (the send failed, or something
 			// else drove a turn): disarm so no later turn quits by surprise.
 			armed = false;

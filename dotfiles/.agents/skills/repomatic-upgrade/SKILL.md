@@ -247,9 +247,15 @@ Give every row and every list item an ID, so the user can answer "apply `F3`" or
 
 6. **Never push, and never open an issue or pull request.** The user reviews the commits and decides.
 
-7. **Close with two short lists.** Keep the tables as the record, then end the answer with two lists, a few words per item, in place of prose about what was applied or skipped. Start each item with a checkbox and its ID, then the row IDs it settles, like `- [ ] T1 Decide + Commit: (F4) …`:
+7. **Close with the `wrapup-session` skill when the session has it.** Keep the tables as the record, then run that skill in place of prose about what was applied or skipped. Its report owns the two lists, their IDs and their labels. Add these rules to it:
 
-   - **Done**, numbered `D1`, `D2`, … after a ticked box (`- [x] D1`): each applied row, with the files it changed and the short SHA of its commit, from either pass. A `breaking` row carries the detail it needs as sub-bullets here, and a row that needed no local edit stays in its table's closing line.
+   - Each item names the row IDs it settles, like `- [ ] T1 Decide + Commit: (F4) …`.
+   - **Done** holds each applied row, from either pass, with the files it changed and the short SHA of its commit.
+   - A `breaking` row carries the detail it needs as sub-bullets, and a row that needed no local edit stays in its table's closing line.
+
+   Without that skill, end the answer with the two lists yourself, a few words per item, under the same three rules. Start each item with a checkbox and its ID:
+
+   - **Done**, numbered `D1`, `D2`, … after a ticked box (`- [x] D1`).
    - **Left to do**, numbered `T1`, `T2`, … after an open box: each remaining action, ordered so it can be executed top to bottom, prefixed with one of these five labels and nothing else. Put `Decide + Commit:` items first, since an answer can add work below them.
      - `Decide + Commit:` a change this pass proposed and the user has not approved, or a choice between options. End the item with the answer you recommend. Accepting the item authorizes its local commit, never a push.
      - `Implement + Commit:` code or a docs entry to write, naming the checkout when it is not this one. Accepting the item authorizes its local commit, never a push.
