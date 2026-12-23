@@ -662,7 +662,7 @@ Permission rules deny `cd`, `rm`, `curl`, `wget`, `chmod`, `chown`, `sudo`, `git
 
 Never use `$()` command substitutions inside `gh` (or any other) Bash calls: the sandbox flags `$()` as a separate security check that fires regardless of permission allow rules. Run the inner command as its own Bash call first, then use its result in the next one, so both match the allow rules and auto-approve.
 
-Never hand `git clean` a directory: name each path to delete. `git clean -f -- {dir}/` removes every untracked file there, including ones about to be committed, and bypasses the Trash.
+Never hand `git clean` a directory: name each path to delete. `git clean -f -- {dir}/` removes every untracked file there, including ones about to be committed, and bypasses the Trash. Naming a file inside a directory that git ignores as a whole, like `__pycache__/`, makes `git clean` remove the whole directory: preview with `git clean -n` first.
 
 Verify each path in a hand-built `rm` list before running it: the list comes from memory, and one mistyped absolute path destroys something recoverable. Print each candidate's identity (its content) first.
 
