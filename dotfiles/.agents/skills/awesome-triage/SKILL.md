@@ -39,6 +39,7 @@ Evaluate the submission against each criterion below. For each, state PASS, FAIL
 
 - **Issues**: Must use the new-link issue form (URL field filled, motivation provided, affiliation disclosed, self-checks completed).
 - A link suggested in a blank issue fails this check. Skipping the form marks a low-effort report, often from an automated agent that never read the project.
+- The form applies the `🆕 new link` label at creation. An issue that arrived without it skipped the form, even when its body copies the form's headings: it fails this check too. Read who applied each label in its timeline: `gh api repos/<owner>/<repo>/issues/<n>/timeline`.
 - **PRs**: Only collaborators can open one. An open outside PR predates that restriction: ask the repository maintainer to clear the queue of open, unprocessed pull requests.
 
 #### 2. Duplicate detection
@@ -104,7 +105,7 @@ This is not covered by `contributing.md`. Use to filter vibe-coded throwaway pro
 
 - Account age: `gh api users/<login> --jq '.created_at'`. Accounts < 6 months old are suspect for self-promotion of a brand-new project.
 - Profile completeness: a burst of recent repos with 0 followers, no bio, no company, no blog is the bulk-content-account pattern.
-- Co-submission cadence: the same author opening multiple borderline submissions within a short window (hours, same day) is a content-stuffing signal. Cross-check with `gh issue list --author <login>` and `gh pr list --author <login>`.
+- Co-submission cadence: the same author opening multiple borderline submissions within a short window (hours, same day) is a content-stuffing signal. Count them across all of GitHub, since `gh issue list --author <login>` sees one repository only: `gh search issues --author <login> --created '<start>..<end>' --limit 200 --json createdAt,repository --jq 'group_by(.createdAt[:10]) | map({day: .[0].createdAt[:10], issues: length})'`, then the same with `gh search prs`.
 
 **Proposed resource repo (when the URL is a GitHub project)**:
 
