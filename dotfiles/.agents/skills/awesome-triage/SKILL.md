@@ -188,4 +188,5 @@ Close with the `wrapup-session` skill when the session has it. Its report lists 
 
 - Apply the recommended labels.
 - Post the drafted comment if rejecting or requesting changes.
+- Close a rejected suggestion as not planned: `gh issue close <n> --reason 'not planned'`. Pick the reason at close time: the API ignores a new reason on an issue that stays closed.
 - For an accepted link, add it to every `readme.*.md` translation in the same commit.
