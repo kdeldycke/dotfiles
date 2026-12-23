@@ -54,7 +54,9 @@ Guards:
 
 ## 4. Local commits
 
-This invocation is the user's go-ahead to commit locally. Before the closing report, commit the session's finished work: the uncommitted changes that § 2 found, and the edits of § 3.
+When the user ran this skill, the invocation is the go-ahead to commit locally. Before the closing report, commit the session's finished work: the uncommitted changes that § 2 found, and the edits of § 3.
+
+When you started this skill yourself, like for a to-do list that closes a task, commit nothing unless the user gave a go-ahead in the conversation. List each strand as a `Commit:` item.
 
 - Make one commit per strand in each repository, and follow the commit-message rules.
 - Before you stage a file, compare its diff with this session's own edits. A file that also holds another session's edits stays a `Commit:` item.
