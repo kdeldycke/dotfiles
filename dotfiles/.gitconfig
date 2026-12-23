@@ -38,6 +38,13 @@
     autocorrect = prompt
 [apply]
     whitespace = fix
+[blame]
+    # Skip the commits that a repository's `.git-blame-ignore-revs` lists. The
+    # `:(optional)` prefix needs git 2.52.0 or later, which then ignores a
+    # missing file. An older git, like the 2.50.1 that Fork bundles, fails each
+    # `git blame` with `could not open object name list`: keep Fork on the
+    # Homebrew git.
+    ignoreRevsFile = :(optional).git-blame-ignore-revs
 [diff]
     colorMoved = plain
     # histogram is an incremental improvement on patience
