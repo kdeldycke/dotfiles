@@ -310,6 +310,7 @@ analysis.allowed-unresolved-imports = [
     "mlx_audio.**",
     "num2words",
     "numpy",
+    "packaging.**",
     "PIL.**",
     "pyannote.**",
     "pymupdf",
