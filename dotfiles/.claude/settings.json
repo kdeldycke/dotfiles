@@ -119,7 +119,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/kde/code/dotfiles/dotfiles/.claude/hooks/bash-traps.py",
+            "command": "[ ! -r /Users/kde/code/dotfiles/dotfiles/.claude/hooks/bash-traps.py ] || python3 /Users/kde/code/dotfiles/dotfiles/.claude/hooks/bash-traps.py",
             "timeout": 5
           }
         ]
@@ -130,7 +130,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/kde/code/dotfiles/dotfiles/.claude/hooks/wrapup-session-nudge.py",
+            "command": "[ ! -r /Users/kde/code/dotfiles/dotfiles/.claude/hooks/wrapup-session-nudge.py ] || python3 /Users/kde/code/dotfiles/dotfiles/.claude/hooks/wrapup-session-nudge.py",
             "timeout": 10
           }
         ]

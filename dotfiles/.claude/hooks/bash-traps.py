@@ -11,15 +11,18 @@ A rule flags a form that fails each time, and that has a rewrite which passes.
 A form that can be right is left alone, like an `rg -nr` whose `r` takes the
 next word as its replacement.
 
-The exit code decides everything, so the hook is called by its path and runs on
-the `python3` of `PATH`, never through `uv run --script`:
+The exit code decides everything, so the settings call the hook as
+`[ ! -r {path} ] || python3 {path}`, never through `uv run --script`:
 
 - Exit 2 blocks the call. Any other code lets it run.
-- `uv run --script {path}` and `python3 {path}` both exit 2 when the file is
-  missing, and uv exits 2 on its own errors. Either one blocks every Bash call
-  of every session while this repository sits on a commit without the hook.
-- A file called by its path exits 127 when it is missing and 126 when it is
-  not executable, and both let the call run.
+- A bare `python3 {path}` and `uv run --script {path}` both exit 2 when the
+  file is missing, and uv exits 2 on its own errors. Either one blocks every
+  Bash call of every session while this repository sits on a commit without
+  the hook. The test in front exits 0 for a file that is missing or that
+  cannot be read, so the call runs.
+- A file called by its path needs its executable bit, which a file that the
+  Write tool creates does not have. Each Bash call then exits 126 with
+  `Permission denied`. That call runs, and the user gets one error for each.
 
 The hook fails open for the same reason: an error of its own goes to
 `LOG_PATH` and the call runs. Each blocked call gets a line there too.
