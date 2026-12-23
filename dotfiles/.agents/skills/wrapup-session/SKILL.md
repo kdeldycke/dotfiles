@@ -22,12 +22,14 @@ On a repeat call, do not re-list the leftovers. Finish them:
 
 ## 2. Loose ends
 
+In a Claude Code session, read the transcript first. A summary of an earlier context can drop a message or a repository. Run `uv run --script {skill}/scripts/session_scan.py`, where `{skill}` is the base directory of this skill. Its output ends with the last closing report, which § 1 looks for.
+
 Collect what this session leaves behind:
 
 - Promises made in the conversation but not delivered: deferred fixes, "later" items, questions parked with a workaround.
-- Questions the user sent mid-turn that got no answer. Check the messages themselves: a summary of an earlier context can record an answer that no message gave. In a Claude Code transcript, a mid-turn message is an `attachment` entry of type `queued_command` with the origin `human` (Claude Code `2.1.352`). A search of the `user` entries can miss it. Answer each one in the item that settles it.
-- Working-tree changes this session created or touched, still uncommitted, in every repository it wrote to. List the repositories from the files this session wrote, by a tool or a script, and from its `git -C` calls. They include the current one, sibling checkouts, and any other folder under git. Run `git status` in each, and name only what this session produced. Never push or post anywhere.
-- Background jobs or processes started here and still running.
+- Questions the user sent mid-turn that got no answer. Check the messages themselves: a summary of an earlier context can record an answer that no message gave. The scan marks each mid-turn message `MID-TURN`. A search of the `user` entries of the transcript misses these messages (Claude Code `2.1.352`). Answer each one in the item that settles it.
+- Working-tree changes this session created or touched, still uncommitted, in every repository it wrote to. List the repositories from the files this session wrote, by a tool or a script, and from its `git -C` calls. They include the current one, sibling checkouts, and any other folder under git. The scan prints the files that the editing tools wrote and the repositories of the `git -C` calls, but no file that a script or a shell command wrote. Run `git status` in each repository, and name only what this session produced. Never push or post anywhere.
+- Background jobs or processes started here and still running. The scan prints each background command that has no end notice.
 
 **Verify every candidate against the current state before listing it.** The user often fixes, commits, or cleans items by hand between the last prompt and this wrap-up, and a stale item tells them to redo work already done. For each candidate, re-check the evidence: run `git fetch`, then `git status` and `git log`, rather than trust an earlier snapshot. A merge on the forge can release the changelog section that an item would edit. Read the file a fix would touch, and check whether a deferred report or upstream comment already exists. Drop every item that is already resolved. When an item is only partially done, list only the remainder.
 
