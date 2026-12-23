@@ -250,6 +250,14 @@ Cross-references that survive renames:
 - For headings, prefer the auto-generated docutils anchor (e.g., `### option.name` → `option-name`). Add an explicit `(my-anchor)=` only when the natural anchor isn't unique or the target isn't a heading.
 - **Qualify a reference that sits in a base-class docstring.** autodoc repeats the docstring of a base-class attribute on each subclass that overrides the attribute. A short `` {attr}`name` `` then resolves against the subclass, and fails for a member the subclass does not define itself. Write the full dotted target.
 
+Todos that reach the `todolist` page:
+
+- `sphinx.ext.todo` renders nothing without `todo_include_todos = True` in `conf.py` and a `todolist` entry in a toctree.
+- Only what Sphinx renders reaches the page: `docs/*.md`, and each docstring that `autodoc` covers.
+- A `#` comment, a YAML comment, a TOML comment and the docstring of a private member are invisible to it. Put the `{todo}` in the nearest docstring that renders: the public method or the module.
+- `click_extra.sphinx` reports each `{todo}` that no page renders as a `click_extra.todo_unrendered` warning, at its file and line.
+- An incremental build does not read the `todolist` page again when a todo is added elsewhere, so a local page runs stale. Touch `docs/todolist.md` or build with `--fresh-env`. CI builds from scratch.
+
 ## Inline syntax highlighting in prose
 
 The `attrs_inline` MyST extension (see § Standard extension set) lets you tag any inline code span with a Pygments lexer:

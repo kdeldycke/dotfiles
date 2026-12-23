@@ -60,6 +60,7 @@ Prefer a test to a sentence. A rule that code can check becomes a test, and its 
 - **A program reads the home.** A module docstring given to `argparse` prints in `--help`. A Click command docstring is help text, which takes no markup.
 - **A parser reads the page.** Put the comment outside each table and each generated region that a test or a generator reads back. Never realign such a table.
 - **A base class holds the docstring.** Documentation tools render an inherited docstring on each subclass, so a cross-reference in it needs its fully qualified target.
+- **A memory cites the global file.** A project memory under `~/.claude/projects/*/memory` can name a global rule by its title. Before you demote or drop a global rule, search these folders and each project instruction file for it. Each citation names a project that relies on the rule: keep the rule global, or give that memory the rule or the path of its new home.
 
 ## Verification
 
