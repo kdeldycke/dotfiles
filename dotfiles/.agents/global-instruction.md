@@ -2,63 +2,47 @@
 
 ## Consuming repomatic
 
+The repomatic docs hold the mechanics, in `~/code/repomatic/docs/` and online: [§ Diverging from a managed file](https://repomatic.net/configuration#diverging-from-a-managed-file) for what a sync rewrites, [§ Dependency strategy](https://repomatic.net/workflows#dependency-strategy) for the pins and the cooldown.
+
 ### Managed versus downstream-owned workflow content
 
-A generated workflow file has two parts. The first job is the **managed thin caller**, delegating to a reusable upstream workflow through a SHA-pinned `uses:`. It is rebuilt from scratch on every sync, so a hand edit to it is lost. Everything declared *after* it is **downstream-owned**: the sync slices the file at the end of the managed job body and carries the remaining text through verbatim, comments and blank lines included.
+A generated workflow file has two parts. Each job that calls repomatic is **managed**: every sync rebuilds it, its `permissions` block included, so a hand edit to it is lost. Everything declared after the last managed job is **downstream-owned**, and the sync carries it through verbatim.
 
-Position alone does not settle ownership: a multi-job caller declares canonical jobs after its first one, and those are regenerated too. Write a comment above your first downstream job saying so. The sync preserves it like any other extra content but never writes one itself, so its absence means the file has nothing in it that is yours to edit.
+Write a comment above your first downstream job saying so. The sync never writes one itself, so its absence means the file has nothing in it that is yours to edit.
 
-A fragment that is only comments and blank lines is still carried over.
+A workflow with no thin caller (`tests.yaml`) still has a managed part: its header, everything above `jobs:`. Change a `paths:` filter through `[tool.repomatic]` instead, with `workflow.extra-paths` or `workflow.paths`.
 
-A workflow with no thin caller (`tests.yaml`) still has a managed part: the sync rewrites its header, everything above `jobs:`, triggers and `paths:` filters included. Change a filter through `[tool.repomatic]` instead: `workflow.extra-paths` appends to the `paths:` of every workflow, and `workflow.paths` replaces one workflow's list whole.
-
-### The permissions contract is generated, not hand-written
-
-Every generated caller carries a top-level `permissions: {}` **and**, on the managed caller job, the scopes the reusable workflow needs. Neither half is written by hand. Without the job-level grant, the call hands down the repository default token, which is read-only on a new repository, and GitHub aborts the run at startup the moment a nested job asks for a write scope.
-
-So a `lint-repo` complaint about a missing `permissions` block on a managed job is a signal to re-run the sync, not to add the block yourself. Declare least privilege per job on the downstream-owned jobs instead, which is the half no sync rewrites.
+A `lint-repo` complaint about a missing `permissions` block on a managed job is a signal to re-run the sync, not to add the block yourself. Declare least privilege per job on the downstream-owned jobs instead.
 
 ### Bumping the repomatic pin
 
-The `sync-repomatic` job bumps the pin: once a newer release clears `minimum-release-age`, it opens an `Upgrade repomatic to vX.Y.Z` pull request. That pull request moves the pin and every managed file together, and lists the breaking changes it crosses. After the merge, run the `/repomatic-upgrade` command it gives, to apply what the release lets the repository adopt, reuse or drop.
-
-To adopt a release before it clears the cooldown, load the `repomatic-upgrade` skill: it holds the hand bump.
+The `sync-repomatic` job bumps the pin, in an `Upgrade repomatic to vX.Y.Z` pull request. After the merge, run the `/repomatic-upgrade` command it gives. To adopt a release before it clears the cooldown, load the `repomatic-upgrade` skill: it holds the hand bump.
 
 ### Tools called from workflows are version-pinned
 
-Every external tool a workflow invokes carries an exact version literal, in one of the shapes `sync-workflow-pins` recognizes: an action `uses:` ref, `uvx '{pkg}=={X.Y.Z}'` and the `--with` form for PyPI, `npm install {pkg}@{X.Y.Z}` for npm, the tag of `gh release download vX.Y.Z --repo {owner}/{repo}` for a release asset, and the `version:` input on `astral-sh/setup-uv`. That job resolves each to the newest release past `minimum-release-age` and opens a pull request. A tool invoked unpinned floats to the newest release on every run, outside the window entirely: see [§ Live registries with no cooldown knob](#live-registries-with-no-cooldown-knob).
+Every external tool a workflow invokes carries an exact version literal, in one of the shapes `sync-workflow-pins` recognizes: an action `uses:` ref, `uvx '{pkg}=={X.Y.Z}'` and the `--with` form for PyPI, `npm install {pkg}@{X.Y.Z}` for npm, the tag of `gh release download vX.Y.Z --repo {owner}/{repo}` for a release asset, and the `version:` input on `astral-sh/setup-uv`. No job bumps a tool invoked unpinned, a tool the runner image provides, or a literal outside those shapes, like a `gh release download vX.Y.Z` with no `--repo`: see [§ Live registries with no cooldown knob](#live-registries-with-no-cooldown-knob).
 
-A tool the runner image happens to provide is worse than an unpinned install, because it carries no version anywhere in the repository for anything to bump. Reach for a pinned dependency that already does the job instead of finding a way to pin the tool.
+Write the tag once and match the asset with a glob: the job rewrites only that literal. Where a pin cannot take a recognized shape, say so in a comment beside it naming who is expected to bump it.
 
-A version literal outside those shapes is worse still, because it *looks* maintained and nothing walks it. Watch for a `gh release download vX.Y.Z` with no `--repo`: it pins honestly, but `sync-workflow-pins` skips it, so no job ever proposes a bump. Write the tag once: the job rewrites only that literal, so an asset name or a checksum lookup that repeats the version breaks on the next bump; match the asset with a glob instead. Where a pin cannot take a recognized shape, say so in a comment beside it naming who is expected to bump it. A permanently-red gating job hides such a pin twice over, since a cell that can only fail teaches readers to ignore that workflow's red runs.
+### A skipped `lint-repo` check is not a passing one
 
-### PAT-gated checks degrade, they do not fail
-
-Several `lint-repo` checks read GitHub API endpoints needing a scope on `REPOMATIC_PAT`. When the token lacks one, or the call fails for any other reason, the check returns an *indeterminate* result and is reported as skipped: it never fails the job. A missing scope costs coverage, not a red run, which is [§ Defensive workflow design](#defensive-workflow-design) applied to the audit lane.
-
-Do not read a skipped check as a passing one. The setup-guide issue carries the pre-filled link for regenerating the token with the scopes a repository's own checks want.
+A check that cannot read its setting, like one behind a permission `REPOMATIC_PAT` lacks, is reported as skipped and does not fail the job. The `pat-permissions` check does fail on a token that lacks a permission the automation needs.
 
 ### Configuration repomatic reads
 
-`[tool.repomatic]` in `pyproject.toml` belongs to the repository and is authoritative for every feature flag. The tool sections synced from repomatic's bundled templates are not: a local edit to a key the template owns is re-applied on the next sync, so put a deviation behind a `[tool.repomatic]` setting rather than editing the synced value and expecting it to hold.
-
-The sync grafts rather than overwrites. A key the template does not define survives verbatim, a table present in both is merged so local sub-keys are kept, and an array gains its local-only items after the template's. Only a scalar the template also defines is overwritten, which is the point of an ongoing sync. Comments on a grafted node carry over; a comment beside a key the template owns does not, so record why a local entry exists somewhere the merge cannot reach.
+`[tool.repomatic]` in `pyproject.toml` belongs to the repository and is authoritative for every feature flag. The tool sections synced from repomatic's bundled templates are not: the sync overwrites a scalar the template also defines, so put a deviation behind a `[tool.repomatic]` setting. A comment beside a key the template owns is lost too, so record why a local entry exists somewhere the merge cannot reach.
 
 repomatic builds Sphinx docs only for a Python project: a repository without one declares a `[project]` table and `[tool.uv] package = false`, which keeps it unpackaged. Before such a change, diff `repomatic show-metadata` on a scratch clone with and without it, to see every gate it flips.
 
 ## Cooldown on every install
 
-**Every command that resolves a package from a live registry carries a cooldown, except where this section names otherwise.** A cooldown refuses any version published more recently than a fixed window, so a compromised release has to survive that window before it can enter a build. Most malicious releases (stolen publishing credentials, dependency confusion, account takeover) are [caught and pulled within days of publication](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns), which is what makes a window of days worth the delay it costs.
+**Every command that resolves a package from a live registry carries a cooldown, except where this section names otherwise.** A cooldown refuses any version published more recently than a fixed window, so a compromised release has to survive that window before it can enter a build. [§ Install-time cooldown](https://repomatic.net/workflows#install-time-cooldown) of the repomatic docs holds the reasons.
 
-The rule has **no scratch exemption**. It binds reusable workflows, one-off CI steps, test scripts, local reproduction commands, and throwaway experiments equally: an uncooled `uvx` in a five-minute debugging step resolves the same tree from the same registry onto the same runner as a production job. If you type an install command, it carries the cooldown. The exceptions are the [documented exemptions](#documented-exemptions) below, and nothing else.
+The rule has **no scratch exemption**. It binds reusable workflows, one-off CI steps, test scripts, local reproduction commands, and throwaway experiments equally. If you type an install command, it carries the cooldown. The exceptions are the [documented exemptions](#documented-exemptions) below, and nothing else.
 
-### A cooldown is not a hash
+A cooldown is not a hash: a `uvx`-resolved tree has the cooldown but no checksum, and `uv.lock` is the only place a Python dependency is hash-pinned. Know which guarantee you rely on before you call something verified.
 
-A cooldown proves a version has been public long enough for a compromise to surface; a pin proves everyone resolves the same version; a checksum proves the bytes are the bytes that version shipped. A `uvx`-resolved tree has the cooldown but no checksum, because a `uvx` environment has no lockfile: `uv.lock` is the only place a Python dependency is hash-pinned. Know which guarantee you rely on before you call something verified.
-
-### Where the window comes from
-
-`[tool.repomatic] minimum-release-age` (default `1 week`) is the single source of truth. Never hard-code a duration next to an install command: read it from config, or from the `npm_min_release_age_days` output `repomatic show-metadata` derives from it. Every workflow carries the value as a workflow-level `UV_EXCLUDE_NEWER` and `NPM_CONFIG_MIN_RELEASE_AGE` env block, and `[tool.uv] exclude-newer` must equal it.
+`[tool.repomatic] minimum-release-age` (default `1 week`) is the single source of truth for the window. Never hard-code a duration next to an install command: read it from config, or from the `npm_min_release_age_days` output `repomatic show-metadata` derives from it. `[tool.uv] exclude-newer` must equal it.
 
 ### Per-ecosystem knobs
 
@@ -68,47 +52,31 @@ A cooldown proves a version has been public long enough for a compromise to surf
 | npm, `npx`                                                                            | `--min-release-age` in whole days, or `NPM_CONFIG_MIN_RELEASE_AGE` | `--min-release-age-exclude` taking a name or glob       |
 | A tool in the `repomatic run` registry                                                | applied by the runner                                              | n/a                                                     |
 
-uv accepts a friendly duration (`1 week`), an ISO 8601 span (`P7D`), or an absolute date; npm counts whole days and needs 11.10.0 or newer. Both knobs gate the whole resolved tree, transitive dependencies included, which is the point: the compromised package is rarely the one named on the command line. An *exemption* does not inherit that reach: exempting a package leaves its own dependencies gated, so a bypass reaching a fresh release usually has to name the transitive closure that release pulled in, one round-trip at a time.
+An *exemption* covers the package it names and leaves that package's own dependencies gated, so a bypass reaching a fresh release usually has to name the transitive closure that release pulled in, one round-trip at a time.
 
-A cooldown-filtered resolution is not a dependency conflict: before you diagnose a uv "No solution found" as one, read its `hint:` line, which names the filtered package, the cutoff it hit and the version it would otherwise have picked. No exit code tells the two apart.
+A cooldown-filtered resolution is not a dependency conflict: before you diagnose a uv "No solution found" as one, read its `hint:` line. Before you trace a bug into a dependency, compare the version that resolved against its newest release: the cooldown can hold back a release that already fixes it.
 
-Before you trace a bug into a dependency, compare the version that resolved against its newest release: the cooldown can hold back a release that already fixes it.
-
-For any other package manager, [meta-package-manager's cooldown inventory](https://kdeldycke.github.io/meta-package-manager/cooldown.html#supported-managers) lists which ones enforce a cooldown natively, which have support proposed upstream, and which have none. Read its N/A verdict as a different threat model, not a gap: see [§ Distro archives are out of scope](#distro-archives-are-out-of-scope-not-an-exception).
+For any other package manager, read [meta-package-manager's cooldown inventory](https://kdeldycke.github.io/meta-package-manager/cooldown.html#supported-managers). Read its N/A verdict as a different threat model, not a gap: see [§ Distro archives are out of scope](#distro-archives-are-out-of-scope-not-an-exception).
 
 ### Live registries with no cooldown knob
 
-Fail closed. When a *live registry* client has no cooldown knob, do not hand it a floating version range. Either pin an exact version that a cooldown-gated updater already vetted (`sync-action-pins`, `sync-tool-versions` and `sync-workflow-pins` all apply `minimum-release-age` before proposing a bump), or route the install through a client that has one. An unpinned install against a self-service registry is the exact thing this rule exists to prevent.
+Fail closed. When a *live registry* client has no cooldown knob, do not hand it a floating version range. Either pin an exact version that a cooldown-gated updater already vetted (`sync-action-pins`, `sync-tool-versions` or `sync-workflow-pins`), or route the install through a client that has one.
 
-Check the [inventory](https://kdeldycke.github.io/meta-package-manager/cooldown.html#supported-managers) before concluding a client is knob-less, because they keep gaining one: `pip` grew `--uploaded-prior-to` / `PIP_UPLOADED_PRIOR_TO` in `26.1`, and `pipx` inherits it from the pip inside each venv it manages. A knob with a version floor also fails *open* on older releases, quietly ignoring the flag rather than erroring, so pair it with a floor check the way `repomatic run` does for npm (`NPM_MIN_VERSION_FOR_COOLDOWN`).
+Check the inventory before concluding a client is knob-less, because they keep gaining one: `pip` grew `--uploaded-prior-to` in `26.1`. A knob with a version floor also fails *open* on older releases, like npm before `11.10.0`, so pair it with a floor check.
 
 ### Distro archives are out of scope, not an exception
 
-`apt` and its peers are **not** live registries. A stable archive moves only through the distro's own staging, which is a cooldown one layer down, and nobody self-publishes into it. A distro version string also names the maintainer's package build, not an upstream publish date, so a publish-date filter has nothing to filter on.
+`apt` and its peers are **not** live registries: a stable archive moves only through the distro's own staging.
 
-**The exception is a repository you add yourself.** A PPA or a vendor's `.repo` file is a live, single-publisher registry with none of the distro staging behind it: pin the version there, or fetch a checksummed artifact instead.
+**The exception is a repository you add yourself.** A PPA or a vendor's `.repo` file is a live, single-publisher registry: pin the version there, or fetch a checksummed artifact instead.
 
-Prefer the tool registry over `apt-get` when both can supply a binary: the registry version is pinned, checksum-verified, and identical on every runner and every developer machine. For a tool a *plugin* shells out to, declare it in the plugin host's `path_tools` (`mdformat` does this for `shfmt`). Write the `apt-get` calls you keep with `apt-get`, never `apt` (the `apt(8)` man page prefers `apt-get` in scripts), and with `--no-install-recommends`, then name any package the dropped Recommends were providing.
+Prefer the tool registry over `apt-get` when both can supply a binary. For a tool a *plugin* shells out to, declare it in the plugin host's `path_tools`. Write the `apt-get` calls you keep with `apt-get`, never `apt`, and with `--no-install-recommends`, then name any package the dropped Recommends were providing.
 
 ### Documented exemptions
 
-An exemption is an install that deliberately bypasses the window, declared in the open rather than smuggled in.
+An exemption is an install that deliberately bypasses the window, declared in the open. Any other exemption is a bug until proven otherwise. Anything claiming one carries a comment naming what breaks without it, and the narrowest scope that still works: a package, not a job; a job, not a workflow.
 
-Any other exemption is a bug until proven otherwise. Anything claiming one carries a comment naming what breaks without it, and the narrowest scope that still works: a package, not a job; a job, not a workflow.
-
-A consuming repo runs the same rule against its own, which is usually empty. One category recurs and is worth naming, because it reads like a violation and is not: a dependency the same maintainer publishes. The window guards against a compromised upstream, and here the publisher and the consumer are the same person, so it buys nothing while holding each release back a week from the only repository that consumes it. Exempt it per-package, with a zero span, and put the reasoning beside it:
-
-```toml
-[tool.uv]
-# apricot is published by this repository's own maintainer: the cooldown guards
-# against a compromised upstream, which does not apply here, and it otherwise
-# holds each release back a week from the one repository that consumes it.
-exclude-newer-package = { apricot = "0 days" }
-```
-
-The entry admits one release only: `sync-uv-lock` rewrites the zero span as a fixed date that holds the locked release, then removes the entry once that release clears the window. Add it again for the next release that must not wait. A git or path source has no release date to freeze, so it alone keeps its span.
-
-Declaring it in `pyproject.toml` rather than in a machine's `~/.config/uv/uv.toml` is what makes a fresh clone resolve the same way, and keeps the exemption reviewable in a diff. It stays a bypass and not a hole: the transitive tree that release pulls in is still gated, and that tree is the part the maintainer did not publish.
+One category recurs in a consuming repo and is no violation: a dependency the same maintainer publishes. Exempt it per-package in `pyproject.toml`, with a zero span like `exclude-newer-package = { apricot = "0 days" }`, and put the reasoning in a comment above it. The entry admits one release only: `sync-uv-lock` freezes it, then removes it. Add it again for the next release that must not wait.
 
 ## A release ships only released dependencies
 
