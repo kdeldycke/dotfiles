@@ -58,6 +58,8 @@ Build both commits through a temporary index.
 
 To regenerate a derived artifact from that reconstruction, export `git archive HEAD` to a scratch directory and run the generator under `uv run --project <scratch>`. A generator that reads Git, like a version from `git log`, needs a clone instead: `git clone --no-hardlinks <repo> <scratch>`, then run the copy of the generator in the clone. A swap of files in the shared tree races the other session.
 
+Run a docs build or another check of the whole tree on `git archive <tree>` of your commit: the shared tree holds the unfinished files of the other session. Run it with `uv run --directory <scratch>`, and let uv create the `.venv` there: a `.venv` copied from another tree imports the code of that tree.
+
 ## After your commit
 
 The other session's pending copy of a file you both edit still lacks your line, so its next commit of that file reverts it. Once yours is in, add your lines to its working copy with an exact-match edit.
