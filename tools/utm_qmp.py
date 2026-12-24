@@ -3,20 +3,28 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-r"""Read the screen of a UTM guest, and type and click on it, through QMP.
+r"""Read the screen of a UTM guest, type and click on it, and reset it, through QMP.
 
 `utm_new_guest.py` gives each guest a QMP monitor on `127.0.0.1:{port}`. QEMU
 serves several QMP clients at once, so each command opens a connection of its
 own, and none needs the guest's serial console:
 
     utm_qmp.py screenshot 47125 ~/screen.png
+    utm_qmp.py wait 47125 ~/screen.png --timeout 300
     utm_qmp.py keys 47125 esc ctrl-x
     utm_qmp.py type 47125 'console=ttyS0,115200\n'
     utm_qmp.py click 47125 512 384
+    utm_qmp.py eject 47125
+    utm_qmp.py reset 47125
 
 `screenshot` has QEMU write a PPM image into the temporary folder of its own
 sandbox, which it can write to, then saves that image as a PNG at the path
 given. UTM's QEMU is built without libpng, so it writes no PNG itself.
+
+`wait` takes a screenshot every few seconds. It saves the screen once the
+screen has changed and then holds still for two screenshots in a row, like a
+boot that reached its prompt. At the timeout, it saves the last screenshot and
+exits 1.
 
 `keys` presses each key or chord in turn. A chord joins QEMU key names with
 `-`: `ret`, `esc`, `tab`, `spc`, `f10`, `up`, `ctrl-alt-delete`.
@@ -27,6 +35,12 @@ US-International, `'`, `"`, `~`, `^` and the backtick are dead keys.
 
 `click` moves the absolute pointer to a pixel of the current screen and
 clicks, through the USB tablet that UTM gives each guest.
+
+`eject` takes the media out of each removable drive, like the installer CD.
+The CD stays out across a `reset`, which restarts the guest in the same QEMU
+process, so the firmware boots the installed disk next. UTM inserts the image
+again at the next start of the guest, until `utm_new_guest.py detach-iso`
+drops it.
 """
 
 from __future__ import annotations
@@ -41,6 +55,7 @@ import time
 import uuid
 import zlib
 from pathlib import Path
+from typing import Any
 
 SANDBOX_TMP = Path.home() / "Library/Containers/com.utmapp.QEMUHelper/Data/tmp"
 """The folder that QEMU, sandboxed in UTM's helper, can write a file to."""
@@ -125,7 +140,8 @@ class Monitor:
             if "event" not in message:
                 return message
 
-    def execute(self, command: str, **arguments) -> dict:
+    def execute(self, command: str, **arguments) -> Any:
+        """Run a QMP command, and return its result: an object, or a list for a query."""
         request = {"execute": command}
         if arguments:
             request["arguments"] = arguments
@@ -167,17 +183,55 @@ def ppm_to_png(ppm: bytes) -> tuple[bytes, int, int]:
     return png, width, height
 
 
-def screenshot(monitor: Monitor, target: Path | None) -> tuple[int, int]:
-    """Save the screen as a PNG at `target`, and return its width and height."""
+def grab(monitor: Monitor) -> tuple[bytes, int, int]:
+    """Return the screen as a PNG, with its width and height."""
     dump = SANDBOX_TMP / f"utm_qmp-{uuid.uuid4().hex}.ppm"
     monitor.execute("screendump", filename=str(dump), format="ppm")
     try:
-        png, width, height = ppm_to_png(dump.read_bytes())
+        return ppm_to_png(dump.read_bytes())
     finally:
         dump.unlink(missing_ok=True)
+
+
+def screenshot(monitor: Monitor, target: Path | None) -> tuple[int, int]:
+    """Save the screen as a PNG at `target`, and return its width and height."""
+    png, width, height = grab(monitor)
     if target is not None:
         target.write_bytes(png)
     return width, height
+
+
+def wait_screen(
+    monitor: Monitor, target: Path, timeout: float, interval: float, settle: int
+) -> bool:
+    """Save the screen at `target` once it changed and held still, or at the timeout.
+
+    Return whether the screen changed, then gave `settle` identical screenshots
+    in a row, before the timeout. A screen that comes back to its first image
+    counts as changed, like the same prompt after a reset.
+    """
+    start = time.monotonic()
+    first, _, _ = grab(monitor)
+    last, matches, captures = first, 1, 1
+    changed = settled = False
+    while not settled and time.monotonic() - start < timeout:
+        time.sleep(interval)
+        png, _, _ = grab(monitor)
+        captures += 1
+        matches = matches + 1 if png == last else 1
+        last = png
+        changed = changed or png != first
+        settled = changed and matches >= settle
+    target.write_bytes(last)
+    if settled:
+        state = "held still"
+    elif changed:
+        state = "still changing"
+    else:
+        state = "unchanged"
+    elapsed = time.monotonic() - start
+    print(f"{target}: {state} after {elapsed:.0f}s and {captures} screenshots")
+    return settled
 
 
 def key(name: str) -> dict:
@@ -230,6 +284,25 @@ def click(monitor: Monitor, x: int, y: int, button: str, count: int) -> None:
         time.sleep(0.1)
 
 
+def eject(monitor: Monitor) -> None:
+    """Take the media out of each removable drive, and print each drive."""
+    ejected = 0
+    for drive in monitor.execute("query-block"):
+        inserted = drive.get("inserted")
+        if not (drive.get("removable") and inserted):
+            continue
+        # `eject` names the guest device with `id`, or the block backend with
+        # `device`. `force` opens a tray that the guest locked.
+        qdev = drive.get("qdev")
+        target = {"id": qdev} if qdev else {"device": drive["device"]}
+        monitor.execute("eject", force=True, **target)
+        image = Path(inserted.get("file", "")).name
+        print(f"ejected {qdev or drive['device']}: {image}")
+        ejected += 1
+    if not ejected:
+        print("no removable drive holds media")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -239,6 +312,27 @@ def main() -> int:
     screenshot_parser = commands.add_parser("screenshot", help="save the screen as PNG")
     screenshot_parser.add_argument("port", type=int)
     screenshot_parser.add_argument("target", type=Path)
+
+    wait_parser = commands.add_parser(
+        "wait", help="save the screen once it changed and held still"
+    )
+    wait_parser.add_argument("port", type=int)
+    wait_parser.add_argument("target", type=Path)
+    wait_parser.add_argument(
+        "--timeout", type=float, default=180, help="seconds, default 180"
+    )
+    wait_parser.add_argument(
+        "--interval",
+        type=float,
+        default=4,
+        help="seconds between two screenshots, default 4",
+    )
+    wait_parser.add_argument(
+        "--settle",
+        type=int,
+        default=2,
+        help="identical screenshots in a row that end the wait, default 2",
+    )
 
     keys_parser = commands.add_parser("keys", help="press keys or chords in turn")
     keys_parser.add_argument("port", type=int)
@@ -272,11 +366,25 @@ def main() -> int:
     )
     click_parser.add_argument("--double", action="store_true")
 
+    eject_parser = commands.add_parser(
+        "eject", help="take the media out of each removable drive"
+    )
+    eject_parser.add_argument("port", type=int)
+
+    reset_parser = commands.add_parser(
+        "reset", help="restart the guest in the same QEMU process"
+    )
+    reset_parser.add_argument("port", type=int)
+
     args = parser.parse_args()
     monitor = Monitor(args.port)
     if args.command == "screenshot":
         width, height = screenshot(monitor, args.target.expanduser())
         print(f"{args.target} {width}x{height}")
+    elif args.command == "wait":
+        target = args.target.expanduser()
+        if not wait_screen(monitor, target, args.timeout, args.interval, args.settle):
+            return 1
     elif args.command == "keys":
         for _ in range(args.repeat):
             for chord in args.chords:
@@ -285,8 +393,12 @@ def main() -> int:
         type_text(
             monitor, args.text.encode().decode("unicode_escape"), args.gap, args.hold
         )
-    else:
+    elif args.command == "click":
         click(monitor, args.x, args.y, args.button, 2 if args.double else 1)
+    elif args.command == "eject":
+        eject(monitor)
+    else:
+        monitor.execute("system_reset")
     return 0
 
 

@@ -23,7 +23,10 @@ and moves it to the Trash.
 
 UTM reads a new bundle or an edited `config.plist` only at launch, so both
 commands quit UTM and open it again. They refuse to run while a guest is not
-stopped, since quitting UTM would stop it.
+stopped, since quitting UTM would stop it. A running UTM also registers a
+bundle that it opens as a document. But UTM `5.0.9` then warns about the
+custom QEMU arguments that add the QMP monitor, in an alert that waits for a
+click on OK.
 
 An `aarch64` guest runs under Apple's hypervisor with a `virt` machine,
 `virtio-gpu-pci` and a `virtio-net-pci` card. An `x86_64` guest runs under
