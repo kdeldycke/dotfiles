@@ -197,6 +197,7 @@ def screenshot(monitor: Monitor, target: Path | None) -> tuple[int, int]:
     """Save the screen as a PNG at `target`, and return its width and height."""
     png, width, height = grab(monitor)
     if target is not None:
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(png)
     return width, height
 
@@ -210,6 +211,8 @@ def wait_screen(
     in a row, before the timeout. A screen that comes back to its first image
     counts as changed, like the same prompt after a reset.
     """
+    # Create the folder now, not after a wait that can run to its timeout.
+    target.parent.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     first, _, _ = grab(monitor)
     last, matches, captures = first, 1, 1
