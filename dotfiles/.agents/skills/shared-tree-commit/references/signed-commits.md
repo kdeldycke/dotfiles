@@ -15,6 +15,34 @@ Secretive shows one Touch ID prompt per request, in turn. Its *Minimum Pending R
 
 Never turn its *Show Pending Requests Screen* off: two or more waiting requests then never get a prompt ([maxgoedjen/secretive#892](https://github.com/maxgoedjen/secretive/issues/892)).
 
+## Renew the unlock
+
+Each signature with a key that asks for Touch ID posts a SecretAgent notification with a *Leave Unlocked* menu, also while the key is unlocked. A choice in that menu asks for Touch ID, then replaces the current unlock. The new unlock starts at the choice, so the two do not add up. Secretive measures the time on `CLOCK_MONOTONIC`, which keeps counting while the Mac sleeps.
+
+Its source shows two more facts:
+
+- SecretAgent keeps the unlock in memory only. A logout, a restart or a new SecretAgent process ends it, like the restart in *A commit that hangs*.
+- After a choice, every *Leave Unlocked* menu does nothing until the next signature.
+
+To renew the unlock when the user asks:
+
+1. Sign a scratch file with the sandbox off: `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. While the key is unlocked, the signature asks for no Touch ID and posts a new notification.
+2. Ask the user to choose *One Day* in the *Leave Unlocked* menu of that notification, then to approve Touch ID. Once its banner closes, the notification waits in Notification Center.
+
+To prove the renewal on macOS `27.3.1`, read the log with the sandbox off, with a `--last` that covers the choice:
+
+```bash
+/usr/bin/log show --last 1h --predicate '(process == "usernoted" AND eventMessage CONTAINS "SecretAgent") OR processImagePath CONTAINS "SecretAgent"'
+```
+
+Three lines prove it, in this order:
+
+1. `usernoted` logs `Received response` with `actIdent: com.maxgoedjen.Secretive.SecretAgent.persistauthentication86400.0`: the choice, in seconds.
+2. `SecretAgent` logs `setServerPropertyForOption:1017 value:86400`. The new unlock ends 24 hours after this line.
+3. `SecretAgent` logs `evaluatePolicy on LAContext[…]`, then `returned {` and a dictionary: Touch ID passed.
+
+Then run `ps -o lstart= -p {pid}` with the sandbox off, where `{pid}` is the PID of these lines. A start after them means that the unlock is gone.
+
 ## A commit that hangs
 
 1. Ask the user to answer the prompt.
