@@ -45,13 +45,14 @@
  *   component that no extension can intercept.
  * - The `xp` experimental-features flag. `areExperimentalFeaturesEnabled()` is not exported from
  *   the package root, and the `exports` map has no subpath that would reach it.
- * - `(sub)` for subscription-backed cost, in the general case. That test is
- *   `ModelRuntime.isUsingSubscription()`, and the context exposes `modelRegistry` rather than
- *   `modelRuntime`. Only pi's hardcoded `kimi-coding` provider is checkable from here, so that
- *   one case is kept and the rest is not.
+ * - The `(sub)` and `(payg)` billing labels, in the general case. pi's footer takes them from
+ *   `getBillingLabel()` in `core/billing.ts`, which reads the Radius credit pool and
+ *   `ModelRuntime.isUsingSubscription()` off the `AgentSession`, and the context exposes
+ *   `modelRegistry` rather than either. Only pi's hardcoded `kimi-coding` provider is checkable
+ *   from here, so that one `(sub)` case is kept and the rest is not.
  *
  * ```{todo}
- * Ask upstream to put `autoCompactEnabled`, the experimental flag and a subscription predicate
+ * Ask upstream to put `autoCompactEnabled`, the experimental flag and the billing label
  * on `ExtensionContext`. All three are read-only facts about the session that pi's own footer
  * prints, so any extension replacing the footer needs them to reach parity.
  * ```

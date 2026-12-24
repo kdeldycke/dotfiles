@@ -55,4 +55,4 @@ For a stale ControlMaster, stop the push with SIGTERM, then retry with `GIT_SSH_
 
 ## pi
 
-pi refuses `hold` with `This session has no active completion host` (pi `1.7.0`). Run the commit in the foreground there, with a long timeout.
+pi refuses `hold` with `This session has no active completion host` (pi `1.11.0`, its `bash` tool from pi-bg-bash `0.7.0`). Run the commit in the foreground there, with a long timeout.

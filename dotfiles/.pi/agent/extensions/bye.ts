@@ -15,7 +15,7 @@
  *
  * The extension-facing `sendUserMessage` is fire-and-forget, and `prompt()`
  * awaits several times (command lookup, input event, auth check) before the
- * run starts and marks the session busy (pi 1.7.0). A `waitForIdle()` right
+ * run starts and marks the session busy (pi 1.11.0). A `waitForIdle()` right
  * after the send can therefore return while the agent is still idle, and the
  * shutdown would race the wrap-up.
  * Instead the command arms a flag and `agent_settled` decides: quit only when
@@ -41,7 +41,7 @@
  * command without the hint text. `resumeCommand` builds it from the same
  * arguments as that hint. An initial CLI message goes through
  * `session.prompt()`, whose `expandPromptTemplates` defaults to true, so the
- * `/bye` argument dispatches as an extension command (pi 1.7.0) and the
+ * `/bye` argument dispatches as an extension command (pi 1.11.0) and the
  * one-liner resumes, wraps up, and quits in one move. TUI
  * mode only, so `pi -p` output stays clean, and only for a session with a
  * file: an unsaved session has nothing to resume.
@@ -70,7 +70,7 @@ const WRAPUP_PREFIX = `<skill name="${SKILL_NAME}"`;
 
 /**
  * The block that pi expands `/skill:wrapup-session` to, built from the file on disk
- * (`_expandSkillCommand` in `agent-session.js`, pi 1.10.0). It serves a run where pi lists no
+ * (`_expandSkillCommand` in `agent-session.js`, pi 1.11.0). It serves a run where pi lists no
  * skill, like `--no-skills`: the wrap-up then still comes from the skill, and this file holds
  * no second text of the procedure. The block starts with "<", which keeps it out of the summary
  * input of session-title.ts. Returns undefined when the file is missing or empty.
@@ -139,7 +139,7 @@ function quoteIfNeeded(value: string): string {
 /**
  * The command that resumes this session and runs the wrap-up, or undefined when the session has
  * no file. It takes the arguments of pi's own resume hint (`getResumeArgs()` in
- * `interactive-mode.js`, pi 1.8.0), which pi does not export. A custom session directory travels
+ * `interactive-mode.js`, pi 1.11.0), which pi does not export. A custom session directory travels
  * as `--session-dir`. A file outside the session directory resumes by its path, because pi finds
  * an ID only inside that directory. The `--agent-dir` that pi adds for a non-default agent
  * directory is left out.
