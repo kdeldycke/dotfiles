@@ -11,7 +11,7 @@ Each commit is signed with an SSH key that Secretive keeps in the Secure Enclave
 
 ## How Secretive queues requests
 
-Secretive shows one Touch ID prompt per request, in turn. Its *Minimum Pending Requests Before Pending Screen* is 100 here, so the batch window never opens.
+Secretive shows one Touch ID prompt at a time. A new request cancels the prompt that waits: SecretAgent logs `Code=-4 "Canceled by another authentication."`, and the waiting signature fails with `agent refused operation?`. Another biometric operation cancels it the same way, with `Code=-4 "Preempted by another biometric operation."`. So two sessions that sign at the same time cancel each other's prompts. Its *Minimum Pending Requests Before Pending Screen* is 100 here, so the batch window never opens.
 
 Never turn its *Show Pending Requests Screen* off: two or more waiting requests then never get a prompt ([maxgoedjen/secretive#892](https://github.com/maxgoedjen/secretive/issues/892)).
 
@@ -62,6 +62,8 @@ An error ends its request, so one retry is safe after one of these:
 - `communication with agent failed?`
 
 Secretive also refuses at once while the screen is locked. Before the retry, read `CGSSessionScreenIsLocked` in `ioreg -n Root -d1 -a`, with the sandbox off: when it is true, ask the user to unlock the Mac, and keep the retry.
+
+A refusal after a wait can come from another request, which cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal. Before the retry, list the requests that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Retry only when the list is empty: a retry cancels the prompt of each request that waits.
 
 `ssh-add -l` proves that the agent lists keys, not that it signs. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
 
