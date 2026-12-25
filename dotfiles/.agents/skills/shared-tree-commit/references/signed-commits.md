@@ -65,7 +65,7 @@ Secretive also refuses at once while the screen is locked. Before the retry, rea
 
 A refusal after a wait can come from another request, which cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal. Before the retry, list the requests that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Retry only when the list is empty: a retry cancels the prompt of each request that waits.
 
-`ssh-add -l` proves that the agent lists keys, not that it signs. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
+`ssh-add -l` proves that the agent lists keys, not that it signs. The log line `Short circuiting wait, existing valid context already exists.` is no sign of a fault: while the key is unlocked, SecretAgent logs it before each signature. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
 
 ## A push or a fetch that hangs
 
