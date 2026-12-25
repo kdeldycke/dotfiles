@@ -18,14 +18,23 @@
 //   array of `trigger` and `action` objects. It stands in for the rules of an
 //   ad blocker. Prove that a list applies with a rule that hides text the page
 //   shows: `textLength` must drop.
-// - After the page loads, the script waits `--wait` seconds, then prints one
-//   JSON object: the state of the DOM, and the errors the page raised. Those
-//   are script errors, rejected promises, failed resource loads and CSP
-//   violations.
+// - `--lockdown` loads the page in Lockdown Mode, as Safari does when macOS
+//   runs in Lockdown Mode. Prove that it applies with a script that returns
+//   `typeof WebAssembly`: it must be `undefined`.
+// - After the page loads, the probe waits `--wait` seconds and runs the
+//   `--script` file, if any. It then prints one JSON object: the state of the
+//   DOM, and the errors the page raised. Those are script errors, rejected
+//   promises, failed resource loads and CSP violations.
+// - `--script {file}` runs JavaScript in the page. The file is the body of an
+//   async function: `return` the value to print under `script`, and `await` a
+//   promise to wait for the page. Return plain data: map a DOM node to a
+//   string. The state and the PNG show the page after the script. An error
+//   that the script raises goes under `scriptError`.
 // - The PNG holds the viewport only, at the pixel density of the screen.
 //
 // Exit codes: 2 the page did not load, 3 the web content process stopped,
-// 4 `--timeout` passed, 5 the rules did not compile, 64 a usage error.
+// 4 `--timeout` passed, 5 the rules did not compile, 6 the `--script` file
+// raised an error, 64 a usage error. With code 6, the JSON still prints.
 //
 // Measured with macOS `27.3.1`, Safari `27.3.1` and Swift `6.4.4`.
 //
@@ -38,7 +47,8 @@ import WebKit
 
 let usage = """
     usage: swift webkit_probe.swift {url or file} {png} [--wait seconds] \
-    [--rules file] [--width points] [--height points] [--timeout seconds]
+    [--rules file] [--script file] [--lockdown] [--width points] \
+    [--height points] [--timeout seconds]
     """
 
 // Posts each error the page raises to the `probe` message handler. It runs
@@ -106,6 +116,8 @@ struct Options {
     var png = ""
     var wait = 5.0
     var rules: String?
+    var script: String?
+    var lockdown = false
     var width = 1280.0
     var height = 900.0
     var timeout = 60.0
@@ -142,6 +154,10 @@ func parseOptions() -> Options {
         case "--rules":
             guard let path = args.next() else { quit("--rules needs a file\n\(usage)", code: 64) }
             options.rules = (path as NSString).expandingTildeInPath
+        case "--script":
+            guard let path = args.next() else { quit("--script needs a file\n\(usage)", code: 64) }
+            options.script = (path as NSString).expandingTildeInPath
+        case "--lockdown": options.lockdown = true
         default:
             if arg.hasPrefix("--") { quit("unknown option \(arg)\n\(usage)", code: 64) }
             positional.append(arg)
@@ -163,20 +179,35 @@ func pageURL(_ page: String) -> URL {
     return URL(fileURLWithPath: path).standardizedFileURL
 }
 
+// A value that JSON can hold, or its description.
+func jsonValue(_ value: Any) -> Any {
+    JSONSerialization.isValidJSONObject([value]) ? value : String(describing: value)
+}
+
+// The message of an error that a script raised, or the description of another
+// error.
+func describe(_ error: Error) -> String {
+    (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
+        ?? error.localizedDescription
+}
+
 final class Probe: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let options: Options
+    let pageScript: String?
     let webView: WKWebView
     let window: NSWindow
     var errors: [String] = []
     var reported = false
 
-    init(options: Options, rules: WKContentRuleList?) {
+    init(options: Options, rules: WKContentRuleList?, script: String?) {
         self.options = options
+        pageScript = script
         let controller = WKUserContentController()
         controller.addUserScript(
             WKUserScript(source: errorHook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if let rules { controller.add(rules) }
         let config = WKWebViewConfiguration()
+        config.defaultWebpagePreferences.isLockdownModeEnabled = options.lockdown
         config.websiteDataStore = .nonPersistent()
         config.applicationNameForUserAgent = "Version/\(safariVersion) Safari/605.1.15"
         config.userContentController = controller
@@ -230,14 +261,29 @@ final class Probe: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     func report() {
         guard !reported else { return }
         reported = true
+        guard let pageScript else { return finish([:], code: 0) }
+        // The page world runs the script, so it sees the globals of the page.
+        webView.callAsyncJavaScript(pageScript, arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .success(let value): self.finish(["script": jsonValue(value)], code: 0)
+            case .failure(let error): self.finish(["scriptError": describe(error)], code: 6)
+            }
+        }
+    }
+
+    // Prints the state of the page with `extra`, saves the PNG, and exits with
+    // `code`.
+    func finish(_ extra: [String: Any], code: Int32) {
         webView.evaluateJavaScript(stateScript) { result, error in
             var output: [String: Any] = [
                 "url": self.webView.url?.absoluteString ?? "",
                 "safari": safariVersion,
                 "webkit": webKitVersion,
+                "lockdown": self.options.lockdown,
                 "rules": self.options.rules ?? NSNull(),
                 "errors": self.errors,
             ]
+            output.merge(extra) { _, new in new }
             if let text = result as? String, let state = try? JSONSerialization.jsonObject(with: Data(text.utf8)) {
                 output["state"] = state
             } else {
@@ -259,7 +305,7 @@ final class Probe: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
                 }
                 let json = try! JSONSerialization.data(withJSONObject: output, options: [.prettyPrinted, .sortedKeys])
                 print(String(decoding: json, as: UTF8.self))
-                quit(nil, code: 0)
+                quit(nil, code: code)
             }
         }
     }
@@ -267,12 +313,19 @@ final class Probe: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
 
 let options = parseOptions()
 let url = pageURL(options.page)
+let pageScript = options.script.map { path in
+    do {
+        return try String(contentsOfFile: path, encoding: .utf8)
+    } catch {
+        quit("cannot read \(path): \(error.localizedDescription)", code: 64)
+    }
+}
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 var probe: Probe?
 
 func start(rules: WKContentRuleList?) {
-    let started = Probe(options: options, rules: rules)
+    let started = Probe(options: options, rules: rules, script: pageScript)
     probe = started
     started.load(url)
 }
