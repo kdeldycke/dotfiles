@@ -383,7 +383,7 @@ Patterns that recur across sessions, to watch for proactively:
 
 - **Trace to root cause before coding a fix.** Audit a bug's scope before writing the patch. If the same pattern appears in multiple places, fix it at the shared layer; if only one call site is affected, check whether the data is on the wrong code path before handling it where it lands.
 
-- **Check the premise of an instruction before you build on it.** When a command proves it false, as for a redirect of an address the site never served, say so first and do only the work that does not rest on it.
+- **Check the premise of an instruction before you build on it.** When a command proves it false, as for a redirect of an address the site never served, say so first and do only the work that does not rest on it. A pull request body that a job rewrites shows only its last version: before you call my reading of it wrong, read the version I saw in its `userContentEdits`, with `gh api graphql`.
 
 - **An authenticated read does not prove that a link is public.** `gh api` answers for a private repository that its token can see: read its `private` field, or fetch the URL without credentials, before you link to it.
 
