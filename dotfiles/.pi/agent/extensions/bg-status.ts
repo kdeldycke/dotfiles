@@ -14,9 +14,10 @@
  * never throw. The fields read here are listed in `RegistryTask`.
  *
  * ```{todo}
- * Once [gvanderclay/pi-bg-bash#64](https://github.com/gvanderclay/pi-bg-bash/issues/64) ships a
- * public way to list the running tasks, read them through it and delete the registry access. If
- * it ships the widget itself, delete this file.
+ * `bash_tasks` in pi-bg-bash 0.7.0 lists state and runtime, but not the cwd or log path that this
+ * widget reads. Once [gvanderclay/pi-bg-bash#64](https://github.com/gvanderclay/pi-bg-bash/issues/64)
+ * ships a public extension API for those fields, read them through it and delete the registry
+ * access. If it ships the widget itself, delete this file.
  * ```
  *
  * ## Footer
