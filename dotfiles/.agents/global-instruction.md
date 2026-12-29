@@ -625,7 +625,7 @@ When drafting a bug report, a reproducer write-up, or a reply on an upstream iss
 
 Before proposing a change upstream, read how the maintainer received past contributions of the same kind: what merged, what was reworked or declined, and why.
 
-Read the project's AI policy before you write any text for it, a pull request body or a commit included. Where it bans LLM prose, as nixpkgs does, hand over an evidence sheet of facts, links and quoted output, and name any disclosure trailer it requires before the first commit.
+Read the project's AI policy before you write any text for it, a pull request body or a commit included. Where it bans LLM prose, as nixpkgs does, hand over an evidence sheet of facts, links and quoted output, and name any disclosure trailer it requires before the first commit. Where it bans LLM-written code too, as Guix does, write no patch for it: hand over the facts and let the user write the code.
 
 Fold a small fix into the open pull request that already edits the same lines, never into a second one: the reviewer meets the bug in that diff anyway, and the new text may rely on the fix.
 
