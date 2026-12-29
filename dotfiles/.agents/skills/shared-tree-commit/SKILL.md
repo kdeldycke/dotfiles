@@ -80,6 +80,8 @@ To push your work while its commits sit unpushed on the branch:
 
 When your work builds on those commits, ask the user before you push them with it.
 
+When that push sends rebased copies of the commits on local `<branch>`, move local `<branch>` to the pushed tip in the same turn, or it diverges. `rebuild_range.py --push --apply` does both. When `--apply` stops on a path with pending edits, push without it, then move the ref with `git update-ref`, update each other path as "Push rejected as non-fast-forward" says, and merge that path as "After your commit" says.
+
 When your commit already sits on local `<branch>` above its commits, build the copy from the blobs of your commit, with its message and author as "Amend an older unpushed commit" says. Push the copy and leave local `<branch>` as it is: the next `git rebase` drops your local commit. `git cherry origin/<branch>` marks it `+` when its commits change the lines around your hunk, and the rebase then drops it as a replay that comes out empty.
 
 Work not written yet is simpler in a `git worktree add --detach` at `origin/<branch>`: run `uv sync --frozen --all-groups` there, commit, and push `HEAD:refs/heads/<branch>`.
