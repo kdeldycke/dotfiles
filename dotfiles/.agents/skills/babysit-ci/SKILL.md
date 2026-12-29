@@ -101,6 +101,8 @@ When `/repomatic-ship` or another orchestrator spawns this loop as a sub-agent, 
 
 5. **Fix the root cause** using the combined picture from CI logs and local results. Fix the codebase, not the tests, unless the tests are genuinely wrong. Address ty and ruff failures together.
 
+   Before you fix a failure that your local run does not show, reproduce the job's exact error message from the job's starting state, like a tool that the runner lacks or an old package catalog. A test that starts from another state can pass while the job stays red.
+
    If the root cause is in a third-party dependency, check whether a change *this cycle* exposed it before treating it as upstream: `git log <last-release-tag>..HEAD` for a runner/image swap, a dependency bump, or a config change that put the dependency in a context it cannot satisfy (a Rust-built package forced to compile from an sdist on an architecture with no published wheel, say). Such a build fails with `Failed to build <pkg>`, or with a `maturin`, `cargo` or native-compiler error during install. When a cycle change is the trigger, revert or adjust *that* change; only a failure independent of everything the cycle touched warrants `/file-bug-report` for an upstream report.
 
    After applying fixes, re-run the full local validation:
