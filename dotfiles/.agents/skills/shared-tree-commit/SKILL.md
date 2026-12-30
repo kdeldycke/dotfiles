@@ -101,6 +101,8 @@ Still end with the commit on local `<branch>`, never on a side branch. Fast-forw
 
 When it staged a hunk in one of your paths, skip the reset for that path: point its entry at the blob of the new commit plus that hunk, with `git update-index --cacheinfo`.
 
+When the commit comes from another worktree, `git merge --ff-only` stops if one of its paths has pending edits here. Do step 1, then run `git update-index -q --refresh` and `git read-tree -m -u <old> <middle>`. `<middle>` is the new tree with the old blob of that path, built on a temporary index, so the command updates and deletes every other path. Then merge that path as "After your commit" says.
+
 ## Move a branch that is not checked out
 
 The user or another session can check out that branch while you build its commits. Gate the move in the same command, because a check you only print stops nothing: `! git worktree list --porcelain | command grep --quiet --line-regexp 'branch refs/heads/<branch>' && git update-ref refs/heads/<branch> <new> <old>`. When the gate stops it and this checkout holds the branch, move it with `git reset --keep <new>` instead. A move under a checkout leaves the old tree in the index, which `git status` shows as a staged reverse of your commits: run `git read-tree -m -u <old> <new>`, which stops when a path it changes holds local edits.
