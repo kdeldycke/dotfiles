@@ -31,7 +31,6 @@
   "enabledModels": [
     "omlx/deepseek-v4.1-flash",
     "omlx/mistral-5-nano",
-    "omlx/glm-5.3-flash",
     "omlx/qwen4-35b-a3b",
     "anthropic/claude-opus-5-6",
     "anthropic/claude-fable-5-2",
