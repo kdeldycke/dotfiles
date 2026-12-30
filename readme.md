@@ -381,7 +381,7 @@ At every macOS major release, I audit `macos-config.sh` against the [NIST macOS 
    $ cd macos_security
    ```
 
-2. Build a tailored CIS level 1 baseline. The interactive prompts let me exclude the deliberate exemptions listed below and set my own organization-defined values (like the 600 seconds screen saver timeout, the 30 days audit retention, or `time.euro.apple.com` as time server):
+2. Build a tailored CIS level 1 baseline. The interactive prompts let me exclude the deliberate exemptions listed below and set my own organization-defined values (like the 600 seconds screen saver timeout, the audit retention of `/etc/security/audit_control`, or `time.euro.apple.com` as time server):
 
    ```shell-session
    $ uv run --with-requirements requirements.txt scripts/generate_baseline.py --keyword cis_lvl1 --tailor

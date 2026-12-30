@@ -355,28 +355,18 @@ sudo perl -p -i -e 's/rotate=seq file_max=5M all_max=20M/rotate=utc file_max=5M 
 # the BSD sed: Homebrew's GNU sed shadows it in PATH and parses -i differently.
 sudo /usr/bin/sed -i '' "s/\* file \/var\/log\/install.log.*/\* file \/var\/log\/install.log format='\$\(\(Time\)\(JZ\)\) \$Host \$\(Sender\)\[\$\(PID\\)\]: \$Message' rotate=utc compress file_max=50M size_only ttl=365/g" /etc/asl/com.apple.install
 
-# auditd is deprecated by Apple and ships disabled since macOS 14, without
-# even a stub config: seed /etc/security/audit_control from the example and
-# turn the service back on (mSCP: audit_auditd_enabled).
-if [[ ! -e /etc/security/audit_control && -e /etc/security/audit_control.example ]]; then
-	sudo cp /etc/security/audit_control.example /etc/security/audit_control
-fi
-# Audit authentication, administrative, file deletion and permission change
-# events on top of the login/logout defaults (mSCP: audit_flags_*).
-sudo perl -p -i -e 's|^flags:.*|flags:lo,aa,ad,fd,fm,-all,^-fa,^-fc,^-cl|' /etc/security/audit_control
-# Rotate audit trails at 10M and keep 30 days of them
-# (mSCP: audit_retention_configure).
-sudo perl -p -i -e 's|^filesz:.*|filesz:10M|' /etc/security/audit_control
-sudo perl -p -i -e 's|^expire-after:.*|expire-after:30d|' /etc/security/audit_control
+# auditd is deprecated by Apple and ships disabled since macOS 14: turn the
+# service back on (mSCP: audit_auditd_enabled). inframac writes its config,
+# /etc/security/audit_control.
 sudo launchctl enable system/com.apple.auditd
 sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.auditd.plist || true
 sudo audit -i || true
-# Tighten audit config and trail ownership, modes and ACLs
-# (mSCP: audit_control_* / audit_files_* / audit_folder*_configure /
-# audit_acls_*).
-sudo chown root:wheel /etc/security/audit_control
-sudo chmod 440 /etc/security/audit_control
-sudo chmod -N /etc/security/audit_control
+# Drop the ACLs of the audit config, and tighten the ownership, modes and ACLs
+# of the audit trails (mSCP: audit_control_acls_configure / audit_files_* /
+# audit_folder*_configure / audit_acls_*).
+if [[ -e /etc/security/audit_control ]]; then
+	sudo chmod -N /etc/security/audit_control
+fi
 if [[ -d /var/audit ]]; then
 	sudo chown root:wheel /var/audit
 	sudo chmod 700 /var/audit
