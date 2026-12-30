@@ -379,7 +379,7 @@ Patterns that recur across sessions, to watch for proactively:
 
 - **Write each image down in a scratch file right after reading it.** In a long batch, Claude Code (`2.1.284`) replaces older images in the conversation with `[media removed: request limit]`, and a value read only from an image is lost with it.
 
-- **Type-checking divergence.** Code that passes a bare `ty` locally may fail in CI, which runs the pinned release: run `repomatic run ty` instead. ty checks against the [minimum supported Python](#minimum-python-version) it reads from `requires-python`, but a `--config-file` makes it use its newest Python instead. Call a finding pre-existing only once the checker reports it on the pre-change tree: an untyped stub types a call as `Any`, which hides errors that its typed replacement then exposes.
+- **Type-checking divergence.** Code that passes a bare `ty` locally may fail in CI, which runs the pinned release: run `repomatic run ty` with no path instead. ty checks against the [minimum supported Python](#minimum-python-version) it reads from `requires-python`, but a `--config-file` makes it use its newest Python instead. Call a finding pre-existing only once the checker reports it on the pre-change tree: an untyped stub types a call as `Any`, which hides errors that its typed replacement then exposes.
 
 - **Trace to root cause before coding a fix.** Audit a bug's scope before writing the patch. If the same pattern appears in multiple places, fix it at the shared layer; if only one call site is affected, check whether the data is on the wrong code path before handling it where it lands.
 
