@@ -5,6 +5,7 @@ Each commit is signed with an SSH key that Secretive keeps in the Secure Enclave
 ## Rules
 
 - Send one signed commit at a time, and wait for each. This covers the commits of each agent you spawn.
+- Before each signature, list the requests of every other session that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Sign only when the list is empty, in any repository: a new request cancels the prompt that waits.
 - Never retry a signed commit that hangs. It waits for the user to answer its prompt: ask the user, and leave the commit running.
 - For a batch, ask the user to pick a duration in Secretive's "signed" notification. It keeps the key unlocked for 1 minute to 24 hours.
 - While the screen is locked, no key signs. Commit unsigned, and sign the range before the push, as *Commits made while the screen is locked* says.
@@ -66,7 +67,7 @@ Secretive also refuses at once while the screen is locked. Before the retry, rea
 
 The unlock of *Renew the unlock* does not change this, and neither does the protection level *Allow While Locked and Notify*. While the screen is locked, `secd` logs `decode item failed, keychain is locked (-25308)` for a key that asks for Touch ID. For a key of that level, SecretAgent logs `SecKeyCreateSignature failed: Error Domain=NSOSStatusErrorDomain Code=-25308 "<sepk:p384(u) kid=…>: unable to sign digest"`: Secretive `4.1.0` creates the key in the Secure Enclave with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` at every level ([maxgoedjen/secretive#462](https://github.com/maxgoedjen/secretive/issues/462)).
 
-A refusal after a wait can come from another request, which cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal. Before the retry, list the requests that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Retry only when the list is empty: a retry cancels the prompt of each request that waits.
+A refusal after a wait can come from another request, which cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal. A retry is a new request too: first list the ones that wait, as *Rules* says.
 
 `ssh-add -l` proves that the agent lists keys, not that it signs. The log line `Short circuiting wait, existing valid context already exists.` is no sign of a fault: while the key is unlocked, SecretAgent logs it before each signature. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
 
