@@ -146,6 +146,11 @@
           {
             "type": "command",
             "command": "/Users/kde/code/dotfiles/dotfiles/.claude/hooks/session-title.py sessionstart"
+          },
+          {
+            "type": "command",
+            "command": "[ ! -r /Users/kde/code/dotfiles/dotfiles/.claude/hooks/gh-readonly-token.py ] || python3 /Users/kde/code/dotfiles/dotfiles/.claude/hooks/gh-readonly-token.py",
+            "timeout": 10
           }
         ]
       }

@@ -681,6 +681,8 @@ A job started with `&` inside a Bash call ignores `SIGINT` and `SIGQUIT`, as the
 
 Never run `ruff --fix --select RUF100` outside the project's full rule set: with only RUF100 selected, ruff judges every `# noqa` unused and strips the ones the code needs. Autofix it only under the project's own configuration, and diff the result before staging.
 
+In each session, `gh` runs on a read-only token. A `SessionStart` hook of Claude Code and a pi extension set `GH_TOKEN` from the keychain item `gh-readonly`. That fine-grained token reads every repository of mine and writes nothing. A write that fails with `Resource not accessible by personal access token (HTTP 403)` hit that token: ask me before you run it again. Run a write that I approved as `env -u GH_TOKEN gh …`, which takes the token of `gh auth login`.
+
 Read one file through the API with `gh api 'repos/{owner}/{repo}/contents/{path}?ref={tag}' -H "Accept: application/vnd.github.raw"`. To search an unfamiliar repository, fetch `gh api repos/{owner}/{repo}/tarball/{ref}` once and grep the extracted tree. For an annotated tag, the extracted folder ends in the tag object's short SHA, not the commit's: before you pin a permalink, resolve the commit with `gh api repos/{owner}/{repo}/commits/{tag} --jq .sha`.
 
 Read what ran on a commit with `gh api 'repos/{owner}/{repo}/actions/runs?head_sha={sha}'` and the full SHA (40 characters, or 64 in a SHA-256 repository), never with `gh run list`, which lists weeks-old runs first. The `babysit-ci` skill carries the details.
