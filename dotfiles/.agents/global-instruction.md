@@ -417,7 +417,7 @@ Patterns that recur across sessions, to watch for proactively:
 
 - **A grep context window is not evidence of drift.** `-A`/`-B` can cut the governing clause mid-sentence, and the cut text then reads as a stale claim. Read the full block before you report text as outdated, and again before you edit it. A search cut by `head` is no evidence of absence either: count the matches before you report that something is not there. Nor is a one-line grep for a phrase, which misses each one a hard wrap splits: match the gap with `rg --multiline 'New\s+York'`. Nor is any other narrowed view, like a comment cut to its first characters, a listing filtered by name, or a search of one folder or one spelling: widen the view before you report an absence.
 
-- **Claude Code behavior claims rot between releases.** Record the version a claim was verified against, and re-check it before you trust it: grep the installed binary (the Homebrew cask under `/opt/homebrew/Caskroom/claude-code/` here), then run a live probe. The docs and the binary disagree regularly; the binary and the probe win.
+- **Claude Code behavior claims rot between releases.** Record the version a claim was verified against, and re-check it before you trust it: grep the installed binary (`/opt/homebrew/bin/claude` here, a link into the Homebrew cask), then run a live probe. The docs and the binary disagree regularly; the binary and the probe win.
 
 - **Give a best-effort handler a log before debugging it.** An exit hook or shutdown callback that swallows its failures cannot tell "never fired" from "fired and gave up at step N". Add a small capped log line at every silent exit point, then run one cheap probe per fact.
 
