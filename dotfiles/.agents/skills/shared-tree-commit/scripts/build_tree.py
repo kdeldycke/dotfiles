@@ -115,8 +115,9 @@ def main() -> None:
             )
             print(f"{'changed' if listing else 'new'} {mode} {blob} {path}")
         tree = git(repo, "write-tree", index=index)
-    changed = set(git(repo, "diff-tree", "--name-only", "-r", base, tree).split("\n"))
-    changed.discard("")
+    # Without `-z`, git quotes the paths that hold an accent.
+    listing = git(repo, "diff-tree", "-z", "--name-only", "-r", base, tree)
+    changed = set(listing.split("\0")) - {""}
     unchanged = sorted(set(options.paths) - changed)
     if unchanged:
         sys.exit(f"Same as in {base[:7]}, leave out: {', '.join(unchanged)}.")

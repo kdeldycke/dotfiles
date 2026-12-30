@@ -26,10 +26,12 @@ The content of a blob cannot change after you write it, so an edit made later ca
 3. Prove each blob: `git diff <old>:<path> <blob>` shows only your hunks, and `git show <blob>` reads a new path. When the diff shows a hunk of the other session, build that blob as "Interleaved edits in one file" says.
 4. Run `GIT_INDEX_FILE=<scratch> git read-tree <old>`. With the same `GIT_INDEX_FILE`, run `git update-index --cacheinfo <mode>,<blob>,<path>` for each path, with the mode that `git ls-tree <old> -- <path>` prints. A new path needs `--add` and the mode `100644`, or `100755` for a script. A deleted path takes `--force-remove -- <path>` instead. Then run `git write-tree`.
 5. Check that `git diff-tree --name-only -r <old> <tree>` lists only your paths.
-6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the rules of `references/signed-commits.md`, which also says what to do when a signature hangs or fails. A signature costs a prompt, so spend it last: re-read `git rev-parse refs/heads/<branch>` here, not only at step 1. On a moved tip, keep the blobs of step 2, whose content cannot change, redo steps 4 and 5, and sign once. When the new tip changes one of your paths, the blob you kept for it reverts that change, and step 5 does not show it. Write that blob again, and redo step 3 against the new tip. Chain the check to the signature, with no `$()`: `git merge-base --is-ancestor refs/heads/<branch> <old> && git commit-tree -S …` skips the prompt when the tip moved.
+6. Run `git commit-tree -S -p <old> -m <message> <tree>`. Without `-S`, `commit-tree` ignores `commit.gpgsign` and writes an unsigned commit. It signs like `git commit`, so follow the rules of `references/signed-commits.md`, which also says what to do when a signature hangs or fails. A signature costs a prompt, so spend it last: re-read `git rev-parse refs/heads/<branch>` here, not only at step 1. On a moved tip, keep the blobs of step 2, whose content cannot change, redo steps 4 and 5, and sign once. When the new tip changes one of your paths, the blob you kept for it reverts that change, and step 5 does not show it. Write that blob again, and redo step 3 against the new tip.
 7. Move the branch in the command of step 6, so that no other session commits between the signature and the move: `git commit-tree -S … | { read -r new && git update-ref refs/heads/<branch> "$new" <old>; }`. `git update-ref` refuses the move when the branch is no longer at `<old>`. Then finish as "Commit authorized, push not authorized" says.
 
 `scripts/build_tree.py` runs steps 2, 4 and 5, and prints each blob for step 3, then the tree: `uv run --script <skill>/scripts/build_tree.py --repo <repo> --base <old> -- <paths>`. It refuses a path that is unchanged from the base, so list changed paths only. `--base` takes a commit, not a tree: to stack a second commit before you sign the first, pass an unsigned scratch commit of the first tree, made with `git commit-tree` without `-S`. Add `--executable <path>` for a new script that you could not `chmod`, then run `git checkout-index --force -- <path>` after the commit. In a folder the sandbox keeps read-only, like a skills folder, that command fails with `unable to unlink old`: hand it to the user.
+
+`scripts/commit_tree.py` then runs steps 6 and 7 for the branch checked out: `uv run --script <skill>/scripts/commit_tree.py --repo <repo> --base <old> --tree <tree> --file <message>`. Run it in the background, with the sandbox off. It waits until the screen is unlocked and no other signature waits, in any repository. It stops before the signature when the tip moved: go on as step 6 says. `--no-sign` commits at once, for a locked screen.
 
 ## Interleaved edits in one file
 
@@ -95,6 +97,8 @@ Still end with the commit on local `<branch>`, never on a side branch. Fast-forw
 1. Run `git update-ref refs/heads/<branch> <new> <old>`.
 2. Run `git reset --quiet -- <your paths>`. A full reset drops what the other session staged.
 
+`scripts/commit_tree.py` runs both steps, and names each path that it leaves out of the reset.
+
 When it staged a hunk in one of your paths, skip the reset for that path: point its entry at the blob of the new commit plus that hunk, with `git update-index --cacheinfo`.
 
 ## Move a branch that is not checked out
@@ -110,7 +114,7 @@ The user or another session can check out that branch while you build its commit
 3. Build the whole range once without `-S`. Check that `git diff --name-only <old head> <new head>` lists only your paths, and that each message and author is unchanged. A check that fails after the signed build wastes one signature for each commit.
 4. Build the range again with `-S`, one commit at a time, then move the branch as "Commit authorized, push not authorized" says.
 
-`scripts/rebuild_range.py` runs this section and the next: `uv run --script <skill>/scripts/rebuild_range.py --repo <repo> --onto <base>`, plus `--replace <commit>:<path>=<file>` for each blob you change. Its plan run builds unsigned commits and prints the `--expect-tip` and `--expect-tree` to pass with `--sign`. Add `--push <remote>` and `--apply` when they are authorized: `--apply` also brings the index and the working tree to the new tip.
+`scripts/rebuild_range.py` runs this section and the next: `uv run --script <skill>/scripts/rebuild_range.py --repo <repo> --onto <base>`, plus `--replace <commit>:<path>=<file>` for each blob you change. Its plan run builds unsigned commits and prints the `--expect-tip` and `--expect-tree` to pass with `--sign`, which waits for its turn like `commit_tree.py`. Add `--push <remote>` and `--apply` when they are authorized: `--apply` also brings the index and the working tree to the new tip.
 
 ## Push rejected as non-fast-forward
 

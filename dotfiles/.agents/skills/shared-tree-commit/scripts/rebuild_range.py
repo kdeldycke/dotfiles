@@ -25,7 +25,8 @@ The index, the working tree and the refs stay as they are until `--apply`.
 Without `--sign`, the commits stay unsigned, and the last line gives the
 `--expect-tip` and `--expect-tree` of the plan. With `--sign`, the run builds the
 range unsigned first and stops unless the tip and the tree match those, so a
-moved tip costs no prompt. Then it signs each commit in turn.
+moved tip costs no prompt. Then it waits for its turn, as `signing_turn()` says,
+and signs each commit.
 
 `--push REMOTE` pushes the new tip to the branch on REMOTE, without tags.
 `--apply` moves the branch when it still points at `--expect-tip`. When the
@@ -40,12 +41,35 @@ BASE]`. `--branch` defaults to the branch checked out, `--onto` to its upstream.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import os
+import plistlib
 import subprocess
 import sys
 import tempfile
+import time
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+LOCK = Path("/private/tmp/shared-tree-commit.lock")
+"""The file that the run whose turn it is to sign keeps locked.
+
+The path is fixed, as `$TMPDIR` can differ from one session to the next.
+"""
+
+PERIOD = 2
+"""The seconds between two readings of a wait."""
+
+QUIET_READINGS = 3
+"""The readings in a row that must find nothing in the way.
+
+A single one can fall between two signatures of a batch.
+"""
+
+WAIT_LIMIT = 12 * 3600
+"""The seconds after which a wait gives up."""
 
 
 @dataclass(frozen=True)
@@ -95,8 +119,76 @@ def out(
 
 
 def names(repo: Path, *args: str) -> set[str]:
-    """The paths that a `--name-only` git command lists."""
-    return {line for line in out(repo, *args).split("\n") if line}
+    """The paths that a `--name-only` git command lists.
+
+    With `-z`, git does not quote the paths that hold an accent.
+    """
+    command, *options = args
+    return {path for path in out(repo, command, "-z", *options).split("\0") if path}
+
+
+def system(*command: str) -> bytes:
+    """The output of a macOS command, or exit with its error."""
+    try:
+        return subprocess.run(command, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"{error} Signing needs the sandbox off.")
+
+
+def obstacle() -> str:
+    """What stops a signature now, or an empty string."""
+    console = plistlib.loads(system("/usr/sbin/ioreg", "-n", "Root", "-d1", "-a"))
+    if any(user.get("CGSSessionScreenIsLocked") for user in console["IOConsoleUsers"]):
+        return "the screen is locked"
+    processes = system("/bin/ps", "-axo", "pid=,command=").decode("UTF-8", "replace")
+    for process in processes.splitlines():
+        words = process.split()
+        if words[2:4] == ["-Y", "sign"] and words[1].endswith("ssh-keygen"):
+            return f"the signature of process {words[0]} waits"
+    return ""
+
+
+@contextmanager
+def signing_turn(repo: Path, ref: str, tip: str) -> Generator[None, None, None]:
+    """Wait until nothing stops a signature, then keep the turn while the block signs.
+
+    Secretive shows one Touch ID prompt at a time, and a new request cancels the one
+    that waits. So a turn starts once the screen is unlocked and no other signature
+    waits, in any repository. The lock keeps two waiting runs from starting together.
+
+    A `ref` that leaves `tip` during the wait stops the run: its commits need another
+    parent.
+    """
+    deadline = time.monotonic() + WAIT_LIMIT
+    quiet, seen = 0, ""
+    with LOCK.open("w") as lock:
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                found = obstacle()
+            except BlockingIOError:
+                found = "another run of these scripts has the turn"
+            current = out(repo, "rev-parse", ref)
+            if current != tip:
+                sys.exit(f"{ref} is at {current[:7]}, not {tip[:7]}: nothing signed.")
+            if found != seen:
+                print(time.strftime("%H:%M:%S"), found or "clear", flush=True)
+                seen = found
+            quiet = 0 if found else quiet + 1
+            if quiet == QUIET_READINGS:
+                break
+            if found and time.monotonic() > deadline:
+                sys.exit(f"Nothing signed after {WAIT_LIMIT} seconds: {found}.")
+            time.sleep(PERIOD)
+        yield
+
+
+def check_signature(repo: Path, sha: str) -> str:
+    """The `%G?` mark of a signed commit, or exit when its signature is not good."""
+    mark = out(repo, "-c", "log.showSignature=false", "show", "-s", "--format=%G?", sha)
+    if mark in {"N", "B"}:
+        sys.exit(f"{sha[:7]} carries no good signature ({mark}).")
+    return mark
 
 
 def read_commit(repo: Path, sha: str) -> Commit:
@@ -341,24 +433,14 @@ def main() -> None:
 
     if options.sign:
         unsigned = [tree for _, tree, _ in results]
-        results = build(repo, commits, onto, replacements, sign=True)
+        with signing_turn(repo, ref, tip):
+            results = build(repo, commits, onto, replacements, sign=True)
         if [tree for _, tree, _ in results] != unsigned:
             sys.exit("The signed replay gives other trees than the plan.")
         new_tip = tip_of(results, onto)
         for _, _, new in results:
             if new:
-                mark = out(
-                    repo,
-                    "-c",
-                    "log.showSignature=false",
-                    "show",
-                    "-s",
-                    "--format=%G?",
-                    new,
-                )
-                if mark in {"N", "B"}:
-                    sys.exit(f"{new[:7]} carries no good signature ({mark}).")
-                print(f"signed {new[:7]} ({mark})")
+                print(f"signed {new[:7]} ({check_signature(repo, new)})")
 
     if options.push:
         pushed = git(

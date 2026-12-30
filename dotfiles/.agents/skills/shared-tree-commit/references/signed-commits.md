@@ -5,7 +5,8 @@ Each commit is signed with an SSH key that Secretive keeps in the Secure Enclave
 ## Rules
 
 - Send one signed commit at a time, and wait for each. This covers the commits of each agent you spawn.
-- Before each signature, list the requests of every other session that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Sign only when the list is empty, in any repository: a new request cancels the prompt that waits.
+- Sign with `{skill}/scripts/commit_tree.py`, or with `rebuild_range.py --sign` for a range. Both wait until the screen is unlocked and no other signature waits, in any repository: a new request cancels the prompt that waits.
+- Before any other signature, like the one of a plain `git commit`, list the requests that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Sign only when the list is empty.
 - Never retry a signed commit that hangs. It waits for the user to answer its prompt: ask the user, and leave the commit running.
 - For a batch, ask the user to pick a duration in Secretive's "signed" notification. It keeps the key unlocked for 1 minute to 24 hours.
 - While the screen is locked, no key signs. Commit unsigned, and sign the range before the push, as *Commits made while the screen is locked* says.
@@ -73,11 +74,11 @@ A refusal after a wait can come from another request, which cancels the prompt t
 
 ## Commits made while the screen is locked
 
-An agent that works while the screen is locked commits unsigned: `git commit-tree` without `-S`, or `git commit --no-gpg-sign`. `git log --format='%h %G? %s' @{upstream}..HEAD` marks each unsigned commit with `N`. Sign them before the push:
+An agent that works while the screen is locked commits unsigned: `commit_tree.py --no-sign`, or `git commit --no-gpg-sign`. `git log --format='%h %G? %s' @{upstream}..HEAD` marks each unsigned commit with `N`. Sign them before the push:
 
 1. Note the parent of the oldest unsigned commit.
 2. Run `uv run --script {skill}/scripts/rebuild_range.py --repo {repo} --onto {parent}`. Its last line gives the plan.
-3. Run the same command with `--sign`, the `--expect-tip` and the `--expect-tree` of the plan, and `--apply`.
+3. Run the same command with `--sign`, the `--expect-tip` and the `--expect-tree` of the plan, and `--apply`. It can start while the screen is locked: it waits for the unlock.
 
 Each commit after the parent gets a new SHA, so run it while no other session commits. Under the unlock of *Renew the unlock*, the signatures ask for no Touch ID.
 
