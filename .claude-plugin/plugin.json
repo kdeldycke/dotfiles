@@ -28,5 +28,5 @@
     "./dotfiles/.agents/skills/shared-tree-commit",
     "./dotfiles/.agents/skills/transcribe-recording"
   ],
-  "version": "2026.12.30+883db48"
+  "version": "2026.12.30+b5804a0"
 }
