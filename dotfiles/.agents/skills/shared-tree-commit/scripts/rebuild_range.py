@@ -25,7 +25,7 @@ The index, the working tree and the refs stay as they are until `--apply`.
 Without `--sign`, the commits stay unsigned, and the last line gives the
 `--expect-tip` and `--expect-tree` of the plan. With `--sign`, the run builds the
 range unsigned first and stops unless the tip and the tree match those, so a
-moved tip costs no prompt. Then it waits for its turn, as `signing_turn()` says,
+moved tip costs no prompt. Then it waits for its turn, as `wait_for_turn()` says,
 and signs each commit.
 
 `--push REMOTE` pushes the new tip to the branch on REMOTE, without tags.
@@ -41,23 +41,14 @@ BASE]`. `--branch` defaults to the branch checked out, `--onto` to its upstream.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import os
 import plistlib
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Generator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-
-LOCK = Path("/private/tmp/shared-tree-commit.lock")
-"""The file that the run whose turn it is to sign keeps locked.
-
-The path is fixed, as `$TMPDIR` can differ from one session to the next.
-"""
 
 PERIOD = 2
 """The seconds between two readings of a wait."""
@@ -148,39 +139,33 @@ def obstacle() -> str:
     return ""
 
 
-@contextmanager
-def signing_turn(repo: Path, ref: str, tip: str) -> Generator[None, None, None]:
-    """Wait until nothing stops a signature, then keep the turn while the block signs.
+def wait_for_turn(repo: Path, ref: str, tip: str) -> None:
+    """Wait until the screen is unlocked and no other signature waits, in any repository.
 
-    Secretive shows one Touch ID prompt at a time, and a new request cancels the one
-    that waits. So a turn starts once the screen is unlocked and no other signature
-    waits, in any repository. The lock keeps two waiting runs from starting together.
+    `gpg.ssh.program` names a wrapper that queues the signatures of git, so two runs
+    that go on together sign one after the other. But a commit in that queue is
+    signed even when its branch has moved, and Secretive refuses every signature
+    while the screen is locked. So the run waits here first.
 
     A `ref` that leaves `tip` during the wait stops the run: its commits need another
     parent.
     """
     deadline = time.monotonic() + WAIT_LIMIT
     quiet, seen = 0, ""
-    with LOCK.open("w") as lock:
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                found = obstacle()
-            except BlockingIOError:
-                found = "another run of these scripts has the turn"
-            current = out(repo, "rev-parse", ref)
-            if current != tip:
-                sys.exit(f"{ref} is at {current[:7]}, not {tip[:7]}: nothing signed.")
-            if found != seen:
-                print(time.strftime("%H:%M:%S"), found or "clear", flush=True)
-                seen = found
-            quiet = 0 if found else quiet + 1
-            if quiet == QUIET_READINGS:
-                break
-            if found and time.monotonic() > deadline:
-                sys.exit(f"Nothing signed after {WAIT_LIMIT} seconds: {found}.")
-            time.sleep(PERIOD)
-        yield
+    while True:
+        found = obstacle()
+        current = out(repo, "rev-parse", ref)
+        if current != tip:
+            sys.exit(f"{ref} is at {current[:7]}, not {tip[:7]}: nothing signed.")
+        if found != seen:
+            print(time.strftime("%H:%M:%S"), found or "clear", flush=True)
+            seen = found
+        quiet = 0 if found else quiet + 1
+        if quiet == QUIET_READINGS:
+            return
+        if found and time.monotonic() > deadline:
+            sys.exit(f"Nothing signed after {WAIT_LIMIT} seconds: {found}.")
+        time.sleep(PERIOD)
 
 
 def check_signature(repo: Path, sha: str) -> str:
@@ -433,8 +418,8 @@ def main() -> None:
 
     if options.sign:
         unsigned = [tree for _, tree, _ in results]
-        with signing_turn(repo, ref, tip):
-            results = build(repo, commits, onto, replacements, sign=True)
+        wait_for_turn(repo, ref, tip)
+        results = build(repo, commits, onto, replacements, sign=True)
         if [tree for _, tree, _ in results] != unsigned:
             sys.exit("The signed replay gives other trees than the plan.")
         new_tip = tip_of(results, onto)

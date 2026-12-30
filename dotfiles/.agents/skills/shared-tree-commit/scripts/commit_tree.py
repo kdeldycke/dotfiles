@@ -8,7 +8,7 @@
 Runs steps 6 and 7 of "Commit through a temporary index", on the tree that
 `build_tree.py` prints:
 
-1. Wait for the turn to sign, as `signing_turn()` of `rebuild_range.py` says. A
+1. Wait for the turn to sign, as `wait_for_turn()` of `rebuild_range.py` says. A
    branch that leaves the base stops the run before a signature is spent.
 2. Sign the commit with `git commit-tree -S`, and check its signature.
 3. Move the branch with `git update-ref`, which refuses when the branch is no
@@ -33,7 +33,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from rebuild_range import check_signature, git, names, out, signing_turn
+from rebuild_range import check_signature, git, names, out, wait_for_turn
 
 
 def main() -> None:
@@ -71,8 +71,8 @@ def main() -> None:
     if options.no_sign:
         new = out(repo, "commit-tree", *commit, stdin=message)
     else:
-        with signing_turn(repo, ref, base):
-            new = out(repo, "commit-tree", "-S", *commit, stdin=message)
+        wait_for_turn(repo, ref, base)
+        new = out(repo, "commit-tree", "-S", *commit, stdin=message)
         check_signature(repo, new)
 
     moved = git(

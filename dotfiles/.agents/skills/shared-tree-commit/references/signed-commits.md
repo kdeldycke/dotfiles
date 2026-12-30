@@ -5,16 +5,17 @@ Each commit is signed with an SSH key that Secretive keeps in the Secure Enclave
 ## Rules
 
 - Send one signed commit at a time, and wait for each. This covers the commits of each agent you spawn.
-- Sign with `{skill}/scripts/commit_tree.py`, or with `rebuild_range.py --sign` for a range. Both wait until the screen is unlocked and no other signature waits, in any repository: a new request cancels the prompt that waits.
-- Before any other signature, like the one of a plain `git commit`, list the requests that wait, with the sandbox off: `ps -axo pid,lstart,command | command grep '[s]sh-keygen -Y'`. Sign only when the list is empty.
-- Never retry a signed commit that hangs. It waits for the user to answer its prompt: ask the user, and leave the commit running.
+- Sign with `{skill}/scripts/commit_tree.py`, or with `rebuild_range.py --sign` for a range. Both wait until the screen is unlocked and no other signature waits, and sign nothing when the branch moved meanwhile.
+- Never retry a signed commit that hangs. It waits for the user to answer its prompt, or the prompt of the signature before it: ask the user, and leave the commit running.
 - For a batch, ask the user to pick a duration in Secretive's "signed" notification. It keeps the key unlocked for 1 minute to 24 hours.
 - While the screen is locked, no key signs. Commit unsigned, and sign the range before the push, as *Commits made while the screen is locked* says.
 - In a scratch repository that nothing will push, pass `-c commit.gpgsign=false` to every commit.
 
 ## How Secretive queues requests
 
-Secretive shows one Touch ID prompt at a time. A new request cancels the prompt that waits: SecretAgent logs `Code=-4 "Canceled by another authentication."`, and the waiting signature fails with `agent refused operation?`. Another biometric operation cancels it the same way, with `Code=-4 "Preempted by another biometric operation."`. So two sessions that sign at the same time cancel each other's prompts. Its *Minimum Pending Requests Before Pending Screen* is 100 here, so the batch window never opens.
+Secretive shows one Touch ID prompt at a time. A new request cancels the prompt that waits: SecretAgent logs `Code=-4 "Canceled by another authentication."`, and the waiting signature fails with `agent refused operation?`. Another biometric operation cancels it the same way, with `Code=-4 "Preempted by another biometric operation."`. Its *Minimum Pending Requests Before Pending Screen* is 100 here, so the batch window never opens.
+
+So git signs through `~/.ssh/ssh-keygen-secretive`, the wrapper that `gpg.ssh.program` names. It holds a lock during each signature: the commits of every session and of Fork sign one after the other, and one that waits for its turn prints nothing. A direct `ssh-keygen -Y sign`, a push over SSH and any other Touch ID prompt skip the lock, and can cancel the prompt that waits.
 
 Never turn its *Show Pending Requests Screen* off: two or more waiting requests then never get a prompt ([maxgoedjen/secretive#892](https://github.com/maxgoedjen/secretive/issues/892)).
 
@@ -29,7 +30,7 @@ Its source shows two more facts:
 
 To renew the unlock when the user asks:
 
-1. Sign a scratch file with the sandbox off: `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. While the key is unlocked, the signature asks for no Touch ID and posts a new notification.
+1. Sign a scratch file with the sandbox off: `~/.ssh/ssh-keygen-secretive -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. While the key is unlocked, the signature asks for no Touch ID and posts a new notification.
 2. Ask the user to choose *One Day* in the *Leave Unlocked* menu of that notification, then to approve Touch ID. Once its banner closes, the notification waits in Notification Center.
 
 To prove the renewal on macOS `27.3.1`, read the log with the sandbox off, with a `--last` that covers the choice:
@@ -48,10 +49,11 @@ Then run `ps -o lstart= -p {pid}` with the sandbox off, where `{pid}` is the PID
 
 ## A commit that hangs
 
-1. Ask the user to answer the prompt.
-2. Stop the commit only when the user cannot answer. Send SIGTERM, which lets git remove `.git/index.lock`.
+1. Find the signature that has the turn, with the sandbox off: `ps -axo pid,ppid,lstart,command | command grep '[s]sh-keygen'`. It is the `/usr/bin/ssh-keygen -Y sign` line. Each `ssh-keygen-secretive -Y sign` line waits for it.
+2. Ask the user to answer its prompt.
+3. Stop a commit only when the user cannot answer. Send SIGTERM to its git, which then removes `.git/index.lock`. Its `ssh-keygen` stays, under the parent PID 1, and keeps the turn: send it SIGTERM too.
 
-The request of a stopped commit stays in the queue. When the user answers its prompt, SecretAgent dies with SIGPIPE ([maxgoedjen/secretive#866](https://github.com/maxgoedjen/secretive/issues/866)). Each other waiting signature then fails with `communication with agent failed?`, and launchd restarts the agent.
+The request of a stopped commit stays in SecretAgent. When the user answers its prompt, SecretAgent dies with SIGPIPE ([maxgoedjen/secretive#866](https://github.com/maxgoedjen/secretive/issues/866)). Each other waiting signature then fails with `communication with agent failed?`, and launchd restarts the agent.
 
 To wait for the signed commit of another session, watch its `git commit` process with `ps -p`. `.git/index.lock` can clear while the signature still waits.
 
@@ -68,9 +70,9 @@ Secretive also refuses at once while the screen is locked. Before the retry, rea
 
 The unlock of *Renew the unlock* does not change this, and neither does the protection level *Allow While Locked and Notify*. While the screen is locked, `secd` logs `decode item failed, keychain is locked (-25308)` for a key that asks for Touch ID. For a key of that level, SecretAgent logs `SecKeyCreateSignature failed: Error Domain=NSOSStatusErrorDomain Code=-25308 "<sepk:p384(u) kid=…>: unable to sign digest"`: Secretive `4.1.0` creates the key in the Secure Enclave with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` at every level ([maxgoedjen/secretive#462](https://github.com/maxgoedjen/secretive/issues/462)).
 
-A refusal after a wait can come from another request, which cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal. A retry is a new request too: first list the ones that wait, as *Rules* says.
+A refusal after a wait can come from a request that skips the lock, and so cancels the prompt that waits: the `log show` command of *Renew the unlock* then prints the `Code=-4` line at the time of the refusal.
 
-`ssh-add -l` proves that the agent lists keys, not that it signs. The log line `Short circuiting wait, existing valid context already exists.` is no sign of a fault: while the key is unlocked, SecretAgent logs it before each signature. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
+`ssh-add -l` proves that the agent lists keys, not that it signs. The log line `Short circuiting wait, existing valid context already exists.` is no sign of a fault: while the key is unlocked, SecretAgent logs it before each signature. Probe a signature with `ssh-keygen -Y sign -n file -f ~/.ssh/github_secretive_p384.pub {file}`, once no signature waits, as it skips the lock. The probe refuses in a second while the prompt is dead, and succeeds once Secretive restarts.
 
 ## Commits made while the screen is locked
 
