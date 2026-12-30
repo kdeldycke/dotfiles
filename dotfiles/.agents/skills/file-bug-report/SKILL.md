@@ -32,7 +32,11 @@ The writing, rendering and code block rules below apply to replies too.
 
 Before writing anything, exhaustively search for every piece of guidance the maintainers publish about how they want contributions. Do not skip any of these checks: each one can reveal requirements that, if missed, make the report look careless.
 
-When those rules bar AI-written issues or comments, write a fact sheet instead of prose: each fact with its link, for the user to put in their own words, and say so at the top of the file.
+When those rules bar AI-written issues or comments, write a fact sheet instead of prose. It gives each fact with its link, for the user to put in their own words:
+
+- Quote the rule at the top of the file with its link, and any rule that asks to disclose AI use.
+- Write each fact as a table row or a fragment. A finished paragraph gets pasted as it is.
+- Say which sources are private, and quote their code inline. The user can turn a bare path into a link that gives the maintainer a 404.
 
 #### 1a. Organization-level community health files
 
@@ -218,6 +222,7 @@ The maintainer of the code is the authority on it. Hand over observations they c
 - **Give every failing reproducer a passing control beside it.** Without a near-identical case that passes, red cannot be told apart from a broken harness, a missing dependency or a mistake in the reproducer. Assert the control too, and have the job report the test as void when the control breaks.
 - **Run the reproducer through the entry point that the report names.** A helper tool built from the same source can skip a start step of the app, like a table that only the app loads. Compare the start code of both before you carry a result from one to the other. Then run the `$` lines of the draft as printed, in an empty folder: a test script that adds an option or a full path hides a command that fails as typed.
 - **Run the reproducer in a second implementation before naming one.** When the target implements a shared standard (a browser engine, an interpreter, a compiler), the same result elsewhere moves the report to the standard, or to the code under test.
+- **Test the rival explanations before you name one.** List the other rules that predict the same observations. Then find a case where they disagree, and run it: observations picked to show one rule often fit a second one.
 - **Freeze the reproducer's vocabulary once the prose quotes it.** Renaming a log line, an artifact or a path that the report quotes forces a rerun, then a repoint of every link and quoted phrase.
 - **Re-read the draft before handing anyone steps to reproduce.** Give only the steps the draft records as reproducible, and flag a symptom seen only once as a one-off.
 
