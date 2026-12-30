@@ -110,6 +110,9 @@ ENCODING = re.compile(
 )
 """A value of `rg -E` that names an encoding, and no search pattern."""
 
+GH_SEARCH_OPTION = re.compile(r"--[a-z][a-z-]*(?:=.*)?|-[BHLRqtw]")
+"""An option of `gh search`, which reads it as query text after `--`."""
+
 GIT_GREP_VALUED = frozenset("ABCefmO")
 """The short options of `git grep` that take a value."""
 
@@ -182,6 +185,16 @@ RULES = {
         " result into the next one, or pipe it into `while read`. For text that"
         " is no command, use single quotes, or a heredoc with a quoted"
         " delimiter on stdin, like `git commit --file - <<'EOF'`."
+    ),
+    "gh-search-flag": (
+        "`gh search` reads each word after `--` as query text, so `{0}` also"
+        " searches for its options as words, and finds the wrong results or"
+        " none. Put every option before `--`."
+    ),
+    "gh-search-include-prs": (
+        "`gh search issues --include-prs` fails with HTTP 422 `Query must"
+        " include 'is:issue' or 'is:pull-request'` on gh `2.108.0`, so `{0}`"
+        " exits 1. Run `gh search issues` and `gh search prs` apart."
     ),
     "git-grep-escape": (
         "`git grep -E` reads `{0}` as a plain letter here, so the pattern"
@@ -731,6 +744,16 @@ def find_traps(command: str) -> dict[str, str]:
                 in_place = re.fullmatch(r"-[A-Za-z]*i", text) or text == "--in-place"
                 if in_place and texts[position + 1] in ("''", '""'):
                     flag("sed-empty-suffix", line_start, line_end)
+        if name == "gh" and texts[:1] == ["search"]:
+            split = texts.index("--") if "--" in texts else len(texts)
+            # The first word after `--` can be an option that the search looks for.
+            if any(GH_SEARCH_OPTION.fullmatch(text) for text in texts[split + 2 :]):
+                flag("gh-search-flag", line_start, line_end)
+            before = texts[:split]
+            if texts[1:2] == ["issues"] and (
+                "--include-prs" in before or "--include-prs=true" in before
+            ):
+                flag("gh-search-include-prs", line_start, line_end)
         if name == "git":
             rest_words = arguments
             while rest_words and rest_words[0][0].startswith("-"):
@@ -839,6 +862,23 @@ CASES: tuple[tuple[str, frozenset[str]], ...] = tuple(
         ("sed -n '1,5p' fruit.txt", ""),
         ("/usr/bin/sed -i '' 's/pear/plum/' fruit.txt", ""),
         ("ssh orchard sed -i '' 's/pear/plum/' fruit.txt", ""),
+        # gh search.
+        (
+            "gh search issues --repo o/r --json url -- 'pear tree' --jq '.[].url'",
+            "gh-search-flag",
+        ),
+        ("gh search prs --author owl -- -user:owl --limit 100", "gh-search-flag"),
+        ("gh search issues -- plum -L 5", "gh-search-flag"),
+        ("gh search issues --include-prs -- plum", "gh-search-include-prs"),
+        (
+            "env -u GH_TOKEN gh search issues --include-prs=true plum",
+            "gh-search-include-prs",
+        ),
+        ("gh search prs --author owl --limit 100 -- -user:owl", ""),
+        ("gh search issues --jq '.[].url' plum --limit 5", ""),
+        ("gh search issues --repo o/r -- --include-prs", ""),
+        ("gh search issues --include-prs=false -- plum", ""),
+        ("gh search issues -- plum '--limit 5'", ""),
         # A word that starts with `=` is no trap.
         ("echo ======", ""),
         ("[ $a == b ] && echo yes", ""),
