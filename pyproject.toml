@@ -319,6 +319,9 @@ analysis.allowed-unresolved-imports = [
     "torch",
     "wordfreq",
 ]
-# The transcribe-recording scripts import each other by module name: Python puts
-# the folder of the script it runs first on `sys.path`.
-environment.extra-paths = [ "dotfiles/.agents/skills/transcribe-recording/scripts" ]
+# The scripts of these skills import each other by module name: Python puts the
+# folder of the script it runs first on `sys.path`.
+environment.extra-paths = [
+    "dotfiles/.agents/skills/shared-tree-commit/scripts",
+    "dotfiles/.agents/skills/transcribe-recording/scripts",
+]
