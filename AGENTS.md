@@ -34,6 +34,10 @@ This file holds only the rules specific to this repository. The generic conventi
 
 - **A running pi session overwrites hand edits to `auth.json`.** It persists its refreshed credential when the token expires and replaces the whole entry, so a credential swap applied mid-session reverts. Quit pi sessions first, or re-apply and confirm with `pi auth check --provider {id}` plus one live probe.
 
+## Claude Code settings
+
+- **Do not set `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` in `dotfiles/.claude/settings.json`: `/usage` then cannot load the usage limits, which CodexBar reads for its Claude stats** (Claude Code `2.1.352`). The narrower variables there, like `DISABLE_TELEMETRY`, cover telemetry, error reports, feedback and auto-updates.
+
 ## Instruction files
 
 - **The global file is `dotfiles/.agents/global-instruction.md`, reached by two symlinks: `~/.claude/CLAUDE.md` and `~/.pi/agent/AGENTS.md`.** `./install.sh links` creates and checks both, and refuses to replace a regular file. Claude Code `2.1.284` reads a project's `AGENTS.md` only when no `CLAUDE.md` stands on the walk from the root down to the working directory. It files what it finds as project instructions, never as user scope, so the user-scope link keeps the name `CLAUDE.md`. A repository file named `CLAUDE.md` turns the fallback off for that project.
