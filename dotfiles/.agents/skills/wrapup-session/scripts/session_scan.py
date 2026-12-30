@@ -130,11 +130,14 @@ NOTICE_RE = re.compile(
 )
 """The task and the status that the end notice of a background task names."""
 
-REPORT_RE = re.compile(r"^\*\*Left to do\*\*\s*$", re.MULTILINE)
-"""The label that opens the second list of a closing report."""
+REPORT_RE = re.compile(r"^(?:#+ )?\*{0,2}Left to do\b", re.MULTILINE)
+"""The label that opens the second list of a closing report, in any style."""
 
 SHELL_EXPANSION_RE = re.compile(r"[$`]")
 """A character that makes a shell word depend on the state of the shell."""
+
+SKILL_NAME = "wrapup-session"
+"""The skill that ends with a closing report. A plugin puts a prefix before it."""
 
 TEMPORARY_ROOTS = (
     "/private/tmp",
@@ -157,6 +160,12 @@ WRITE_TOOLS = {
 @dataclass
 class Scan:
     """What one session did, collected from its transcripts."""
+
+    closing: bool = False
+    """Whether the turn being read ran `SKILL_NAME`.
+
+    An answer of any other turn can hold a list in the format of a closing report.
+    """
 
     failed: set[str] = field(default_factory=set)
     """The ID of each tool call whose result is an error."""
@@ -272,6 +281,9 @@ def read_message(
         text = f"{command['name']} {command['args'] or ''}".strip()
     if text:
         scan.messages.append((stamp, kind, text))
+        # A message sent while a turn ran does not end that turn.
+        if kind != "MID-TURN":
+            scan.closing = bool(command and command["name"].endswith(SKILL_NAME))
 
 
 def read_user(scan: Scan, entry: dict[str, object], stamp: str, *, main: bool) -> None:
@@ -302,7 +314,7 @@ def read_assistant(
     for block in blocks_of(mapping(entry.get("message")).get("content")):
         if block.get("type") == "text":
             text = str(block.get("text", ""))
-            if main and REPORT_RE.search(text):
+            if main and scan.closing and REPORT_RE.search(text):
                 scan.reports.append((stamp, text))
             continue
         if block.get("type") != "tool_use":
@@ -325,6 +337,8 @@ def read_assistant(
                 calls[match["subcommand"]] += 1
             if tool_input.get("run_in_background"):
                 scan.jobs[call] = (stamp, command)
+        elif name == "Skill" and str(tool_input.get("skill")).endswith(SKILL_NAME):
+            scan.closing = main
 
 
 def scan_transcript(scan: Scan, transcript: Path, *, main: bool) -> None:
