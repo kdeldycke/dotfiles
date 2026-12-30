@@ -1,6 +1,6 @@
 ---
 name: audit-repo-issues
-description: Analyze a GitHub repository's issues and PRs to find unaddressed feature requests, dismissed ideas, maintenance signals, and opportunities relevant to the current project. Use when you want to scout a related or competing repo for gaps your project could fill.
+description: Analyze a GitHub repository's issues and PRs to find unaddressed feature requests, dismissed ideas, maintenance signals, and opportunities relevant to the current project. Use when you want to scout a related or competing repo for gaps your project could fill, or merged bug fixes it may need.
 compatibility: 'Designed for Claude Code. Recommended model: Opus.'
 argument-hint: '{owner/repo}'
 ---
@@ -57,6 +57,7 @@ gh pr list -R $ARGUMENTS --state closed --limit 100 --json number,title,mergedAt
    gh pr view -R $ARGUMENTS {number} --json title,body,comments,state,mergedAt,closedAt
    ```
 4. **Check for current-project mentions**: search for the current project's name in the target repo's issues to see if users have already referenced it as an alternative.
+5. **Replay the recent bug fixes**: run the trigger of each recently merged fix against the current project. When both solve the same problem, both can hold the same bug.
 
 ### Phase 3b: Commercial posture and retirement check
 
@@ -98,6 +99,10 @@ For each opportunity (sorted by relevance to the current project):
 - **Status**: open/closed/rejected, and why
 - **Relevance**: how it maps to the current project's scope
 - **Action**: what the current project could do (already supports it, should add it, worth considering)
+
+#### Shared bugs
+
+List each merged fix whose trigger also fails in the current project, with the command that shows it.
 
 #### Platforms / features added to the target repo
 
