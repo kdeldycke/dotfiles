@@ -167,12 +167,14 @@
     insteadOf = "gist:"
 
 [credential "https://github.com"]
-    # Drop Homebrew's osxkeychain helper and use gh's token. gh reads it through
-    # Apple's /usr/bin/security, so a git upgrade does not trigger a keychain prompt.
-    # Absolute path: GUI apps like Fork run git without Homebrew on PATH.
+    # Drop Homebrew's osxkeychain helper and answer with the read-only token of the
+    # gh-readonly item. /usr/bin/security created that item, so it reads it with no
+    # prompt, where the gh:github.com items of gh ask for the keychain password.
+    # A fetch needs no more: pushInsteadOf above sends each push over SSH.
     helper =
-    helper = !/opt/homebrew/bin/gh auth git-credential
+    helper = "!f() { test \"$1\" = get || return 0; token=$(/usr/bin/security find-generic-password -s gh-readonly -w) || return 0; printf 'username=x-access-token\\npassword=%s\\n' \"$token\"; }; f"
 
 [credential "https://gist.github.com"]
+    # Absolute path: GUI apps like Fork run git without Homebrew on PATH.
     helper =
     helper = !/opt/homebrew/bin/gh auth git-credential
