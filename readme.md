@@ -338,7 +338,7 @@ pi has no permission layer, so the [`shell-deny.ts` extension](dotfiles/.pi/agen
 
 [`dotfiles/.config/openlogi/config.toml`](dotfiles/.config/openlogi/config.toml) binds their buttons to macOS desktop management and to Amethyst window commands. OpenLogi keys each binding to one physical device, not to the model: when it writes a new device key, copy the bindings under it.
 
-OpenLogi `0.9.0` has no Smart zoom action, so the `Forward` button keeps its native function until [AprilNEA/OpenLogi#2089](https://github.com/AprilNEA/OpenLogi/pull/2089) ships.
+OpenLogi `0.9.0` has no Smart zoom action, so the `Forward` button keeps its native function until [AprilNEA/OpenLogi#268](https://github.com/AprilNEA/OpenLogi/issues/268) closes.
 
 ### VS Code
 
