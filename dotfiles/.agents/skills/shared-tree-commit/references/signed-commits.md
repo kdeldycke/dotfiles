@@ -7,7 +7,7 @@ Each commit is signed with an SSH key that Secretive keeps in the Secure Enclave
 - Send one signed commit at a time, and wait for each. This covers the commits of each agent you spawn.
 - Sign with `{skill}/scripts/commit_tree.py`, or with `rebuild_range.py --sign` for a range. Both wait until the screen is unlocked and no other signature waits, and sign nothing when the branch moved meanwhile.
 - Never retry a signed commit that hangs. It waits for the user to answer its prompt, or the prompt of the signature before it: ask the user, and leave the commit running.
-- For a batch, ask the user to pick a duration in Secretive's "signed" notification. It keeps the key unlocked for 1 minute to 24 hours.
+- For a batch, ask the user to pick a duration in Secretive's "signed" notification. It keeps the key unlocked for 1 minute to 24 hours. A rebase is a batch: it signs each commit that it replays, like a `git pull` that rebases a branch with unpushed commits. After a refused signature, the rebase stops with that commit applied, and `git rebase --continue` signs it again.
 - While the screen is locked, no key signs. Commit unsigned, and sign the range before the push, as *Commits made while the screen is locked* says.
 - In a scratch repository that nothing will push, pass `-c commit.gpgsign=false` to every commit.
 
