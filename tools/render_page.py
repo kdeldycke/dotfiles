@@ -12,7 +12,7 @@ Run it with the Bash sandbox off: Helium stops at start inside it, with
   login Keychain.
 - A new `--user-data-dir` for each run keeps Helium out of the user's profile.
   Helium still opens `Crashpad/settings.dat` in its own data folder.
-- The new profile starts with the services of imput and the crash reports
+- The new profile starts with the services of input and the crash reports
   turned off: see `LOCAL_STATE` and `PREFERENCES`.
 - The script stops Helium when the PNG no longer grows, or at `--timeout`.
 - Helium follows the system appearance, which can change with the time of day.
@@ -54,7 +54,7 @@ MIN_WIDTH = 392
 POLL_INTERVAL = 0.25
 
 # The `Default/Preferences` of the new profile: the setting turns off the
-# services of imput, like its proxy of the updates and of the filter lists.
+# services of input, like its proxy of the updates and of the filter lists.
 PREFERENCES = {"helium": {"services": {"enabled": False}}}
 
 # The values of Blink's `preferredColorScheme` setting.
